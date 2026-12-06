@@ -29,3 +29,9 @@ node dist/cli.js check --from examples/channels/original-channel.json
 ```
 
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
+
+## Releasing (maintainers)
+
+1. Bump `version` in `package.json`, `src/version.ts` and `.claude-plugin/plugin.json` in a pull request.
+2. After it merges, publish a GitHub release tagged `v<version>`.
+3. `.github/workflows/publish.yml` tests, builds and publishes to npm through trusted publishing. No npm token is stored in the repository.
