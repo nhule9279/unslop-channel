@@ -1,0 +1,66 @@
+{
+  "id": "ai-visualised-original-character",
+  "kind": "channel",
+  "policy": "Unsatisfying or Off-putting Content",
+  "officialExample": "Expressing a unique creative voice, such as using AI to visualize a unique character and narrative the creator invented.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Faceless, AI visuals and an AI voice, and every story is written by the creator. None of that is a finding.",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenAIcharacterStory0",
+      "title": "Brindle Stories (fictional)",
+      "about": "Brindle is a character I invented and write. The pictures are generated from my own character sheets and the narration uses a synthetic voice I direct line by line. Scripts for every story are published on the site."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gai00000000",
+        "title": "Brindle the Clockwork Fox and the Frozen Bell",
+        "publishedAt": "2026-05-04T16:00:00Z",
+        "durationSeconds": 540,
+        "description": "Brindle the Clockwork Fox and the Frozen Bell\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/1",
+        "transcript": "Brindle is wound each morning by the bell in the square. One winter the bell freezes and does not ring, and Brindle wakes at noon with half a day of spring left. The fox must cross the town before it runs down, to reach the only person who remembers how the bell was cast and what will thaw it."
+      },
+      {
+        "id": "gai00000010",
+        "title": "Brindle and the Girl Who Collected Shadows",
+        "publishedAt": "2026-05-14T16:00:00Z",
+        "durationSeconds": 577,
+        "description": "Brindle and the Girl Who Collected Shadows\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/2",
+        "transcript": "A girl arrives with a jar she says is full of shadows. The townspeople laugh until their own go missing. Brindle, who is brass and casts a sharp one, becomes the bait. The story turns on a question the fox asks her at midnight: what does a person do with a shadow that is not theirs?"
+      },
+      {
+        "id": "gai00000020",
+        "title": "Why Brindle Cannot Cross the River",
+        "publishedAt": "2026-05-24T16:00:00Z",
+        "durationSeconds": 614,
+        "description": "Why Brindle Cannot Cross the River\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/3",
+        "transcript": "Clockwork rusts, so the river is the edge of Brindle's world. In this story a letter arrives from the far bank, addressed to the fox in a hand it recognises. Three plans fail: a boat, a bridge of ice, a coat of wax. The fourth is to ask for help, which Brindle has never done."
+      },
+      {
+        "id": "gai00000030",
+        "title": "The Day the Town Forgot to Wind Brindle",
+        "publishedAt": "2026-06-03T16:00:00Z",
+        "durationSeconds": 651,
+        "description": "The Day the Town Forgot to Wind Brindle\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/4",
+        "transcript": "A festival, a broken key and a misunderstanding leave Brindle still for a whole day. The episode is told by the things that pass: a snail, a child, a patch of sun. When the fox wakes it has to work out what happened from small clues, like the height of a candle and crumbs on its own back."
+      },
+      {
+        "id": "gai00000040",
+        "title": "Brindle Meets the Second Fox",
+        "publishedAt": "2026-06-13T16:00:00Z",
+        "durationSeconds": 688,
+        "description": "Brindle Meets the Second Fox\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/5",
+        "transcript": "A travelling tinker brings a clockwork fox that is newer, faster and silver. The town is delighted. Brindle is not. The two are set to race, and the story is less about who wins than about a gear the tinker left out of the silver fox on purpose, and why."
+      },
+      {
+        "id": "gai00000050",
+        "title": "Brindle and the Last Turn of the Key",
+        "publishedAt": "2026-06-23T16:00:00Z",
+        "durationSeconds": 725,
+        "description": "Brindle and the Last Turn of the Key\n\nStory written by the channel's author. Visuals generated from original character sheets; narration is a directed synthetic voice.\nFull script: https://stories.example/brindle/6",
+        "transcript": "The key is wearing smooth. Each morning it grips a little less. Brindle counts the turns it has left and decides how to spend them: one for the baker, one for the river, one for the bell. This is the season finale, and it ends on the sound of a key being cut."
+      }
+    ]
+  }
+}

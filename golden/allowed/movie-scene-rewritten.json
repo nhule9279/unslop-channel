@@ -1,0 +1,28 @@
+{
+  "id": "movie-scene-rewritten",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "A scene from a movie where the creator rewrote the dialog and changed the voiceover.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Copyright is a separate policy. The fixture records permission for each clip so that only the reused content rule is under test.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "human"
+    },
+    "segments": [
+      {
+        "label": "Film scene with rewritten dialogue and new voiceover",
+        "source": "third-party",
+        "seconds": 150,
+        "transformed": true,
+        "license": "Parody licence, Example Studio ref. P-88"
+      }
+    ]
+  }
+}

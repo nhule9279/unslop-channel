@@ -1,0 +1,31 @@
+{
+  "id": "ai-background-and-script-edit",
+  "kind": "cut",
+  "policy": "Unsatisfying or Off-putting Content",
+  "officialExample": "Using AI to edit video scripts or generate a unique background visual for the content.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "On camera, with AI used for the background and for script edits.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "human"
+    },
+    "segments": [
+      {
+        "label": "Presenter in front of a generated, stylized background",
+        "source": "original",
+        "seconds": 400
+      },
+      {
+        "label": "Generated background plates, full screen",
+        "source": "ai-generated",
+        "seconds": 80
+      }
+    ]
+  }
+}

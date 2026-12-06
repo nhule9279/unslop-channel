@@ -1,0 +1,34 @@
+{
+  "id": "edited-footage-with-storyline",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Edited footage from other creators where a storyline and commentary are added.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Narrated by an AI voice. Copyright is a separate policy. The fixture records permission for each clip so that only the reused content rule is under test.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "directed-ai",
+      "name": "channel narrator"
+    },
+    "segments": [
+      {
+        "label": "Footage from three creators, recut around one story with narration",
+        "source": "third-party",
+        "seconds": 360,
+        "transformed": true,
+        "license": "Licensed from each creator, agreements on file"
+      },
+      {
+        "label": "Original maps and titles",
+        "source": "original",
+        "seconds": 120
+      }
+    ]
+  }
+}

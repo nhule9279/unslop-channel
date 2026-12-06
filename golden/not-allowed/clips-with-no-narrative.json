@@ -1,0 +1,28 @@
+{
+  "id": "clips-with-no-narrative",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Clips of moments from a favorite show edited together with little or no narrative.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "cut.reuse",
+  "note": "The clips are licensed. The rule still fires, because permission does not change the reused content policy.",
+  "manifest": {
+    "voice": {
+      "kind": "none"
+    },
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "segments": [
+      {
+        "label": "Show clips, back to back",
+        "source": "third-party",
+        "seconds": 600,
+        "license": "Licensed from Example Network"
+      }
+    ]
+  }
+}

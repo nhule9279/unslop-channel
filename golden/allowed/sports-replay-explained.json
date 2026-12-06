@@ -1,0 +1,28 @@
+{
+  "id": "sports-replay-explained",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Replays of a sports tournament where the creator explains the moves a competitor made to succeed.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "100% outside footage, fully explained. Copyright is a separate policy. The fixture records permission for each clip so that only the reused content rule is under test.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "human"
+    },
+    "segments": [
+      {
+        "label": "Tournament replay with move-by-move explanation and drawn overlays",
+        "source": "third-party",
+        "seconds": 780,
+        "transformed": true,
+        "license": "Broadcast licence from the Example Chess Federation"
+      }
+    ]
+  }
+}

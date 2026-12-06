@@ -1,0 +1,36 @@
+{
+  "id": "ai-avatar-own-twin-disclosed",
+  "kind": "cut",
+  "official": false,
+  "policy": "Disclosing use of GenAI content",
+  "officialExample": "Not an official example. Derived from the disclosure rule: content that makes a real person appear to say something must be disclosed. The creator's own digital twin, with disclosure on, meets it.",
+  "source": "https://support.google.com/youtube/answer/14328491",
+  "manifest": {
+    "voice": {
+      "kind": "cloned-real-person",
+      "permission": "The creator's own voice"
+    },
+    "presenter": {
+      "kind": "ai-avatar",
+      "likenessOf": "self"
+    },
+    "look": {
+      "followsChannelStyle": true
+    },
+    "segments": [
+      {
+        "label": "Avatar of the creator presenting",
+        "source": "ai-generated",
+        "seconds": 420
+      },
+      {
+        "label": "Original screen recordings",
+        "source": "original",
+        "seconds": 180
+      }
+    ],
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": true,
+    "aiDisclosureEnabled": true
+  }
+}

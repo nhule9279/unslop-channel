@@ -112,6 +112,18 @@ test("cut: a cloned real voice needs recorded permission", () => {
   assert.equal(status(gateCut({ voice: { kind: "directed-ai" } }, DEFAULT_CONFIG), "cut.voice-clone"), undefined);
 });
 
+test("cut gate: an AI avatar is fine unless it borrows a real face without permission or disclosure", () => {
+  const avatar = (presenter: object, aiDisclosureEnabled = false) => status(gateCut({ presenter: { kind: "ai-avatar", ...presenter }, aiDisclosureEnabled }, DEFAULT_CONFIG), "cut.avatar");
+  assert.equal(avatar({ likenessOf: "none" }), "pass");
+  assert.equal(avatar({}), "warn");
+  assert.equal(avatar({ likenessOf: "real-person" }, true), "block");
+  assert.equal(avatar({ likenessOf: "real-person", permission: "Signed release, 2026-09-01" }), "block");
+  assert.equal(avatar({ likenessOf: "real-person", permission: "Signed release, 2026-09-01" }, true), "pass");
+  assert.equal(avatar({ likenessOf: "self" }), "warn");
+  assert.equal(avatar({ likenessOf: "self" }, true), "pass");
+  assert.equal(status(gateCut({ presenter: { kind: "human" } }, DEFAULT_CONFIG), "cut.avatar"), undefined);
+});
+
 test("cut: a disclaimer or credit line is not a license", () => {
   const c = gateCut({ segments: [{ source: "third-party", seconds: 10, license: "No copyright intended, all rights go to the owner" }, { source: "original", seconds: 90 }] }, DEFAULT_CONFIG);
   assert.equal(status(c, "cut.rights"), "block");

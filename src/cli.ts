@@ -13,7 +13,7 @@ import type { Stage } from "./types.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `unslop-channel ${VERSION}
-Originality gate and channel check for faceless YouTube channels.
+Originality gate and channel check for faceless and AI-assisted YouTube channels.
 Scores are computed by code on your machine. No account, no telemetry.
 
 Usage

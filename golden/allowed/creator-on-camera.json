@@ -1,0 +1,32 @@
+{
+  "id": "creator-on-camera",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Content that primarily features the uploading creator in the video.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "human"
+    },
+    "segments": [
+      {
+        "label": "Creator to camera",
+        "source": "original",
+        "seconds": 540
+      },
+      {
+        "label": "Stock city shots under the creator's narration",
+        "source": "stock",
+        "seconds": 60,
+        "transformed": true,
+        "license": "Example Stock standard licence"
+      }
+    ]
+  }
+}

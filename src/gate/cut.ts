@@ -6,6 +6,12 @@ export interface CutManifest {
   /** permission: who allowed the use, when kind is "cloned-real-person". */
   voice?: { kind?: "human" | "directed-ai" | "stock-ai" | "cloned-real-person" | string; name?: string; permission?: string };
   look?: { followsChannelStyle?: boolean };
+  /**
+   * Who presents on screen. For an AI avatar, likenessOf says whose face it is:
+   * "none" (an invented face), "self" (the creator's own digital twin) or "real-person" (someone else).
+   * permission: who agreed to the use, when likenessOf is "real-person".
+   */
+  presenter?: { kind?: "human" | "ai-avatar" | "none" | string; likenessOf?: "none" | "self" | "real-person" | string; permission?: string };
   /** Where the running time comes from. */
   /** transformed: true when the segment carries your own narration, commentary or substantive editing. */
   segments?: { source?: "original" | "ai-generated" | "stock" | "third-party" | string; seconds?: number; license?: string; label?: string; transformed?: boolean }[];
@@ -87,6 +93,33 @@ export function gateCut(m: CutManifest, config: Config): GateCheck[] {
     dFix = "Turn on the altered or synthetic content disclosure when you upload.";
   } else if (realistic) dMsg = "Realistic synthetic content is disclosed.";
   checks.push({ id: "cut.disclosure", title: "Synthetic content disclosure", kind: "hard-rule", status: dStatus, message: dMsg, fix: dFix, evidence: [] });
+
+  if (m.presenter?.kind === "ai-avatar") {
+    const of = (m.presenter.likenessOf ?? "").toLowerCase();
+    const allowed = (m.presenter.permission ?? "").trim().length > 0;
+    let status: GateCheck["status"] = "pass";
+    let message = "The presenter is an AI avatar with an invented face.";
+    let fix: string | undefined;
+    if (!of) {
+      status = "warn";
+      message = "The presenter is an AI avatar, and the manifest does not say whose face it is.";
+      fix = 'Set presenter.likenessOf to "none" (invented face), "self" (your own digital twin) or "real-person".';
+    } else if (of === "real-person" && !allowed) {
+      status = "block";
+      message = "The AI avatar uses a real person's likeness and no permission is recorded.";
+      fix = "Use an invented face or your own, or record the person's written permission in presenter.permission.";
+    } else if (of === "real-person" && !disclosed) {
+      status = "block";
+      message = "The AI avatar makes a real person appear to say things they did not say, and the altered-content disclosure is not turned on.";
+      fix = "Turn on the altered or synthetic content disclosure when you upload.";
+    } else if (of === "self" && !disclosed) {
+      status = "warn";
+      message = "The presenter is your own digital twin and the altered-content disclosure is off. YouTube exempts cloning your own voice, but does not list a video twin as exempt.";
+      fix = "Turn on the altered or synthetic content disclosure, or confirm on the disclosure help page that your case does not need it.";
+    } else if (of === "real-person") message = `The AI avatar uses a real person's likeness, with permission recorded (${m.presenter.permission}) and disclosure turned on.`;
+    else if (of === "self") message = "The presenter is your own digital twin, and disclosure is turned on.";
+    checks.push({ id: "cut.avatar", title: "AI avatar presenter", kind: "hard-rule", status, message, fix, evidence: [] });
+  }
 
   const voice = m.voice?.kind ?? "";
   if (voice === "cloned-real-person") {

@@ -70,8 +70,8 @@ Sample at least one frame per second. Coarser sampling misses errors.
 
 ### cut-no-real-likeness
 
-- **pass**: no generated face or voice of a real, recognisable person.
-- **fail**: any generated likeness of a real person. There is no review level for this item.
+- **pass**: no generated face or voice of a real, recognisable person. An AI avatar with an invented face passes. So does the creator's own digital twin, or an avatar of someone who gave recorded permission, when the altered-content disclosure is on.
+- **fail**: a generated likeness of a real person who did not agree to it, or one that makes a real person appear to say or do something they did not without disclosure. There is no review level for this item.
 
 ### cut-own-voice-and-look
 

@@ -6,7 +6,7 @@ Licensed CC BY 4.0.
 
 ## The short version
 
-YouTube's published policies do not ban faceless channels, AI voices or AI visuals. What loses monetization is a channel whose videos are interchangeable, that leans on a repeated emotional formula, or that borrows material without adding anything significant. The [policy page](https://support.google.com/youtube/answer/1311392) says that when automated tools or templates are used, the final product must still show the creator's creative vision and provide educational or entertainment value.
+YouTube's published policies do not ban faceless channels, AI voices, AI visuals or AI avatar presenters. The same rules apply to an on-camera creator who uses AI for scripts, b-roll or dubbing. What loses monetization is a channel whose videos are interchangeable, that leans on a repeated emotional formula, or that borrows material without adding anything significant. The [policy page](https://support.google.com/youtube/answer/1311392) says that when automated tools or templates are used, the final product must still show the creator's creative vision and provide educational or entertainment value.
 
 ## Policies and where Unslop covers them
 
@@ -17,7 +17,7 @@ YouTube's published policies do not ban faceless channels, AI voices or AI visua
 | [Unsatisfying or Off-putting Content](https://support.google.com/youtube/answer/1311392) | Emotionally manipulative formulas, mimicking existing formats until videos feel interchangeable, shock for views, deceptive imagery | Channel | pitch gate; judgments `shock-formula`, `information-novelty`, `pitch-no-deception`, `script-promise-payoff` |
 | [AI Personas Related to Sensitive Topics](https://support.google.com/youtube/answer/1311392) | AI persona presenting as a human expert giving health, legal, financial or political advice | Channel | `sensitive-persona`; script gate `script.fake-expert` |
 | [Spam policy](https://support.google.com/youtube/answer/2801973) | Includes automated or synthetic mass-production, scraped content, detection evasion and malicious clickbait. Can lead to suspension of monetization or termination | Video and channel | `mass-production`; judgments `script-packaging-delivers`, `cut-own-voice-and-look` |
-| [Disclosing use of GenAI content](https://support.google.com/youtube/answer/14328491) | Realistic AI-generated or altered content must be disclosed at upload | Video | cut gate `cut.disclosure`, `cut.likeness`; judgment `ai-disclosure` |
+| [Disclosing use of GenAI content](https://support.google.com/youtube/answer/14328491) | Realistic AI-generated or altered content must be disclosed at upload | Video | cut gate `cut.disclosure`, `cut.likeness`, `cut.avatar`, `cut.voice-clone`; judgment `ai-disclosure` |
 
 "Inauthentic content" was the name of the first policy between July 2025 and mid-2026. The page now uses the headings above.
 
@@ -42,6 +42,14 @@ Being clear about this is the point of the project.
 - "An AI voice is the risk." The policy's own allowed examples include AI used for scripts and visuals in service of an original story. The Spam policy's mass-production example is a combination: the same music, repetitive AI imagery and AI-read scripts across many videos.
 - "Turning on the AI label hurts monetization." The disclosure page says disclosure alone does not limit a video's audience or its eligibility to earn. The Spam policy adds that disclosure is not a free pass either.
 - "Add a fixed percentage of commentary and you are fine." No percentage appears anywhere.
+
+## AI avatar presenters
+
+Nothing in the published policy bans a synthetic presenter. Three published rules bear on one:
+
+- **Sensitive topics.** An AI persona that presents itself as a human expert giving health, legal, financial or political advice cannot monetize (`sensitive-persona`, judgment `persona-authenticity`).
+- **Real people.** The disclosure page requires disclosure when content makes a real person appear to say or do something they did not. It lists cloning your own voice as exempt; it does not list a video twin of yourself. `cut.avatar` blocks an avatar of someone else without recorded permission or without disclosure, and warns for an undisclosed twin of yourself.
+- **Repetition.** An avatar reading near-identical scripts is treated like any other templated channel (`script-repetition`).
 
 ## Out of scope for now
 

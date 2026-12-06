@@ -4,12 +4,12 @@
     "name": "nhule9279",
     "url": "https://github.com/nhule9279"
   },
-  "description": "Unslop: Faceless Channel Check, as an installable Claude Code plugin.",
+  "description": "Unslop: AI Channel Check, as an installable Claude Code plugin.",
   "plugins": [
     {
       "name": "unslop-channel",
       "source": "./",
-      "description": "Pre-publish originality gate and channel check for faceless YouTube channels.",
+      "description": "Pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels.",
       "category": "productivity",
       "keywords": ["youtube", "faceless", "originality", "monetization"]
     }

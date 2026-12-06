@@ -1,0 +1,66 @@
+{
+  "id": "series-with-recurring-characters",
+  "kind": "channel",
+  "policy": "Generic or Repetitive Content",
+  "officialExample": "A series that follows a set of characters across episodes, where each video has a distinct storyline.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "The shared series name in every title triggers the title flag, which must be cleared because the scripts differ.",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenSeriesChars000000",
+      "title": "The Lantern Crew (fictional)",
+      "about": "The Lantern Crew is an animated serial written by a small team. Each episode is a new story about the same two sailors. Writing credits and storyboards are posted with every episode."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gsc00000000",
+        "title": "The Lantern Crew, Episode 1: The Missing Compass",
+        "publishedAt": "2026-05-04T16:00:00Z",
+        "durationSeconds": 540,
+        "description": "The Lantern Crew, Episode 1: The Missing Compass\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/1",
+        "transcript": "Pip wakes to find the brass compass gone from its hook. Odalys insists the tide took it, but the deck is dry. The two of them follow a trail of wet pawprints to the galley, where the ship's cat has built a nest from stolen things. The compass is there, along with three spoons and the captain's left glove."
+      },
+      {
+        "id": "gsc00000010",
+        "title": "The Lantern Crew, Episode 2: A Storm With No Wind",
+        "publishedAt": "2026-05-11T16:00:00Z",
+        "durationSeconds": 577,
+        "description": "The Lantern Crew, Episode 2: A Storm With No Wind\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/2",
+        "transcript": "The barometer falls all morning and yet the sails hang slack. Odalys remembers her grandmother's word for it: a breathing sky. The crew lowers every lantern but one and waits. When the storm comes it comes from below, a swell that lifts the boat like a hand, and Pip learns why the old sailors feared calm water."
+      },
+      {
+        "id": "gsc00000020",
+        "title": "The Lantern Crew, Episode 3: The Island That Moved",
+        "publishedAt": "2026-05-18T16:00:00Z",
+        "durationSeconds": 614,
+        "description": "The Lantern Crew, Episode 3: The Island That Moved\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/3",
+        "transcript": "The chart shows an island two days east. They reach the spot and find open sea, then spot the island behind them at dusk. Pip argues the chart is wrong. Odalys argues the island is. They settle it by tying a line to a palm tree overnight, and in the morning the line points north and the tree is gone."
+      },
+      {
+        "id": "gsc00000030",
+        "title": "The Lantern Crew, Episode 4: Odalys Tells a Lie",
+        "publishedAt": "2026-05-25T16:00:00Z",
+        "durationSeconds": 651,
+        "description": "The Lantern Crew, Episode 4: Odalys Tells a Lie\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/4",
+        "transcript": "A harbour master asks who damaged the pier, and Odalys says it was a passing barge. It was Pip, steering for the first time. The lie works, which is the problem. For the rest of the episode it grows: a barge needs a name, a captain, a flag. By nightfall the whole port is hunting a ship that does not exist."
+      },
+      {
+        "id": "gsc00000040",
+        "title": "The Lantern Crew, Episode 5: The Quiet Passenger",
+        "publishedAt": "2026-06-01T16:00:00Z",
+        "durationSeconds": 688,
+        "description": "The Lantern Crew, Episode 5: The Quiet Passenger\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/5",
+        "transcript": "A stranger pays in old coins for passage to the lighthouse and does not speak for three days. Pip tries jokes, then questions, then silence of his own. On the last night the stranger hums a tune that Odalys knows from childhood. She finishes the melody, and the passenger finally says one sentence that changes where the crew is headed."
+      },
+      {
+        "id": "gsc00000050",
+        "title": "The Lantern Crew, Episode 6: Lanterns Out",
+        "publishedAt": "2026-06-08T16:00:00Z",
+        "durationSeconds": 725,
+        "description": "The Lantern Crew, Episode 6: Lanterns Out\n\nWritten for this episode; storyboard and writing credits:\nhttps://studio.example/lantern/storyboards/6",
+        "transcript": "Oil runs short a week from port. The crew must choose which lantern stays lit: the bow light that warns other ships, or the cabin light that Pip cannot sleep without. Odalys solves it with a mirror, a jar of fireflies, and a promise. The episode ends in the dark, with only voices, for a full minute."
+      }
+    ]
+  }
+}

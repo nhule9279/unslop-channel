@@ -1,0 +1,27 @@
+{
+  "id": "ai-visualised-own-story",
+  "kind": "cut",
+  "policy": "Unsatisfying or Off-putting Content",
+  "officialExample": "Using AI to visualize a unique character and narrative the creator invented.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "100% AI visuals and an AI voice. Stylized, so no disclosure is required.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "directed-ai",
+      "name": "narrator voice directed for this series"
+    },
+    "segments": [
+      {
+        "label": "Stylized generated animation of the creator's own character",
+        "source": "ai-generated",
+        "seconds": 480
+      }
+    ]
+  }
+}

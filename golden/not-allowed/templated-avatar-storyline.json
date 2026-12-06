@@ -1,0 +1,83 @@
+{
+  "id": "templated-avatar-storyline",
+  "kind": "channel",
+  "policy": "Generic or Repetitive Content",
+  "officialExample": "A highly similar storyline template across multiple videos; AI-generated content made with generic templates that gives the impression of mass production.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "script-repetition",
+  "note": "An AI avatar host reads the same script with one noun swapped. The same example also appears under Unsatisfying or Off-putting Content (repetitive scenarios of animals in peril).",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenTemplatedAvatar00",
+      "title": "Rescue Tales With Mia (fictional)",
+      "about": ""
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gta0000000",
+        "title": "Abandoned Puppy Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-01T14:00:00Z",
+        "durationSeconds": 300,
+        "description": "Abandoned Puppy Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny puppy was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the puppy cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the puppy in a warm blanket and carried it home. Today the puppy is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000001",
+        "title": "Abandoned Kitten Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-02T14:00:00Z",
+        "durationSeconds": 311,
+        "description": "Abandoned Kitten Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny kitten was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the kitten cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the kitten in a warm blanket and carried it home. Today the kitten is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000002",
+        "title": "Abandoned Baby Elephant Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-03T14:00:00Z",
+        "durationSeconds": 322,
+        "description": "Abandoned Baby Elephant Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny baby elephant was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the baby elephant cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the baby elephant in a warm blanket and carried it home. Today the baby elephant is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000003",
+        "title": "Abandoned Fawn Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-04T14:00:00Z",
+        "durationSeconds": 333,
+        "description": "Abandoned Fawn Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny fawn was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the fawn cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the fawn in a warm blanket and carried it home. Today the fawn is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000004",
+        "title": "Abandoned Duckling Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-05T14:00:00Z",
+        "durationSeconds": 344,
+        "description": "Abandoned Duckling Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny duckling was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the duckling cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the duckling in a warm blanket and carried it home. Today the duckling is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000005",
+        "title": "Abandoned Baby Seal Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-06T14:00:00Z",
+        "durationSeconds": 355,
+        "description": "Abandoned Baby Seal Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny baby seal was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the baby seal cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the baby seal in a warm blanket and carried it home. Today the baby seal is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000006",
+        "title": "Abandoned Foal Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-07T14:00:00Z",
+        "durationSeconds": 366,
+        "description": "Abandoned Foal Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny foal was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the foal cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the foal in a warm blanket and carried it home. Today the foal is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      },
+      {
+        "id": "gta0000007",
+        "title": "Abandoned Lamb Rescued From the Storm Will Make You Cry",
+        "publishedAt": "2026-06-08T14:00:00Z",
+        "durationSeconds": 377,
+        "description": "Abandoned Lamb Rescued From the Storm Will Make You Cry",
+        "transcript": "Hi, I am Mia, and today's story will break your heart. A tiny lamb was left alone in a terrible storm, cold and afraid, with nobody to help. Hour after hour the lamb cried out, and nobody came. Then a kind stranger heard the cries and stopped. The stranger wrapped the lamb in a warm blanket and carried it home. Today the lamb is safe, happy and loved. If this story touched you, like and subscribe for another rescue tomorrow."
+      }
+    ]
+  }
+}

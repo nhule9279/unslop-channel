@@ -1,0 +1,33 @@
+{
+  "id": "reaction-with-commentary",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Reaction videos where the creator comments on the original video.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Most of the running time is someone else's video. It still must not be flagged, because the creator comments throughout. Copyright is a separate policy. The fixture records permission for each clip so that only the reused content rule is under test.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "human"
+    },
+    "segments": [
+      {
+        "label": "Original video, paused and discussed throughout",
+        "source": "third-party",
+        "seconds": 600,
+        "transformed": true,
+        "license": "Permission from the original creator by email, 2026-10-02"
+      },
+      {
+        "label": "Closing thoughts to camera",
+        "source": "original",
+        "seconds": 90
+      }
+    ]
+  }
+}

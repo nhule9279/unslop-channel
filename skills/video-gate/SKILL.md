@@ -1,6 +1,6 @@
 ---
 name: video-gate
-description: Gate one video at three production stages (pitch, finished script, first cut) so a faceless or AI-assisted channel does not publish repetitive, unsourced or reused content. Use when a pitch is drafted, when a script is finished, when the first cut or style frame and voice sample exist, before upload, or when the user says "check this script", "is this video original enough", "run the gate".
+description: Gate one video at three production stages (pitch, finished script, first cut) so a faceless, AI avatar or AI-assisted channel does not publish repetitive, unsourced or reused content. Use when a pitch is drafted, when a script is finished, when the first cut or style frame and voice sample exist, before upload, or when the user says "check this script", "is this video original enough", "run the gate".
 license: Apache-2.0
 ---
 
@@ -42,7 +42,7 @@ No network or API key is needed.
 
 **Script.** `sources.csv` has one row per fact: `claim, source, url, tier, status, quote`. `status` is `full-text` only if the full text was read, otherwise `summary-only`. `quote` is the source's original wording, which lets the engine catch a script that reads a source out near-verbatim.
 
-**Cut.** `manifest.yaml` records the voice, the look, where each segment of footage comes from, and the disclosure settings.
+**Cut.** `manifest.yaml` records the voice, the look, who presents on screen, where each segment of footage comes from, and the disclosure settings. If the presenter is an AI avatar, set `presenter.kind: ai-avatar` and say whose face it is (`likenessOf: none`, `self` or `real-person`). An avatar is not a finding by itself; borrowing a real person's face without recorded permission and disclosure is.
 
 ## 3. Independent review of the judgment items
 
