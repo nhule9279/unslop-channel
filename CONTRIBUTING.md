@@ -33,5 +33,4 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 ## Releasing (maintainers)
 
 1. Bump `version` in `package.json` (then `npm install --package-lock-only`), `src/version.ts` and `.claude-plugin/plugin.json` in a pull request.
-2. After it merges, publish a GitHub release tagged `v<version>`.
-3. `.github/workflows/publish.yml` tests, builds and publishes to npm through trusted publishing. No npm token is stored in the repository.
+2. Merge it. `.github/workflows/publish.yml` runs on every push to `main`: when the version in `package.json` is not on npm yet, it tests, builds, publishes through trusted publishing, and creates the `v<version>` tag and GitHub release. No npm token is stored in the repository.
