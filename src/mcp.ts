@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { channelCheck, compare, gate } from "./actions.ts";
 import { loadConfig } from "./config.ts";
-import { explanations } from "./explain.ts";
+import { findExplanations } from "./explain.ts";
 import { render } from "./report.ts";
 import { VERSION } from "./version.ts";
 
@@ -82,10 +82,7 @@ export function createMcpServer(): McpServer {
     },
     (a) =>
       reply(() => {
-        const all = explanations(loadConfig(a.configPath).config);
-        const picked = a.id ? all.filter((e) => e.id === a.id) : all;
-        if (!picked.length) throw new Error(`Unknown signal "${a.id}". Known: ${all.map((e) => e.id).join(", ")}`);
-        return JSON.stringify(picked, null, 2);
+        return JSON.stringify(findExplanations(loadConfig(a.configPath).config, a.id), null, 2);
       }),
   );
   return server;

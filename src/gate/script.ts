@@ -15,10 +15,14 @@ export interface Section {
  * after "**Narration:**" (label configurable) up to the next "**Label:**" is
  * narration. A script with no labels is treated as all narration.
  */
-export function parseScript(markdown: string, narrationLabel: string): Section[] {
+/** Narration labels recognised without any config, so scripts in other languages work out of the box. */
+export const NARRATION_LABELS = ["Narration", "Narrator", "Voiceover", "Voice-over", "Voice over", "VO", "Script", "Lời đọc", "Lời dẫn", "Lời thoại", "Narración", "Narrador", "Locución", "Narração", "Narrateur", "Voix off", "Erzähler", "Sprecher", "Narasi", "ナレーション", "旁白", "내레이션"];
+
+export function parseScript(markdown: string, narrationLabel: string | string[] = []): Section[] {
   const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, "");
   const blocks = /^## /m.test(body) ? body.split(/^## /m).slice(1) : [`Script\n${body.replace(/^# .*$/m, "")}`];
-  const label = narrationLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const own = (Array.isArray(narrationLabel) ? narrationLabel : [narrationLabel]).filter((l) => typeof l === "string" && l.trim());
+  const label = `(?:${[...new Set([...own, ...NARRATION_LABELS])].map((l) => l.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`;
   const labelled = new RegExp(`\\*\\*${label}:?\\*\\*:?`, "i").test(body);
   return blocks.map((block) => {
     const [first = "", ...rest] = block.split("\n");
@@ -107,8 +111,12 @@ export function gateScript(input: ScriptInput, config: Config): GateCheck[] {
       metrics: { fullTextShare: round(full / rows.length) },
     });
 
-    const haystack = rows.map((r) => `${r.claim} ${r.quote}`).join(" ").replace(/,/g, "");
-    const unsourced = figuresIn(narration).filter((f) => !new RegExp(`(^|[^\\d.])${f.replace(".", "\\.")}([^\\d]|$)`).test(haystack));
+    // The source name counts too: a year often lives there, as in "O'Regan et al. (2000)".
+    const haystack = rows.map((r) => `${r.claim} ${r.quote} ${r.source}`).join(" ").replace(/,/g, "");
+    const figureRe = (f: string) => new RegExp(`(^|[^\\d.])${f.replace(".", "\\.")}([^\\d]|$)`);
+    const unsourced = figuresIn(narration).filter((f) => !figureRe(f).test(haystack));
+    const plain = narration.replace(/,(?=\d)/g, "");
+    const lines = sentences(plain);
     checks.push({
       id: "script.figures",
       title: "Figures in the script appear in the source table",
@@ -116,7 +124,7 @@ export function gateScript(input: ScriptInput, config: Config): GateCheck[] {
       status: unsourced.length ? "warn" : "pass",
       message: unsourced.length ? `${unsourced.length} figure(s) in the narration are not in any source row: ${unsourced.slice(0, 8).join(", ")}.` : "Every figure in the narration appears in the source table.",
       fix: unsourced.length ? "Add a source row for each figure, or take the figure out." : undefined,
-      evidence: [],
+      evidence: unsourced.slice(0, 5).map((f) => ({ ref: f, label: f, detail: (lines.find((l) => figureRe(f).test(l)) ?? "").trim().slice(0, 200) })),
       metrics: { unsourcedFigures: unsourced.length },
     });
 

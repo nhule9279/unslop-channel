@@ -83,6 +83,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     tool: "unslop-channel",
     version: VERSION,
     type: "channel-check",
+    verdict: verdictOf(level),
     channel: snapshot.channel,
     dataSource: snapshot.source,
     videosAnalyzed: recent.length,

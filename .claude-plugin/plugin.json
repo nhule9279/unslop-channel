@@ -14,7 +14,7 @@
   "mcpServers": {
     "unslop-channel": {
       "command": "npx",
-      "args": ["-y", "unslop-channel@0.1.0", "mcp"]
+      "args": ["-y", "github:nhule9279/unslop-channel", "mcp"]
     }
   }
 }

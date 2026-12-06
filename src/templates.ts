@@ -9,6 +9,8 @@ channel:
   hostIsCredentialedHuman: false
 
 script:
+  # Label that introduces spoken text, as in "**Narration:**". Common labels in other languages
+  # (Lời đọc, Narración, Voix off, ...) are recognised too. A list also works: [Narration, Host]
   narrationLabel: Narration
   wpm: 150
   # wordRange: [1200, 1800]

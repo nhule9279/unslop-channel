@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { channelCheck, compare, gate } from "./actions.ts";
 import { loadConfig } from "./config.ts";
-import { explanations } from "./explain.ts";
+import { findExplanations } from "./explain.ts";
 import { STAGES } from "./gate/index.ts";
 import { fetchChannel } from "./ingest/youtube.ts";
 import { render } from "./report.ts";
@@ -130,9 +130,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (cmd === "explain") {
-    const all = explanations(loadConfig(values.config).config);
-    const picked = rest[0] ? all.filter((e) => e.id === rest[0]) : all;
-    if (!picked.length) throw new Error(`Unknown signal "${rest[0]}". Known: ${all.map((e) => e.id).join(", ")}`);
+    const picked = findExplanations(loadConfig(values.config).config, rest[0]);
     if (format === "json") emit(JSON.stringify(picked, null, 2) + "\n", values.out);
     else
       emit(
