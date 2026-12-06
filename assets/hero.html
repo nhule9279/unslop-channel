@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Source for assets/hero.png. Every line is taken from the output of
+     `npx unslop-channel check --from examples/channels/templated-channel.json`
+     (a fictional channel). Render: see CONTRIBUTING.md, "README hero image". -->
+<html lang="en"><head><meta charset="utf-8"><title>Unslop hero</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1000px;height:516px;background:transparent}
+body{font-family:Inter,system-ui,sans-serif;color:#e6e8ee;padding:14px}
+.win{height:100%;background:#12141a;border:1px solid #2a2e3a;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#191c24;border-bottom:1px solid #2a2e3a}
+.dot{width:11px;height:11px;border-radius:50%;background:#3a3f4e}
+.cmd{margin-left:14px;font:500 13.5px/1 "JetBrains Mono",monospace;color:#aab1c2}
+.cmd b{color:#7ee0a4;font-weight:500}
+.body{flex:1;display:grid;grid-template-columns:292px 1fr}
+.left{padding:26px 24px;border-right:1px solid #2a2e3a;display:flex;flex-direction:column}
+.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#8a92a6;font-weight:600}
+.chan{font-size:23px;font-weight:700;margin-top:8px;line-height:1.2}
+.fict{font-size:13px;color:#8a92a6;margin-top:5px}
+.verdict{margin-top:24px;display:inline-flex;align-items:center;gap:9px;align-self:flex-start;background:#3a1418;border:1px solid #7a2630;color:#ff8a8f;font-weight:700;font-size:20px;padding:8px 16px;border-radius:9px}
+.verdict i{width:10px;height:10px;border-radius:50%;background:#ff5d65}
+.meta{font-size:13.5px;color:#aab1c2;margin-top:10px}
+.score{margin-top:auto}
+.score .n{font-size:54px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.score .n span{font-size:22px;color:#8a92a6;font-weight:600}
+.score .l{font-size:13.5px;font-weight:600;margin-top:8px}
+.score .s{font-size:12px;color:#8a92a6;margin-top:3px}
+.right{padding:24px 26px}
+h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#8a92a6;font-weight:600;margin-bottom:12px}
+.fix{display:grid;grid-template-columns:26px 1fr;padding:13px 0;border-top:1px solid #232733}
+.fix:first-of-type{border-top:0;padding-top:0}
+.num{font:600 15px/1.5 "JetBrains Mono",monospace;color:#8a92a6}
+.t{font-size:17px;font-weight:650;display:flex;align-items:center;gap:10px}
+.tag{font-size:11.5px;font-weight:600;color:#ff8a8f;border:1px solid #7a2630;border-radius:5px;padding:2px 7px}
+.tag.m{color:#aab1c2;border-color:#3a3f4e}
+.d{font-size:14.5px;line-height:1.45;color:#cfd4e0;margin-top:5px}
+.d b{color:#fff;font-weight:650}
+.ev{font:13px/1.5 "JetBrains Mono",monospace;color:#8f97ab;margin-top:6px;padding-left:11px;border-left:2px solid #3a3f4e}
+</style></head><body>
+<div class="win">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <span class="cmd"><b>$</b> npx unslop-channel check --from examples/channels/templated-channel.json</span></div>
+  <div class="body">
+    <div class="left">
+      <div class="eyebrow">Unslop channel check</div>
+      <div class="chan">Cosmic Countdown</div>
+      <div class="fict">fictional example</div>
+      <div class="verdict"><i></i>Stop</div>
+      <div class="meta">12 videos, 12 transcripts</div>
+      <div class="score">
+        <div class="n">0<span>/100</span></div>
+        <div class="l">Policy alignment</div>
+        <div class="s">Unslop estimate, not YouTube data</div>
+      </div>
+    </div>
+    <div class="right">
+      <h2>Fix these first</h2>
+      <div class="fix"><div class="num">1</div><div>
+        <div class="t">Script repetition <span class="tag">Stop</span><span class="tag m">measured</span></div>
+        <div class="d"><b>12 of 12 scripts</b> read like another one with the subject swapped.</div>
+        <div class="ev">"Top 7 Facts About Venus …" and "Top 10 Facts About Mars …"<br>100% of masked 5-word sequences are shared</div>
+      </div></div>
+      <div class="fix"><div class="num">2</div><div>
+        <div class="t">Title templating <span class="tag">Stop</span><span class="tag m">measured</span></div>
+        <div class="d"><b>12 of 12 recent titles</b> share one template, and the scripts behind them also repeat.</div>
+        <div class="ev">"Top 11 Facts About Io That Will Blow Your Mind"</div>
+      </div></div>
+      <div class="fix"><div class="num">3</div><div>
+        <div class="t">Mass-production patterns <span class="tag">Stop</span><span class="tag m">measured</span></div>
+        <div class="d"><b>9 of 11 uploads</b> came less than 10 minutes after the previous one.</div>
+        <div class="ev">"Top 7 Facts About Venus …" published 4 min after<br>"Top 10 Facts About Mars …"</div>
+      </div></div>
+    </div>
+  </div>
+</div>
+</body></html>

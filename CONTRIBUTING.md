@@ -30,6 +30,17 @@ node dist/cli.js check --from examples/channels/original-channel.json
 
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
 
+## README hero image
+
+`assets/hero.png` is rendered from `assets/hero.html`, whose text is copied from the output of `node dist/cli.js check --from examples/channels/templated-channel.json`. If that output changes, update the HTML and render it again:
+
+```bash
+cd assets && google-chrome --headless=new --hide-scrollbars --default-background-color=00000000 \
+  --force-device-scale-factor=2 --window-size=1000,516 --screenshot=hero.png "file://$PWD/hero.html"
+```
+
+Use fictional channels only. The image needs the Inter and JetBrains Mono fonts installed.
+
 ## Releasing (maintainers)
 
 1. Bump `version` in `package.json` (then `npm install --package-lock-only`), `src/version.ts` and `.claude-plugin/plugin.json` in a pull request.
