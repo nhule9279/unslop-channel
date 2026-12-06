@@ -17,9 +17,16 @@ const root = (p: string) => new URL(`../${p}`, import.meta.url).pathname;
 
 test("the plugin and the skills run the published npm package", () => {
   const plugin = JSON.parse(readFileSync(root(".claude-plugin/plugin.json"), "utf8"));
-  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", "unslop-channel@latest", "mcp"]);
   const pkg = JSON.parse(readFileSync(root("package.json"), "utf8"));
+  // Pinned to the exact release: plugin directories refuse a launcher that runs "@latest".
+  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", `unslop-channel@${pkg.version}`, "mcp"]);
   assert.equal(plugin.version, pkg.version);
+  const server = JSON.parse(readFileSync(root("server.json"), "utf8"));
+  assert.equal(server.name, pkg.mcpName);
+  assert.equal(server.version, pkg.version);
+  assert.equal(server.packages[0].identifier, pkg.name);
+  assert.equal(server.packages[0].version, pkg.version);
+  assert.ok(server.description.length <= 100, "the MCP Registry limits the description to 100 characters");
   for (const f of ["skills/channel-check/SKILL.md", "skills/video-gate/SKILL.md", "examples/AGENTS-snippet.md", "README.md"])
     assert.doesNotMatch(readFileSync(root(f), "utf8"), /github:nhule9279/, f);
 });

@@ -16,7 +16,7 @@ Use the MCP tool `audit_channel` if it is available. Otherwise use the CLI:
 npx -y unslop-channel check <channel> --format json
 ```
 
-`<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos. If the package is not on npm yet, replace `unslop-channel` with `unslop-channel`.
+`<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos.
 
 - No API key is needed. Without one the engine reads the newest ~15 videos from the public feed. If `YOUTUBE_API_KEY` is set it reads the whole channel. Do not ask for a key up front; mention `npx -y unslop-channel setup` only if the user wants a full-channel check.
 - If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Without transcripts, script repetition is not measured and title templating is only a flag. Say so; do not guess.

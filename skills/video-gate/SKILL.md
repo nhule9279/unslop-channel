@@ -22,7 +22,7 @@ Results are **No flags**, **Fix first** or **Stop** (the `verdict` field). Never
 npx -y unslop-channel init drafts/<video-name>
 ```
 
-This writes commented templates. If the package is not on npm yet, replace `unslop-channel` with `unslop-channel`. Channel-wide settings (word range, extra banned phrases, thresholds) go in `unslop.config.yaml` at the project root; the channel's file overrides every default.
+This writes commented templates. Channel-wide settings (word range, extra banned phrases, thresholds) go in `unslop.config.yaml` at the project root; the channel's file overrides every default.
 
 Fill the files from what really exists. Do not invent competitor links, sources, licenses or approvals to clear a flag. An empty field that produces a warning is the correct outcome.
 

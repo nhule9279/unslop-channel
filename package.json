@@ -1,6 +1,7 @@
 {
   "name": "unslop-channel",
-  "version": "0.1.2",
+  "version": "0.1.3",
+  "mcpName": "io.github.nhule9279/unslop-channel",
   "description": "Unslop: AI Channel Check. A pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels. Scores are computed by code, run locally, and need no paid data provider.",
   "license": "Apache-2.0",
   "type": "module",
@@ -40,8 +41,11 @@
     "ai-video",
     "originality",
     "monetization",
+    "youtube-monetization",
+    "ai-slop",
     "agent-skills",
     "mcp",
+    "mcp-server",
     "claude-code",
     "codex",
     "grok"
