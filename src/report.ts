@@ -1,0 +1,160 @@
+import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
+
+const LEVEL_LABEL: Record<string, string> = { pass: "PASS", review: "REVIEW", fail: "FAIL", info: "INFO", skipped: "NOT MEASURED", warn: "WARN", block: "BLOCK" };
+const KIND_LABEL: Record<string, string> = { measured: "measured", "hard-rule": "hard rule", judgment: "judgment" };
+
+const videoLink = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://youtu.be/${ref}` : null);
+
+function evidenceLine(e: Evidence): string {
+  const link = videoLink(e.ref);
+  return `${link ? `[${e.label}](${link})` : e.label}${e.detail ? ` (${e.detail})` : ""}`;
+}
+
+function fixesMd(fixes: Fix[]): string[] {
+  if (!fixes.length) return ["Nothing needs fixing in what was measured."];
+  const out: string[] = [];
+  for (const f of fixes) {
+    out.push(`${f.rank}. **${f.title}** (${LEVEL_LABEL[f.level]}, ${KIND_LABEL[f.kind]}): ${f.fix}`);
+    for (const e of f.evidence) out.push(`   - ${evidenceLine(e)}`);
+  }
+  return out;
+}
+
+function judgmentsMd(items: JudgmentItem[]): string[] {
+  const out = ["| Question | Verdict | Note |", "|---|---|---|"];
+  for (const j of items)
+    out.push(`| ${j.title}${j.trigger ? " (flagged by the engine)" : ""} | ${j.verdict ? LEVEL_LABEL[j.verdict.verdict] : "not answered"} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
+  return out;
+}
+
+export function channelReportMarkdown(r: ChannelReport): string {
+  const lines = [
+    `# Unslop channel check: ${r.channel.title}`,
+    "",
+    `**${LEVEL_LABEL[r.overall.level]}**${r.overall.score !== null ? ` · policy alignment ${r.overall.score}/100` : ""} · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    "",
+    r.overall.summary,
+    "",
+    "## Fix these first",
+    "",
+    ...fixesMd(r.topFixes),
+    "",
+    "## Signals",
+    "",
+    "| Signal | Result | Score | Type | What was found |",
+    "|---|---|---|---|---|",
+    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.score ?? "-"} | ${KIND_LABEL[s.kind]} | ${s.summary} |`),
+    "",
+    "## Judgment items (not scored by code)",
+    "",
+    ...judgmentsMd(r.judgments),
+    "",
+    "## Limits",
+    "",
+    ...r.limits.map((l) => `- ${l}`),
+    "",
+    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+  ];
+  return lines.join("\n") + "\n";
+}
+
+export function gateReportMarkdown(r: GateReport): string {
+  const lines = [
+    `# Unslop video gate: ${r.stage} stage, ${r.draft}`,
+    "",
+    `**${LEVEL_LABEL[r.result]}**`,
+    "",
+    "## Fix these first",
+    "",
+    ...fixesMd(r.topFixes),
+    "",
+    "## Checks",
+    "",
+    "| Check | Result | Type | What was found |",
+    "|---|---|---|---|",
+    ...r.checks.map((c) => `| ${c.title} | ${LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${c.message} |`),
+    "",
+    "## Judgment items (for a reviewer who did not make this draft)",
+    "",
+    ...judgmentsMd(r.judgments),
+    "",
+    "## Limits",
+    "",
+    ...r.limits.map((l) => `- ${l}`),
+    "",
+    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+  ];
+  return lines.join("\n") + "\n";
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function inline(s: string): string {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/&lt;sub&gt;(.*?)&lt;\/sub&gt;/g, "<small>$1</small>");
+}
+
+/** Render the Markdown subset the reports use (headings, lists, tables) as one self-contained HTML page. */
+export function markdownToHtml(md: string, title: string): string {
+  const out: string[] = [];
+  let list: "ol" | "ul" | null = null;
+  let table = false;
+  const close = () => {
+    if (list) out.push(`</${list}>`);
+    if (table) out.push("</tbody></table>");
+    list = null;
+    table = false;
+  };
+  for (const line of md.split("\n")) {
+    const h = line.match(/^(#{1,3}) (.*)$/);
+    const li = line.match(/^(\d+)\. (.*)$/) ?? line.match(/^- (.*)$/);
+    const sub = line.match(/^ {3}- (.*)$/);
+    if (h) {
+      close();
+      out.push(`<h${h[1]!.length}>${inline(h[2]!)}</h${h[1]!.length}>`);
+    } else if (sub) out.push(`<div class="ev">${inline(sub[1]!)}</div>`);
+    else if (li) {
+      const kind = /^\d/.test(line) ? "ol" : "ul";
+      if (list !== kind) {
+        close();
+        out.push(`<${kind}>`);
+        list = kind;
+      }
+      out.push(`<li>${inline(li[li.length - 1]!)}</li>`);
+    } else if (line.startsWith("|")) {
+      const cells = line.slice(1, -1).split("|").map((c) => c.trim());
+      if (cells.every((c) => /^-+$/.test(c))) continue;
+      if (!table) {
+        close();
+        out.push(`<table><thead><tr>${cells.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`);
+        table = true;
+      } else out.push(`<tr>${cells.map((c) => `<td class="${/^(PASS|REVIEW|FAIL|WARN|BLOCK)$/.test(c) ? c.toLowerCase() : ""}">${inline(c)}</td>`).join("")}</tr>`);
+    } else if (line.trim()) {
+      close();
+      out.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  close();
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a;background:#fff}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:.25rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border:1px solid #ddd;padding:.4rem .55rem;text-align:left;vertical-align:top}th{background:#f5f5f5}
+.pass{color:#1a7f37;font-weight:600}.review,.warn{color:#9a6700;font-weight:600}.fail,.block{color:#cf222e;font-weight:600}
+.ev{margin:.15rem 0 .15rem 1.5rem;color:#555;font-size:.92rem}small{color:#666}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}th{background:#222}th,td,h2{border-color:#333}.ev,small{color:#aaa}a{color:#6cb6ff}}
+</style></head><body>
+${out.join("\n")}
+</body></html>
+`;
+}
+
+export function render(report: ChannelReport | GateReport, format: "json" | "md" | "html"): string {
+  if (format === "json") return JSON.stringify(report, null, 2) + "\n";
+  const md = report.type === "channel-check" ? channelReportMarkdown(report) : gateReportMarkdown(report);
+  if (format === "md") return md;
+  return markdownToHtml(md, report.type === "channel-check" ? `Unslop channel check: ${report.channel.title}` : `Unslop video gate: ${report.draft}`);
+}

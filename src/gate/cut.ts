@@ -1,0 +1,114 @@
+import type { Config } from "../config.ts";
+import type { GateCheck } from "../types.ts";
+import { round } from "../text.ts";
+
+export interface CutManifest {
+  voice?: { kind?: "human" | "directed-ai" | "stock-ai" | string; name?: string };
+  look?: { followsChannelStyle?: boolean };
+  /** Where the running time comes from. */
+  segments?: { source?: "original" | "ai-generated" | "stock" | "third-party" | string; seconds?: number; license?: string; label?: string }[];
+  /** "none", "licensed-archival" or "generated". */
+  realPersonLikeness?: string;
+  /** True when generated footage could be mistaken for real people, places or events. */
+  realisticSyntheticContent?: boolean;
+  aiDisclosureEnabled?: boolean;
+  /** Sign-offs by the channel owner, kept as evidence of human review. */
+  approvals?: { stage?: string; by?: string; date?: string }[];
+}
+
+/** Stage 3: does the cut look and sound like this channel, and is it clean to publish? */
+export function gateCut(m: CutManifest, config: Config): GateCheck[] {
+  const checks: GateCheck[] = [];
+  const segs = (m.segments ?? []).filter((s) => (s.seconds ?? 0) > 0);
+  const total = segs.reduce((s, x) => s + x.seconds!, 0);
+
+  if (total === 0) {
+    checks.push({ id: "cut.reuse", title: "Share of reused footage", kind: "measured", status: "warn", message: "The manifest lists no segments, so reuse could not be measured.", fix: "List each segment with its source (original, ai-generated, stock, third-party) and length in seconds.", evidence: [] });
+  } else {
+    const reused = segs.filter((s) => s.source === "stock" || s.source === "third-party");
+    const share = reused.reduce((s, x) => s + x.seconds!, 0) / total;
+    const cfg = config.thresholds.reuse;
+    checks.push({
+      id: "cut.reuse",
+      title: "Share of reused footage",
+      kind: "measured",
+      status: share >= cfg.blockShare ? "block" : share >= cfg.warnShare ? "warn" : "pass",
+      message: `${Math.round(share * 100)}% of the running time is stock or third-party footage.`,
+      fix: share >= cfg.warnShare ? "Replace reused footage with original material, or transform it with commentary, analysis or editing that makes it yours." : undefined,
+      evidence: reused.slice(0, 3).map((s) => ({ ref: s.label ?? s.source!, label: s.label ?? s.source!, detail: `${s.seconds} s, ${s.source}` })),
+      metrics: { reusedShare: round(share), totalSeconds: total },
+    });
+    const unlicensed = segs.filter((s) => s.source === "third-party" && !(s.license ?? "").trim());
+    const stockNoLicense = segs.filter((s) => s.source === "stock" && !(s.license ?? "").trim());
+    checks.push({
+      id: "cut.rights",
+      title: "Rights to outside material",
+      kind: "hard-rule",
+      status: unlicensed.length ? "block" : stockNoLicense.length ? "warn" : "pass",
+      message: unlicensed.length ? `${unlicensed.length} third-party segment(s) have no license or permission recorded.` : stockNoLicense.length ? `${stockNoLicense.length} stock segment(s) have no license recorded.` : "Every outside segment has a license recorded.",
+      fix: unlicensed.length || stockNoLicense.length ? "Record the license or permission for each segment, or remove it." : undefined,
+      evidence: [...unlicensed, ...stockNoLicense].slice(0, 3).map((s) => ({ ref: s.label ?? s.source!, label: s.label ?? s.source!, detail: `${s.seconds} s` })),
+    });
+  }
+
+  const likeness = (m.realPersonLikeness ?? "").toLowerCase();
+  checks.push({
+    id: "cut.likeness",
+    title: "No generated likeness of a real person",
+    kind: "hard-rule",
+    status: likeness === "generated" ? "block" : likeness ? "pass" : "warn",
+    message: likeness === "generated" ? "The cut contains a generated likeness of a real person." : likeness ? `Real-person likeness: ${likeness}.` : "The manifest does not say whether a real person's likeness appears.",
+    fix: likeness === "generated" ? "Use rights-checked archival material, or hide or turn away the face." : likeness ? undefined : 'Set realPersonLikeness to "none", "licensed-archival" or "generated".',
+    evidence: [],
+  });
+
+  const realistic = m.realisticSyntheticContent;
+  const disclosed = m.aiDisclosureEnabled;
+  let dStatus: GateCheck["status"] = "pass";
+  let dMsg = "No realistic synthetic content declared.";
+  let dFix: string | undefined;
+  if (realistic === undefined) {
+    dStatus = "warn";
+    dMsg = "The manifest does not say whether the video has realistic synthetic content.";
+    dFix = "Set realisticSyntheticContent to true or false. Clearly stylized animation is false.";
+  } else if (realistic && !disclosed) {
+    dStatus = "block";
+    dMsg = "The video has realistic synthetic content, and the altered-content disclosure is not turned on.";
+    dFix = "Turn on the altered or synthetic content disclosure when you upload.";
+  } else if (realistic) dMsg = "Realistic synthetic content is disclosed.";
+  checks.push({ id: "cut.disclosure", title: "Synthetic content disclosure", kind: "hard-rule", status: dStatus, message: dMsg, fix: dFix, evidence: [] });
+
+  const voice = m.voice?.kind ?? "";
+  checks.push({
+    id: "cut.voice",
+    title: "The channel's own voice",
+    kind: "measured",
+    status: voice === "human" || voice === "directed-ai" ? "pass" : "warn",
+    message: voice === "stock-ai" ? "The narration uses a default stock AI voice." : voice ? `Voice: ${voice}${m.voice?.name ? ` (${m.voice.name})` : ""}.` : "The manifest does not say which voice is used.",
+    fix: voice === "human" || voice === "directed-ai" ? undefined : "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
+    evidence: [],
+  });
+
+  const look = m.look?.followsChannelStyle;
+  checks.push({
+    id: "cut.look",
+    title: "The channel's own look",
+    kind: "measured",
+    status: look === true ? "pass" : "warn",
+    message: look === true ? "The cut follows the channel's style guide." : look === false ? "The cut does not follow the channel's style guide." : "The manifest does not say whether the cut follows the channel's style guide.",
+    fix: look === true ? undefined : "Check palette, style and thumbnail language against the channel's style guide before the full render.",
+    evidence: [],
+  });
+
+  const approvals = (m.approvals ?? []).filter((a) => a.stage && a.by && a.date);
+  checks.push({
+    id: "cut.approvals",
+    title: "Recorded human sign-offs",
+    kind: "measured",
+    status: "info",
+    message: approvals.length ? `${approvals.length} sign-off(s) recorded: ${approvals.map((a) => `${a.stage} by ${a.by} on ${a.date}`).join("; ")}.` : "No sign-offs recorded. A dated approval at each stage is the simplest proof that a person is accountable for the video.",
+    evidence: [],
+    metrics: { approvals: approvals.length },
+  });
+  return checks;
+}

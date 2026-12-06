@@ -1,0 +1,57 @@
+---
+name: channel-check
+description: Check a faceless or AI-assisted YouTube channel against YouTube's monetization policies on inauthentic, repetitive and reused content. Use when the user asks whether a channel is at risk of losing or being refused monetization, wants a channel audited before applying to the Partner Program or before buying it, or says "check my channel", "is this channel slop", "why was I demonetized".
+license: Apache-2.0
+---
+
+# Channel check
+
+Scores come from the `unslop-channel` engine, not from you. Your job is to run it, answer the judgment items it cannot measure, and explain the result. Never invent or adjust a score.
+
+## 1. Run the engine
+
+Use the MCP tool `audit_channel` if it is available. Otherwise use the CLI:
+
+```bash
+npx -y unslop-channel check <channel> --format json
+```
+
+`<channel>` is a channel ID (`UC...`), a channel URL or an `@handle`. If the package is not on npm yet, replace `unslop-channel` with `github:nhule9279/unslop-channel`.
+
+- No API key is needed. Without one the engine reads the newest ~15 videos from the public feed. If `YOUTUBE_API_KEY` is set it reads the whole channel. Do not ask for a key up front; mention `npx -y unslop-channel setup` only if the user wants a full-channel check.
+- If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Without transcripts, script repetition is not measured and title templating is only a flag. Say so; do not guess.
+- Do not download captions or scrape pages yourself to fill the gap.
+
+## 2. Answer the judgment items
+
+The report lists `judgments`: questions code cannot answer. Answer each one you can from evidence you can actually open (titles, descriptions, transcripts the user gave you, the videos themselves if you can watch them), using [references/judgment-rubric.md](references/judgment-rubric.md).
+
+- If you have subagents, give this step to a fresh one that sees only the report and the evidence, so the answer is not shaped by the conversation.
+- For anything you could not open, the verdict is "not answered". Never mark an item as pass because nothing looked wrong.
+- Read YouTube's current policy pages before judging, because they change: <https://support.google.com/youtube/answer/1311392> (channel monetization policies) and <https://support.google.com/youtube/answer/14328491> (altered or synthetic content).
+
+Write your verdicts to a JSON file and run the engine again so they appear in the report, labelled as judgment:
+
+```json
+[{ "id": "information-novelty", "verdict": "review", "note": "Two of the three newest videos add nothing beyond the top search results.", "assessor": "independent reviewer" }]
+```
+
+```bash
+npx -y unslop-channel check <channel> --judgments judgments.json --format md
+```
+
+## 3. Report
+
+Give the user one page, in the language they are writing in:
+
+1. The overall result and what drives it. The channel score is the worst measured signal, not an average.
+2. The top three fixes from `topFixes`, each with its evidence videos. Lead with these.
+3. Which lines are **measured** by code and which are your **judgment**.
+4. The limits the engine printed.
+
+Rules for wording:
+
+- Say "alignment with the published policy", never "probability of demonetization", "safe" or "guaranteed". Only YouTube decides monetization.
+- Every fix must add real value: sources, a new angle, original material, an honest description. Never suggest ways to disguise AI use or evade detection.
+- A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
+- To explain how a number was computed, run `npx -y unslop-channel explain <signal-id>`.

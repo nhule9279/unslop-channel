@@ -1,0 +1,14 @@
+# Fictional example for the "Tidepool Atlas" demo channel.
+workingTitle: "Why Do Eels Cross an Ocean to Breed?"
+idea: "Nobody has ever watched a wild eel spawn, so how do we know where they go?"
+competitors:
+  - url: "https://video.example/watch/eel-mystery"
+    title: "The Eel Mystery"
+    note: "Tells the life cycle, but stops before the tagging studies."
+  - url: "https://video.example/watch/eel-migration"
+    title: "The Longest Swim"
+    note: "Good footage, treats the spawning site as settled fact."
+advantage:
+  type: new-angle
+  statement: "Both videos present the spawning site as known. We build the episode around what has actually been observed versus inferred, using the tagging papers they skipped."
+swapTest: "It is told as an open question with our kitchen-table experiment format, and it shows our own annotated map."

@@ -1,5 +1,204 @@
 # Unslop: Faceless Channel Check
 
-A pre-publish originality gate and channel check for faceless YouTube channels.
+**Catch what would get a faceless channel demonetized, before you publish.**
 
-v0.1 is in review. See the open pull request.
+YouTube does not ban AI video. It refuses to monetize channels whose videos are mass-produced, repetitive or reused. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
+
+- **Free, and runs on your machine.** No account, no paid data provider, no telemetry.
+- **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
+- **Scores are computed by code.** The same input always gives the same score. Your AI agent explains the result; it does not make it up.
+- **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
+
+```bash
+npx unslop-channel check @yourchannel
+```
+
+> Status: v0.1, early. The package is not on npm yet. Until it is, use
+> `npx github:nhule9279/unslop-channel` in place of `npx unslop-channel`.
+
+## What you get
+
+A one-page report. This one is for a fictional channel that reuses one outline and swaps the planet:
+
+```text
+# Unslop channel check: Cosmic Countdown (fictional example)
+
+FAIL · policy alignment 0/100 · 12 videos, 12 transcripts
+
+## Fix these first
+
+1. Script repetition (FAIL, measured): Write each script from its own research instead
+   of filling a fixed outline. Start with the pairs listed as evidence.
+   - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
+     (100% of masked 5-word sequences are shared)
+2. Title templating (FAIL, measured): Give each video its own question or claim ...
+3. Mass-production patterns (FAIL, measured): Space uploads out ...
+   - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
+```
+
+Try it yourself, offline:
+
+```bash
+npx unslop-channel check --from examples/channels/templated-channel.json
+npx unslop-channel check --from examples/channels/original-channel.json
+```
+
+## Two things it does
+
+### 1. Channel check
+
+*"Is this channel at risk of losing monetization?"*
+
+```bash
+npx unslop-channel check @handle                      # newest ~15 videos, no key
+YOUTUBE_API_KEY=... npx unslop-channel check @handle  # whole channel
+npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
+```
+
+| Signal | Policy area | Type |
+|---|---|---|
+| Title templating | Generic or repetitive | measured |
+| Script repetition (needs your transcripts) | Generic or repetitive | measured |
+| Mass-production patterns: upload bursts, boilerplate descriptions | Generic or repetitive | measured |
+| Expert persona on health, legal, financial or political topics | AI personas on sensitive topics | hard rule |
+| Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
+| Novelty, reuse, shock formula, persona, AI disclosure | Several | judgment |
+
+The channel score is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
+
+### 2. Video gate
+
+*"Is this video original enough to make?"* Asked three times, each at the stage where it is cheapest to fix:
+
+```bash
+npx unslop-channel init drafts/my-video           # writes commented templates
+npx unslop-channel check pitch  drafts/my-video   # is the topic worth making?
+npx unslop-channel check script drafts/my-video   # is the content real and clean?
+npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to publish?
+```
+
+| Stage | Blocks when |
+|---|---|
+| `pitch` | It is a plain recap or list, no competing videos are listed, or no concrete advantage over them is named |
+| `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
+| `cut` | Most of the running time is stock or third-party footage, outside material has no license, a real person's likeness is generated, or realistic synthetic content is not disclosed |
+
+Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 2, so it also works in CI. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+
+## Why you can trust the number
+
+**Measured or judged, always labelled.** Anything that can be counted is counted by code. Questions that need a reviewer ("does this video add anything new?") are listed as judgment items with a fixed rubric, answered by your agent or a person, and shown separately. They never change the score.
+
+**Built to avoid false alarms.** Surface patterns are easy to misread, so:
+
+- A channel where most titles start with "Why" passes. A shared frame made only of function words is not a template; one question per video is what the policy allows.
+- Repeated titles alone are only a flag. They count against you only when the scripts behind them repeat too, and they are cleared when the scripts differ.
+- A shared intro and outro is ignored.
+- Uniform video length is reported and never scored.
+
+Every one of these has a test with fictional data in `test/`.
+
+**Open thresholds.** `npx unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
+
+**Honest about limits.** The report says "alignment with the published policy". It never says "safe" or "probability of demonetization". Only YouTube decides monetization, and a pass is not a guarantee.
+
+## Use it from your agent
+
+The skills contain the procedure; the engine does the scoring.
+
+<details>
+<summary><strong>Claude Code</strong></summary>
+
+```text
+/plugin marketplace add nhule9279/unslop-channel
+/plugin install unslop-channel@unslop
+```
+
+Installs the `channel-check` and `video-gate` skills and the MCP server.
+
+</details>
+
+<details>
+<summary><strong>Codex, Grok, Cursor, Gemini CLI and other agents that read Agent Skills</strong></summary>
+
+```bash
+npx skills@latest add nhule9279/unslop-channel
+```
+
+The skills call the CLI through `npx`, so nothing else is needed.
+
+</details>
+
+<details>
+<summary><strong>Any MCP client</strong></summary>
+
+```json
+{
+  "mcpServers": {
+    "unslop-channel": { "command": "npx", "args": ["-y", "unslop-channel", "mcp"] }
+  }
+}
+```
+
+Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only.
+
+</details>
+
+Then ask: *"Check my channel @handle"* or *"Run the script gate on drafts/my-video"*.
+
+To make your agent run the gate without being asked, paste [examples/AGENTS-snippet.md](examples/AGENTS-snippet.md) into your production repo.
+
+## Your data
+
+- Everything runs locally. Nothing is uploaded, and there is no telemetry.
+- Without a key, the only network requests go to `youtube.com` for the channel's public feed (and, for an `@handle`, one request to the channel page to find its ID).
+- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
+- The gate reads local files and needs no network at all.
+- Read-only: Unslop never posts, edits or changes anything on a channel.
+
+## What it will not do
+
+- Generate videos, scripts, voices or thumbnails.
+- "Humanize" a script to slip past AI detectors. Every suggested fix adds real value: a source, a new angle, original footage, an honest disclosure.
+- Download captions from channels you do not own. Bring your own transcripts.
+- Predict revenue, RPM or virality.
+
+## How it is built
+
+```text
+ingest  ->  checks  ->  score  ->  report
+```
+
+- `src/ingest/` reads a channel (public feed, Data API, or a JSON snapshot) and draft files.
+- `src/checks/` and `src/gate/` are small pure functions: data in, score and evidence out. No network, no model.
+- `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins, top three fixes ranked.
+- `src/report.ts` renders Markdown, JSON or a self-contained HTML page.
+- `src/cli.ts` and `src/mcp.ts` are thin shells over the same functions.
+- `skills/` holds the two `SKILL.md` workflows and their judgment rubrics.
+
+```bash
+git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
+npm install
+npm test          # Node 22.18+ (tests run the TypeScript directly)
+npm run build
+```
+
+## Roadmap
+
+- [x] v0.1: engine, CLI, MCP server, `channel-check` and `video-gate` skills
+- [ ] Thumbnail similarity (perceptual hashing)
+- [ ] Evidence pack export for Partner Program applications and appeals
+- [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
+- [ ] Policy change watch
+- [ ] Free hosted MCP for chat apps without a terminal
+- [ ] Open dataset of scores and outcomes, opt-in only
+
+## Contributing
+
+The safest places to start are fixture channels that expose a false positive, thresholds, rubric wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Code: [Apache-2.0](LICENSE). Rubrics in `skills/*/references/`: CC BY 4.0.
+
+Not affiliated with, endorsed by or sponsored by YouTube or Google. The example channels, videos and sources in this repository are fictional.

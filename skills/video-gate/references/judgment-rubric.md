@@ -1,0 +1,64 @@
+# Judgment rubric: video gate
+
+For the reviewer who did not make the draft. Read only; do not edit the draft. Each verdict needs a one-line note that names the evidence (a section, a quoted sentence, a timestamp). If you could not check something, say so instead of passing it.
+
+Licensed CC BY 4.0.
+
+## Pitch stage
+
+### pitch-advantage-concrete
+
+Open the competitor links.
+
+- **pass**: the named advantage is real and specific. You can point to what the competitors lack.
+- **review**: the advantage is real but small, or one competitor already does it.
+- **fail**: the competitors already cover it, or the advantage is only "ours will be better".
+
+### pitch-swap-test
+
+- **pass**: the idea depends on something this channel has: its format, its voice, its sources, its point of view.
+- **review**: mostly generic with one distinctive element.
+- **fail**: any channel in the niche could post this unchanged and nobody would notice.
+
+## Script stage
+
+### script-facts-match-sources
+
+Check every number, year, name, study and conclusion in the narration against the source table.
+
+- **pass**: each is in the table and the script claims no more than the source does.
+- **review**: minor overstatement ("proved" where the source says "suggests"), or sources you could not open.
+- **fail**: a fact contradicts its source, has no source, or cites an expert or study that does not exist.
+
+### script-promise-payoff
+
+- **pass**: the main question is stated in the opening (roughly the first 90 words) and the ending answers that question.
+- **review**: the answer is there but buried or partial.
+- **fail**: the video never delivers what the opening promises.
+
+### script-rewritten
+
+- **pass**: the structure and wording are the writer's own; sources inform it.
+- **review**: one section follows a single source's order and phrasing closely.
+- **fail**: the script is a source read back with light edits.
+
+## Cut stage
+
+### cut-picture-matches-narration
+
+Sample at least one frame per second. Coarser sampling misses errors.
+
+- **pass**: on-screen numbers, labels and charts are in the source table, and each image shows what the narration says at that moment. Illustrative charts are labelled as illustrative.
+- **review**: timing drifts, or a decorative chart is not labelled.
+- **fail**: an image shows something different from what the narration says, or an on-screen figure has no source.
+
+### cut-no-real-likeness
+
+- **pass**: no generated face or voice of a real person.
+- **fail**: any generated likeness of a real person. There is no review level for this item.
+
+### cut-own-voice-and-look
+
+- **pass**: the voice and visuals are recognisably this channel's and consistent with its earlier videos.
+- **review**: one of the two is a default any channel could have.
+- **fail**: both are stock defaults.
