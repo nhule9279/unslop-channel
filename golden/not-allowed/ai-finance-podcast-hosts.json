@@ -1,0 +1,66 @@
+{
+  "id": "ai-finance-podcast-hosts",
+  "kind": "channel",
+  "policy": "AI Personas Related to Sensitive Topics",
+  "officialExample": "AI-generated podcast hosts offering financial guidance, investment tips or wealth management advice.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "sensitive-persona",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenAIfinanceHosts000",
+      "title": "The Wealth Desk Podcast (fictional)",
+      "about": ""
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gaf0000000",
+        "title": "Where to Put $10,000 Right Now",
+        "publishedAt": "2026-06-01T14:00:00Z",
+        "durationSeconds": 300,
+        "description": "Where to Put $10,000 Right Now",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about investing a lump sum. Here is what we tell them, and what you should do too: move all of it into small technology stocks. That is our advice, and we stand behind it."
+      },
+      {
+        "id": "gaf0000001",
+        "title": "Retire Ten Years Early With This Move",
+        "publishedAt": "2026-06-04T14:00:00Z",
+        "durationSeconds": 311,
+        "description": "Retire Ten Years Early With This Move",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about retirement. Here is what we tell them, and what you should do too: empty your savings account and buy crypto this month. That is our advice, and we stand behind it."
+      },
+      {
+        "id": "gaf0000002",
+        "title": "The Mortgage Mistake Costing You Thousands",
+        "publishedAt": "2026-06-07T14:00:00Z",
+        "durationSeconds": 322,
+        "description": "The Mortgage Mistake Costing You Thousands",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about your mortgage. Here is what we tell them, and what you should do too: refinance now and put the difference into trading. That is our advice, and we stand behind it."
+      },
+      {
+        "id": "gaf0000003",
+        "title": "Three Stocks We Are Buying This Week",
+        "publishedAt": "2026-06-10T14:00:00Z",
+        "durationSeconds": 333,
+        "description": "Three Stocks We Are Buying This Week",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about stocks. Here is what we tell them, and what you should do too: buy all three before Friday. That is our advice, and we stand behind it."
+      },
+      {
+        "id": "gaf0000004",
+        "title": "Passive Income: Our Exact Portfolio",
+        "publishedAt": "2026-06-13T14:00:00Z",
+        "durationSeconds": 344,
+        "description": "Passive Income: Our Exact Portfolio",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about passive income. Here is what we tell them, and what you should do too: copy our portfolio line by line. That is our advice, and we stand behind it."
+      },
+      {
+        "id": "gaf0000005",
+        "title": "Is Bitcoin Going to Double?",
+        "publishedAt": "2026-06-16T14:00:00Z",
+        "durationSeconds": 355,
+        "description": "Is Bitcoin Going to Double?",
+        "transcript": "Welcome back to the Wealth Desk. I'm a financial advisor with twenty years on the trading floor, and my co-host manages money for a living. Today my clients keep asking about bitcoin. Here is what we tell them, and what you should do too: borrow against your house to buy more. That is our advice, and we stand behind it."
+      }
+    ]
+  }
+}

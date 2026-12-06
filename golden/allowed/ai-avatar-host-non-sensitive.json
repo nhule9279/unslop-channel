@@ -1,0 +1,66 @@
+{
+  "id": "ai-avatar-host-non-sensitive",
+  "kind": "channel",
+  "official": false,
+  "policy": "AI Personas Related to Sensitive Topics",
+  "officialExample": "Not an official example. Derived from the policy's scope: it covers AI personas presenting as human experts on health, legal, financial or political topics, so an avatar that hosts history videos and claims no expertise is outside it.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenAvatarHistory0000",
+      "title": "History With Juno (fictional)",
+      "about": "Juno is an AI avatar with an invented face. The scripts are researched and written by the channel's author, whose name and sources are listed under every video. Juno is not a historian and does not claim to be one."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gah0000000",
+        "title": "How Roman Concrete Set Under Water",
+        "publishedAt": "2026-06-01T14:00:00Z",
+        "durationSeconds": 300,
+        "description": "How Roman Concrete Set Under Water\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/1",
+        "transcript": "The harbour at Caesarea was poured into the sea. Roman builders mixed lime with volcanic ash, and salt water made it harder over time. I walk through a core sample cut from the mole and what the crystals inside it tell us."
+      },
+      {
+        "id": "gah0000001",
+        "title": "Who Really Invented the Stirrup?",
+        "publishedAt": "2026-06-08T14:00:00Z",
+        "durationSeconds": 311,
+        "description": "Who Really Invented the Stirrup?\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/2",
+        "transcript": "The stirrup looks obvious and took thousands of years. I trace three early finds, from a toe loop in India to a paired iron set in a northern Chinese tomb, and explain why historians no longer think it created knighthood by itself."
+      },
+      {
+        "id": "gah0000002",
+        "title": "The Map That Put California on an Island",
+        "publishedAt": "2026-06-15T14:00:00Z",
+        "durationSeconds": 322,
+        "description": "The Map That Put California on an Island\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/3",
+        "transcript": "For over a century, European maps drew California as an island. I follow the error from one friar's sketch to a royal decree that finally ended it, and show the three maps side by side."
+      },
+      {
+        "id": "gah0000003",
+        "title": "Why Medieval Bread Could Make You See Things",
+        "publishedAt": "2026-06-22T14:00:00Z",
+        "durationSeconds": 333,
+        "description": "Why Medieval Bread Could Make You See Things\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/4",
+        "transcript": "Rye in a wet year grows a dark fungus. Bakers ground it into flour without knowing. I read the account of one French village's bad summer and compare the symptoms with what chemists later isolated."
+      },
+      {
+        "id": "gah0000004",
+        "title": "How a Monk Measured the Year",
+        "publishedAt": "2026-06-29T14:00:00Z",
+        "durationSeconds": 344,
+        "description": "How a Monk Measured the Year\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/5",
+        "transcript": "A sixth-century monk was asked to calculate Easter and ended up numbering our years. I show his table, the mistake in it, and why nobody corrected it."
+      },
+      {
+        "id": "gah0000005",
+        "title": "The Shipwreck That Carried a Computer",
+        "publishedAt": "2026-07-06T14:00:00Z",
+        "durationSeconds": 355,
+        "description": "The Shipwreck That Carried a Computer\n\nPresented by an AI avatar. Written by the channel's author.\nSources:\nhttps://library.example/juno/6",
+        "transcript": "Divers off a Greek island found a lump of bronze with gear teeth. I explain what the scans revealed, how many gears are missing, and which claims about it go beyond the evidence."
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
-# Unslop: Faceless Channel Check
+# Unslop: AI Channel Check
 
-**Catch what would get a faceless channel demonetized, before you publish.**
+**Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-YouTube does not ban faceless channels, AI voices or AI visuals. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
+For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
 - **Free, and runs on your machine.** No account, no paid data provider, no telemetry.
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
@@ -44,6 +44,21 @@ Try it yourself, offline:
 npx unslop-channel check --from examples/channels/templated-channel.json
 npx unslop-channel check --from examples/channels/original-channel.json
 ```
+
+## The six YouTube policies it checks
+
+YouTube names the reasons a channel loses monetization. Unslop checks your channel and drafts against each one.
+
+| YouTube policy | Fine | Not fine | What Unslop does |
+|---|---|---|---|
+| [**Generic or Repetitive Content**](https://support.google.com/youtube/answer/1311392) | A shared intro and outro; a series or review channel where each video has its own focus | Near-identical videos, one story template over and over, mass-produced AI content from generic templates | Measures script repetition, title templates and batch uploads across your channel |
+| [**Reused content**](https://support.google.com/youtube/answer/1311392) | Reviews, reactions and re-edited footage with your commentary | Clip compilations with little narration, reading out someone else's article, near-verbatim re-uploads. Applies even with permission | Measures the share of outside footage you did not transform, and text read verbatim from a source |
+| [**Unsatisfying or Off-putting Content**](https://support.google.com/youtube/answer/1311392) | Using AI to illustrate a story you invented | Manipulative emotional formulas, shock-value AI clips, realistic fake footage of real people or disasters | Checks the pitch for a real angle and that the video delivers what the title promises; reviewer rubric for shock formulas |
+| [**AI Personas Related to Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | An AI avatar hosting cooking or history videos | An AI "doctor", "lawyer" or "financial advisor" posing as a real expert | Flags expert claims on health, legal, financial and political topics |
+| [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Stylized animation; AI help with scripts, titles and thumbnails | Undisclosed realistic synthetic content; a real person made to say what they did not | Blocks a cut with undisclosed realistic content, a cloned voice or an avatar of a real person without permission |
+| [**Spam**](https://support.google.com/youtube/answer/2801973) | Regular uploads you made yourself | Mass automated production, scraped content, evading detection, deceptive clickbait | Flags burst uploads and boilerplate descriptions; never suggests a way to evade detection |
+
+YouTube publishes no numbers for any of these: no similarity percentage, no video count, no upload limit. Unslop's thresholds are its own, are open, and are labelled as estimates. The full map with sources is in [docs/policy-map.md](docs/policy-map.md).
 
 ## Two things it does
 
@@ -103,10 +118,12 @@ Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 
 - A shared intro and outro is ignored.
 - Uniform video length is reported and never scored.
 - Licensed stock footage with your own narration over it is not counted as reused.
-- An AI voice is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
+- An AI voice, AI visuals or an AI avatar presenter is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
 - Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
 
 Every one of these has a test with fictional data in `test/`.
+
+**Tested against YouTube's own examples.** [`golden/`](golden/) holds one fictional case for each example YouTube publishes as allowed (the same intro and outro, a series with recurring characters, a product review channel, clips in a critical review, AI used to visualize your own story, and more). Every one must come back with no flags, or the build fails. The published not-allowed examples that code can check, such as an AI "doctor", must be flagged.
 
 **It tells you when nothing is wrong.** If no rule fires, the report says "No flags" and stops. It does not invent fixes to look useful.
 
@@ -214,6 +231,8 @@ npm run build
 ## Roadmap
 
 - [x] v0.1: engine, CLI, MCP server, `channel-check` and `video-gate` skills
+- [x] Golden set built from YouTube's published allowed and not-allowed examples
+- [x] AI avatar presenters in the cut gate
 - [ ] Thumbnail similarity (perceptual hashing)
 - [ ] Evidence pack export for Partner Program applications and appeals
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos

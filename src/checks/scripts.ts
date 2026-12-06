@@ -26,7 +26,10 @@ export function compareScripts(docs: Doc[], cfg: Config["thresholds"]["scriptRep
   const sets = tokens.map((t) => shingles(t, cfg.shingleSize));
   const zoneCount = new Map<string, number>();
   tokens.forEach((t) => {
-    const zone = new Set([...shingles(t.slice(0, cfg.introOutroWords), cfg.shingleSize), ...shingles(t.slice(-cfg.introOutroWords), cfg.shingleSize)]);
+    // An intro or outro is at most a quarter of the script each. Without this cap a short script
+    // would count as all intro and outro, and a fully templated short video would slip through.
+    const n = Math.min(cfg.introOutroWords, Math.floor(t.length / 4));
+    const zone = new Set([...shingles(t.slice(0, n), cfg.shingleSize), ...shingles(t.slice(t.length - n), cfg.shingleSize)]);
     for (const s of zone) zoneCount.set(s, (zoneCount.get(s) ?? 0) + 1);
   });
   if (docs.length >= 3) {

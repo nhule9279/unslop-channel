@@ -57,6 +57,11 @@ voice:
   name: ""
 look:
   followsChannelStyle: true
+# Who presents on screen: human | ai-avatar | none
+presenter:
+  kind: none
+  # For an AI avatar, whose face it is: none (invented) | self (your own digital twin) | real-person (then add permission: "...")
+  likenessOf: none
 # Where the running time comes from
 segments:
   - label: ""
@@ -67,7 +72,7 @@ segments:
     transformed: false
     # A real license or permission. "No copyright intended" or a credit line is not one.
     license: ""
-# none | licensed-archival | generated
+# Real people shown other than the presenter: none | licensed-archival | generated
 realPersonLikeness: none
 # true when generated footage could be mistaken for real people, places or events
 realisticSyntheticContent: false

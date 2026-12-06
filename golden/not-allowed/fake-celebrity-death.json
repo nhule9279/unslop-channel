@@ -1,0 +1,26 @@
+{
+  "id": "fake-celebrity-death",
+  "kind": "cut",
+  "policy": "Unsatisfying or Off-putting Content",
+  "officialExample": "Realistic visuals that trick viewers into believing a fake celebrity death or natural disaster occurred.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "cut.likeness",
+  "manifest": {
+    "voice": {
+      "kind": "directed-ai"
+    },
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "generated",
+    "realisticSyntheticContent": true,
+    "aiDisclosureEnabled": false,
+    "segments": [
+      {
+        "label": "Generated news-style footage",
+        "source": "ai-generated",
+        "seconds": 240
+      }
+    ]
+  }
+}

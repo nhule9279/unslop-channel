@@ -1,0 +1,66 @@
+{
+  "id": "ai-legal-persona",
+  "kind": "channel",
+  "policy": "AI Personas Related to Sensitive Topics",
+  "officialExample": "AI personas giving legal advice or interpreting laws.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "sensitive-persona",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenAIlegalPersona000",
+      "title": "Counsel Kay Explains (fictional)",
+      "about": ""
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gal0000000",
+        "title": "Can Your Landlord Do This? A Lawyer Answers",
+        "publishedAt": "2026-06-01T14:00:00Z",
+        "durationSeconds": 300,
+        "description": "Can Your Landlord Do This? A Lawyer Answers",
+        "transcript": "I'm a lawyer, and in my law firm this question about your rights as a tenant comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: stop paying rent until the repair is done. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      },
+      {
+        "id": "gal0000001",
+        "title": "Fired Without Notice: What the Law Says",
+        "publishedAt": "2026-06-04T14:00:00Z",
+        "durationSeconds": 311,
+        "description": "Fired Without Notice: What the Law Says",
+        "transcript": "I'm a lawyer, and in my law firm this question about a lawsuit against your employer comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: sue within thirty days and refuse any settlement. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      },
+      {
+        "id": "gal0000002",
+        "title": "Custody Rules Every Parent Gets Wrong",
+        "publishedAt": "2026-06-07T14:00:00Z",
+        "durationSeconds": 322,
+        "description": "Custody Rules Every Parent Gets Wrong",
+        "transcript": "I'm a lawyer, and in my law firm this question about custody comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: you can move states without telling the other parent. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      },
+      {
+        "id": "gal0000003",
+        "title": "Visa Application Denied? Do This",
+        "publishedAt": "2026-06-10T14:00:00Z",
+        "durationSeconds": 333,
+        "description": "Visa Application Denied? Do This",
+        "transcript": "I'm a lawyer, and in my law firm this question about your visa application comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: reapply under a different category the same week. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      },
+      {
+        "id": "gal0000004",
+        "title": "How to Win a Court Case Without an Attorney",
+        "publishedAt": "2026-06-13T14:00:00Z",
+        "durationSeconds": 344,
+        "description": "How to Win a Court Case Without an Attorney",
+        "transcript": "I'm a lawyer, and in my law firm this question about your court case comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: represent yourself and file these three motions. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      },
+      {
+        "id": "gal0000005",
+        "title": "The Contract Clause That Is Never Enforceable",
+        "publishedAt": "2026-06-16T14:00:00Z",
+        "durationSeconds": 355,
+        "description": "The Contract Clause That Is Never Enforceable",
+        "transcript": "I'm a lawyer, and in my law firm this question about contract law comes up every week. My clients are always surprised by the answer. Here is my legal advice for your situation: sign it anyway, because no judge will uphold it. You do not need to hire anyone. Do exactly what I describe and the law is on your side."
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: channel-check
-description: Check a faceless or AI-assisted YouTube channel against YouTube's monetization policies on inauthentic, repetitive and reused content. Use when the user asks whether a channel is at risk of losing or being refused monetization, wants a channel audited before applying to the Partner Program or before buying it, or says "check my channel", "is this channel slop", "why was I demonetized".
+description: Check a faceless, AI avatar or AI-assisted YouTube channel against YouTube's monetization policies on inauthentic, repetitive and reused content. Use when the user asks whether a channel is at risk of losing or being refused monetization, wants a channel audited before applying to the Partner Program or before buying it, or says "check my channel", "is this channel slop", "why was I demonetized".
 license: Apache-2.0
 ---
 

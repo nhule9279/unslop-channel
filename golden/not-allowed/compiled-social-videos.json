@@ -1,0 +1,32 @@
+{
+  "id": "compiled-social-videos",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Short videos compiled from other social media websites.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "cut.reuse",
+  "manifest": {
+    "voice": {
+      "kind": "none"
+    },
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "segments": [
+      {
+        "label": "Twenty short videos from other platforms",
+        "source": "third-party",
+        "seconds": 480,
+        "license": "Permission from each uploader"
+      },
+      {
+        "label": "Title card",
+        "source": "original",
+        "seconds": 10
+      }
+    ]
+  }
+}

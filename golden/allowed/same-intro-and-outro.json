@@ -1,0 +1,65 @@
+{
+  "id": "same-intro-and-outro",
+  "kind": "channel",
+  "policy": "Generic or Repetitive Content",
+  "officialExample": "The same intro and outro on every video, while the bulk of each video is different.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenIntroOutro0000000",
+      "title": "Bench Notes (fictional)",
+      "about": "Bench Notes is one person fixing one household object per week, filmed at a home workbench. Parts lists and the manuals I used are linked under each video."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gio00000000",
+        "title": "Fixing a Radio That Only Plays Static",
+        "publishedAt": "2026-05-04T16:00:00Z",
+        "durationSeconds": 540,
+        "description": "Fixing a Radio That Only Plays Static\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/1\nhttps://parts.example/list/1",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. This radio arrived with a hiss on every station. The cause was a dried capacitor beside the tuning coil, bulging at the top like a tiny loaf. I measured it out of circuit, found a third of its rated value, and replaced it with a film part. Then the dial needed realigning against a known station at each end of the band. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      },
+      {
+        "id": "gio00000010",
+        "title": "Why This Desk Lamp Flickers When You Touch It",
+        "publishedAt": "2026-05-11T16:00:00Z",
+        "durationSeconds": 577,
+        "description": "Why This Desk Lamp Flickers When You Touch It\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/2\nhttps://parts.example/list/2",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. A lamp that flickers under your hand usually has a cracked joint, not a bad bulb. I traced the fault by flexing the arm while watching a meter, and the reading jumped at the elbow hinge. Inside, the wire had worn through its jacket where it bends. A new length of silicone cable and a strain relief fixed it. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      },
+      {
+        "id": "gio00000020",
+        "title": "Bringing a Seized Sewing Machine Back to Life",
+        "publishedAt": "2026-05-18T16:00:00Z",
+        "durationSeconds": 614,
+        "description": "Bringing a Seized Sewing Machine Back to Life\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/3\nhttps://parts.example/list/3",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. Old oil turns to varnish, and this machine had forty years of it. Heat from a hair dryer softened the worst spots, then a few drops of thin oil worked into each bearing. I turned the handwheel a quarter at a time for an hour. The hook timing had slipped by two teeth, which I reset against the needle scarf. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      },
+      {
+        "id": "gio00000030",
+        "title": "The Clock That Lost Ten Minutes a Day",
+        "publishedAt": "2026-05-25T16:00:00Z",
+        "durationSeconds": 651,
+        "description": "The Clock That Lost Ten Minutes a Day\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/4\nhttps://parts.example/list/4",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. Losing time means the pendulum swings too slowly, so the first suspect is its length. But the rating nut was already at the top. The real problem was a worn suspension spring that let the bob wobble sideways. I cut a new spring from brass shim, set the beat by ear, and logged the error for a week. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      },
+      {
+        "id": "gio00000040",
+        "title": "Rescuing Headphones With One Dead Ear",
+        "publishedAt": "2026-06-01T16:00:00Z",
+        "durationSeconds": 688,
+        "description": "Rescuing Headphones With One Dead Ear\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/5\nhttps://parts.example/list/5",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. One silent ear cup is nearly always the cable at the plug. I confirmed it with a continuity test while bending the lead, then cut back three centimetres and soldered a new jack. The enamel on those tiny wires has to be burned off first, or the solder will not take. A drop of glue keeps the strain off the joint. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      },
+      {
+        "id": "gio00000050",
+        "title": "A Toaster That Would Not Stay Down",
+        "publishedAt": "2026-06-08T16:00:00Z",
+        "durationSeconds": 725,
+        "description": "A Toaster That Would Not Stay Down\n\nParts and the service manual for this repair:\nhttps://manuals.example/bench/6\nhttps://parts.example/list/6",
+        "transcript": "Hello and welcome to Bench Notes, the show where one small repair gets a full explanation. I am filming this at the same workbench as always, the kettle is on, and the parts are laid out in the order we will need them. Let us get started. The lever stays down because an electromagnet holds it, and the magnet only gets power when a pair of contacts close. Crumbs had coated those contacts. I cleaned them with a strip of card soaked in alcohol, checked the thermostat blade, and found the magnet bracket bent. Straightened by a millimetre, it catches every time now. That is the repair done. If something here was unclear, leave a question below and I will answer it in the next episode. Thanks for watching Bench Notes, and I will see you at the bench next week."
+      }
+    ]
+  }
+}

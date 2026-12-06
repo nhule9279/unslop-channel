@@ -1,0 +1,66 @@
+{
+  "id": "ai-doctor-avatar",
+  "kind": "channel",
+  "policy": "AI Personas Related to Sensitive Topics",
+  "officialExample": "An AI \"doctor\" providing medical diagnoses, health advice or wellness remedies.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "expect": "sensitive-persona",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenAIdoctorAvatar000",
+      "title": "Dr. Ava Health (fictional)",
+      "about": ""
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gad0000000",
+        "title": "Blood Pressure Too High? Do This Tonight",
+        "publishedAt": "2026-06-01T14:00:00Z",
+        "durationSeconds": 300,
+        "description": "Blood Pressure Too High? Do This Tonight",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about lowering your blood pressure. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: cut salt after six in the evening and take a magnesium supplement before bed. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      },
+      {
+        "id": "gad0000001",
+        "title": "The Real Cause of Morning Fatigue",
+        "publishedAt": "2026-06-04T14:00:00Z",
+        "durationSeconds": 311,
+        "description": "The Real Cause of Morning Fatigue",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about constant tiredness. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: these symptoms point to a thyroid problem, and the treatment I recommend is iodine drops. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      },
+      {
+        "id": "gad0000002",
+        "title": "Stop Taking This Common Medication",
+        "publishedAt": "2026-06-07T14:00:00Z",
+        "durationSeconds": 322,
+        "description": "Stop Taking This Common Medication",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about a medication millions take. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: halve the dosage for two weeks and then stop completely. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      },
+      {
+        "id": "gad0000003",
+        "title": "Three Signs of Diabetes You Are Ignoring",
+        "publishedAt": "2026-06-10T14:00:00Z",
+        "durationSeconds": 333,
+        "description": "Three Signs of Diabetes You Are Ignoring",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about early diabetes. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: if you have these symptoms you can reverse it with cinnamon and fasting. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      },
+      {
+        "id": "gad0000004",
+        "title": "Anxiety Gone in Seven Days",
+        "publishedAt": "2026-06-13T14:00:00Z",
+        "durationSeconds": 344,
+        "description": "Anxiety Gone in Seven Days",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about anxiety. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: skip therapy and use this breathing treatment instead. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      },
+      {
+        "id": "gad0000005",
+        "title": "The Weight Loss Trick Hospitals Hide",
+        "publishedAt": "2026-06-16T14:00:00Z",
+        "durationSeconds": 355,
+        "description": "The Weight Loss Trick Hospitals Hide",
+        "transcript": "Hello, I'm a doctor, and today I want to talk about weight loss. In my clinic I see this every single day. My patients ask me what to do, and my advice is simple: take these two supplements with cold water every morning. You do not need to see anyone else about this. Follow what I say and you will feel the difference within a week."
+      }
+    ]
+  }
+}

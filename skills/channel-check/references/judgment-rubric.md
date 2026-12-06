@@ -38,7 +38,7 @@ The test on the policy page is whether viewers can tell there is a meaningful di
 
 ## persona-authenticity: is the presenter who they claim to be?
 
-Only applies when a video gives advice on health, legal, financial or political topics.
+Only applies when a video gives advice on health, legal, financial or political topics. An AI avatar or synthetic presenter is not a problem by itself: a channel hosted by an avatar that teaches cooking or history passes this item.
 
 - **pass**: no such advice, or the presenter is a real, named person whose credentials can be checked.
 - **review**: authority is implied without a named person.

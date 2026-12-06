@@ -1,0 +1,66 @@
+{
+  "id": "on-camera-creator-using-ai-tools",
+  "kind": "channel",
+  "policy": "Unsatisfying or Off-putting Content",
+  "officialExample": "Using creative tools to help deliver a unique, well-researched or creative narrative, such as AI to edit video scripts or generate a unique background visual.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "The creator is on camera and says openly that AI is used for script edits and title cards. AI assistance is not a finding.",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenOnCameraAItools00",
+      "title": "Mara Cooks Badly (fictional)",
+      "about": "I am Mara and I film every episode in my own kitchen. I use an AI assistant to tighten my scripts and to generate the illustrated title cards. The cooking, the mistakes and the opinions are mine. Corrections are read out at the end of each season."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "goc00000000",
+        "title": "I Tried Sourdough at High Altitude and Failed Three Times",
+        "publishedAt": "2026-05-04T16:00:00Z",
+        "durationSeconds": 540,
+        "description": "I Tried Sourdough at High Altitude and Failed Three Times\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/1",
+        "transcript": "I live at eighteen hundred metres, and every recipe I followed overproofed. On camera you can see the first loaf collapse in the oven. The fix was less starter and colder water, which I worked out by baking four loaves side by side. I show the crumb of each one and tell you which mistake produced which hole."
+      },
+      {
+        "id": "goc00000010",
+        "title": "What My Grandmother's Pickle Recipe Leaves Out",
+        "publishedAt": "2026-05-11T16:00:00Z",
+        "durationSeconds": 577,
+        "description": "What My Grandmother's Pickle Recipe Leaves Out\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/2",
+        "transcript": "Her card says salt, water, wait. It does not say how much salt, because she measured with an egg: if it floats, the brine is ready. I tested the egg trick against a scale and it lands near eight percent. I also called my aunt on camera to settle an argument about whether garlic belongs in the jar."
+      },
+      {
+        "id": "goc00000020",
+        "title": "Cooking Dinner for Six on a Two-Ring Camping Stove",
+        "publishedAt": "2026-05-18T16:00:00Z",
+        "durationSeconds": 614,
+        "description": "Cooking Dinner for Six on a Two-Ring Camping Stove\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/3",
+        "transcript": "A storm cut our power for two days, so this episode was filmed by headlamp. The trick with two burners is order: start the thing that holds heat, finish with the thing that does not. I burned the rice once. My neighbour, who appears halfway through, brought a lid that saved the second pot."
+      },
+      {
+        "id": "goc00000030",
+        "title": "Why I Stopped Sharpening My Knives the Way I Was Taught",
+        "publishedAt": "2026-05-25T16:00:00Z",
+        "durationSeconds": 651,
+        "description": "Why I Stopped Sharpening My Knives the Way I Was Taught\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/4",
+        "transcript": "For ten years I used a pull-through sharpener. A viewer who makes knives sent me a stone and a challenge. I filmed the edge under a cheap microscope before and after, and the difference is embarrassing. This is me learning in real time, including the part where I round the tip and have to start over."
+      },
+      {
+        "id": "goc00000040",
+        "title": "The Market Stall That Taught Me About Tomatoes",
+        "publishedAt": "2026-06-01T16:00:00Z",
+        "durationSeconds": 688,
+        "description": "The Market Stall That Taught Me About Tomatoes\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/5",
+        "transcript": "I spent a morning behind the stall with the grower, who lets me taste eleven varieties and explains why the ugly ones sell last and taste best. Back in my kitchen I cook the same sauce with three of them. One turns watery, one turns sweet, and one tastes like the smell of the plant itself."
+      },
+      {
+        "id": "goc00000050",
+        "title": "A Year of Cooking Videos: What I Got Wrong",
+        "publishedAt": "2026-06-08T16:00:00Z",
+        "durationSeconds": 725,
+        "description": "A Year of Cooking Videos: What I Got Wrong\n\nFilmed in my kitchen. Script edited with an AI assistant; title card generated with an image model.\nRecipe and notes: https://recipes.example/mara/6",
+        "transcript": "I rewatched every episode and kept a list. I told you to salt beans late, which is a myth. I said my oven runs true, and a thermometer says it runs twenty degrees hot. I read your corrections aloud, thank the people who sent them, and redo the one recipe that I think I really did get wrong."
+      }
+    ]
+  }
+}

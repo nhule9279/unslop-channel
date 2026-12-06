@@ -1,0 +1,34 @@
+{
+  "id": "stock-footage-with-own-narration",
+  "kind": "cut",
+  "policy": "Reused content",
+  "officialExample": "Reused content from other online sources where the creator explains how they added to the content, or with substantive editing that makes it unique to the channel.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "A typical faceless documentary: mostly licensed stock, narrated.",
+  "manifest": {
+    "look": {
+      "followsChannelStyle": true
+    },
+    "realPersonLikeness": "none",
+    "realisticSyntheticContent": false,
+    "aiDisclosureEnabled": false,
+    "voice": {
+      "kind": "directed-ai",
+      "name": "channel narrator"
+    },
+    "segments": [
+      {
+        "label": "Licensed stock footage under original narration",
+        "source": "stock",
+        "seconds": 520,
+        "transformed": true,
+        "license": "Example Stock extended licence"
+      },
+      {
+        "label": "Original charts",
+        "source": "original",
+        "seconds": 60
+      }
+    ]
+  }
+}

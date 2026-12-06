@@ -1,0 +1,66 @@
+{
+  "id": "product-review-channel",
+  "kind": "channel",
+  "policy": "Generic or Repetitive Content",
+  "officialExample": "A channel that does product reviews, where each video has a distinct focus.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Every title has the same shape ('<product> Review: <angle>'). The scripts differ, so the title flag must be cleared.",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenProductReview0000",
+      "title": "Measured Reviews (fictional)",
+      "about": "I buy every product with my own money, use it for at least a month, and publish the measurements. Test sheets are linked under each video. No sponsored reviews."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gpr00000000",
+        "title": "Brava K2 Kettle Review: Six Months of Daily Use",
+        "publishedAt": "2026-05-04T16:00:00Z",
+        "durationSeconds": 540,
+        "description": "Brava K2 Kettle Review: Six Months of Daily Use\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/1\nManufacturer spec page: https://maker.example/spec/1",
+        "transcript": "I boiled a litre every morning and timed it. The K2 averaged three minutes ten, slower than the box claims. The lid hinge loosened in month four and the scale filter clogs weekly in hard water. What it does well is pour: no drips, even when full. At this price I would buy it again, but only for the spout."
+      },
+      {
+        "id": "gpr00000010",
+        "title": "Norvik Trail 40 Backpack Review: What Broke First",
+        "publishedAt": "2026-05-18T16:00:00Z",
+        "durationSeconds": 577,
+        "description": "Norvik Trail 40 Backpack Review: What Broke First\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/2\nManufacturer spec page: https://maker.example/spec/2",
+        "transcript": "After two hundred kilometres the hip belt stitching frayed on the left side, exactly where the pocket zip ends. Norvik replaced it without argument. The frame carries twelve kilos comfortably and fifteen badly. The rain cover is too small once the side pockets are full. I measured the real volume with packing peanuts: thirty-six litres, not forty."
+      },
+      {
+        "id": "gpr00000020",
+        "title": "Lumen Desk Light Review: Is the Colour Accuracy Real?",
+        "publishedAt": "2026-06-01T16:00:00Z",
+        "durationSeconds": 614,
+        "description": "Lumen Desk Light Review: Is the Colour Accuracy Real?\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/3\nManufacturer spec page: https://maker.example/spec/3",
+        "transcript": "The maker claims a colour rendering score of ninety-seven. I borrowed a spectrometer and got ninety-three at full power and eighty-eight when dimmed, which matters if you paint or retouch photos at night. Flicker was invisible to a phone camera at every level. The clamp marks soft wood. The touch strip registers a sleeve as a finger."
+      },
+      {
+        "id": "gpr00000030",
+        "title": "Tessel Mechanical Keyboard Review: Loud, Heavy, Worth It?",
+        "publishedAt": "2026-06-15T16:00:00Z",
+        "durationSeconds": 651,
+        "description": "Tessel Mechanical Keyboard Review: Loud, Heavy, Worth It?\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/4\nManufacturer spec page: https://maker.example/spec/4",
+        "transcript": "It weighs more than my laptop. The switches need sixty grams to press, and after a week my typing speed fell by four words a minute and my error rate by a third. The stabilisers rattled until I added a dab of grease. Keycaps are thick and the legends have not worn. The software only runs on one operating system."
+      },
+      {
+        "id": "gpr00000040",
+        "title": "Halden Cast Iron Pan Review: Seasoning Test Over 50 Meals",
+        "publishedAt": "2026-06-29T16:00:00Z",
+        "durationSeconds": 688,
+        "description": "Halden Cast Iron Pan Review: Seasoning Test Over 50 Meals\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/5\nManufacturer spec page: https://maker.example/spec/5",
+        "transcript": "I cooked fifty dinners and photographed the surface after each. Eggs stuck until meal nine. Tomato sauce stripped a patch at meal twenty-two, which took four rounds of oil to rebuild. The handle stays cool for about six minutes. It is two hundred grams lighter than the pan it replaced, and the pour lips actually work."
+      },
+      {
+        "id": "gpr00000050",
+        "title": "Sorrel E-Reader Review: Battery Claims Versus Reality",
+        "publishedAt": "2026-07-13T16:00:00Z",
+        "durationSeconds": 725,
+        "description": "Sorrel E-Reader Review: Battery Claims Versus Reality\n\nTest sheet and raw measurements:\nhttps://sheets.example/measured/6\nManufacturer spec page: https://maker.example/spec/6",
+        "transcript": "Six weeks per charge, says the box. Reading an hour a day with the light at half, I got nineteen days. With the light off and wireless disabled, thirty-three. Page turns take a quarter second. The warm light setting shifts green below level five. It opens every file I tried except one comic format, and the case is sold separately."
+      }
+    ]
+  }
+}
