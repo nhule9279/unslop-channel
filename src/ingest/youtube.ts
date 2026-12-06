@@ -82,10 +82,19 @@ async function get(fetcher: Fetcher, url: string, what: string): Promise<string>
   return res.text();
 }
 
+function notFound(ref: ChannelRef): string {
+  if (ref.videoId) return `No YouTube video found with the ID "${ref.videoId}". Check the link, or pass the channel's @handle or channel ID (UC...).`;
+  if (ref.handle) return `No YouTube channel found for @${ref.handle}. Check the spelling: handles have no spaces and often no hyphens (for example @MyChannel, not @my-channel). Open youtube.com/@${ref.handle} in a browser to confirm, or pass the channel ID (UC...) or a link to one of its videos.`;
+  return `No YouTube channel found at ${ref.pageUrl}. Check the link, or pass the @handle, the channel ID (UC...) or a link to one of its videos.`;
+}
+
 /** Without a key, find the channel ID by reading one public YouTube page (the channel page, or a video page). */
 export async function resolveFromPage(ref: ChannelRef, fetcher: Fetcher): Promise<string> {
   const url = ref.videoId ? `https://www.youtube.com/watch?v=${ref.videoId}` : (ref.pageUrl ?? `https://www.youtube.com/@${encodeURIComponent(ref.handle!)}`);
-  const html = await get(fetcher, url, `Looking up ${url}`);
+  const res = await fetcher(url);
+  if (res.status === 404) throw new Error(notFound(ref));
+  if (!res.ok) throw new Error(`Looking up ${url} failed with HTTP ${res.status}.`);
+  const html = await res.text();
   const m = ref.videoId
     ? (html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
     : (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/));
@@ -130,7 +139,7 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
     lookup = { id: v.snippet.channelId };
   } else lookup = { forUsername: ref.pageUrl!.split("/").pop()! };
   const ch = (await api<Ch>("channels", { part: "snippet,contentDetails", ...lookup })).items?.[0];
-  if (!ch) throw new Error("Channel not found. Try the channel ID (UC...) or the @handle.");
+  if (!ch) throw new Error(notFound(ref));
 
   const ids: string[] = [];
   let pageToken: string | undefined;

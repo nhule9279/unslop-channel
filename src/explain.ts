@@ -14,6 +14,16 @@ export interface Explanation {
 }
 
 /** How every signal is computed, with the thresholds currently in force. */
+/** Finds an explanation by signal id. A single gate check such as "script.figures" resolves to its stage. */
+export function findExplanations(config: Config, id?: string): Explanation[] {
+  const all = explanations(config);
+  if (!id) return all;
+  const stage = id.match(/^(?:gate\.)?(pitch|script|cut)(?:\.|$)/)?.[1];
+  const picked = all.filter((e) => e.id === id || (stage !== undefined && e.id === `gate.${stage}`));
+  if (!picked.length) throw new Error(`Unknown signal "${id}". Known: ${all.map((e) => e.id).join(", ")}. A gate check such as "script.figures" is explained under its stage.`);
+  return picked;
+}
+
 export function explanations(config: Config): Explanation[] {
   const t = config.thresholds;
   return [

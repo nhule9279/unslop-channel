@@ -27,8 +27,8 @@ export interface Config {
     verbatim: { runWords: number; warnShare: number; blockShare: number };
   };
   script: {
-    /** Label that introduces narration inside a section, as in "**Narration:**". */
-    narrationLabel: string;
+    /** Label (or labels) that introduce narration inside a section, as in "**Narration:**". Common labels in several languages are recognised without being listed. */
+    narrationLabel: string | string[];
     wpm: number;
     /** [min, max] narration words, or null for no limit. */
     wordRange: [number, number] | null;
@@ -93,10 +93,17 @@ function isObject(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x);
 }
 
+/** Keys that have no default, so they are absent from DEFAULT_CONFIG but still valid. */
+const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche"]);
+
 function merge<T>(base: T, over: unknown, path: string): T {
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T;
   const out: Record<string, unknown> = { ...base };
   for (const [k, v] of Object.entries(over)) {
+    if (!(k in base) && OPTIONAL_KEYS.has(`${path}${k}`)) {
+      out[k] = v;
+      continue;
+    }
     if (!(k in base)) throw new Error(`Unknown config key "${path}${k}". Run "unslop-channel explain" to see valid thresholds.`);
     out[k] = merge((base as Record<string, unknown>)[k], v, `${path}${k}.`);
   }

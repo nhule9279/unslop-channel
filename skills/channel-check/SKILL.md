@@ -13,12 +13,12 @@ Scores come from the `unslop-channel` engine, not from you. Your job is to run i
 Use the MCP tool `audit_channel` if it is available. Otherwise use the CLI:
 
 ```bash
-npx -y unslop-channel check <channel> --format json
+npx -y github:nhule9279/unslop-channel check <channel> --format json
 ```
 
 `<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos. If the package is not on npm yet, replace `unslop-channel` with `github:nhule9279/unslop-channel`.
 
-- No API key is needed. Without one the engine reads the newest ~15 videos from the public feed. If `YOUTUBE_API_KEY` is set it reads the whole channel. Do not ask for a key up front; mention `npx -y unslop-channel setup` only if the user wants a full-channel check.
+- No API key is needed. Without one the engine reads the newest ~15 videos from the public feed. If `YOUTUBE_API_KEY` is set it reads the whole channel. Do not ask for a key up front; mention `npx -y github:nhule9279/unslop-channel setup` only if the user wants a full-channel check.
 - If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Without transcripts, script repetition is not measured and title templating is only a flag. Say so; do not guess.
 - Do not download captions or scrape pages yourself to fill the gap.
 
@@ -39,7 +39,7 @@ Write your verdicts to a JSON file and run the engine again so they appear in th
 ```
 
 ```bash
-npx -y unslop-channel check <channel> --judgments judgments.json --format md
+npx -y github:nhule9279/unslop-channel check <channel> --judgments judgments.json --format md
 ```
 
 ## 3. Report
@@ -59,7 +59,7 @@ Rules for wording:
 - If the channel is not the user's own, describe what was counted and show the evidence. Do not call someone else's channel "slop" or say it "violates" a policy; a result about a third party is an estimate from public data.
 - An AI voice or AI visuals are not a finding by themselves.
 - A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
-- To explain how a number was computed, run `npx -y unslop-channel explain <signal-id>`.
+- To explain how a number was computed, run `npx -y github:nhule9279/unslop-channel explain <signal-id>`.
 
 ## Before you send the report
 

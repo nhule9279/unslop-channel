@@ -19,7 +19,7 @@ Results are **No flags**, **Fix first** or **Stop** (the `verdict` field). Never
 ## 1. Set up the draft folder (once per video)
 
 ```bash
-npx -y unslop-channel init drafts/<video-name>
+npx -y github:nhule9279/unslop-channel init drafts/<video-name>
 ```
 
 This writes commented templates. If the package is not on npm yet, replace `unslop-channel` with `github:nhule9279/unslop-channel`. Channel-wide settings (word range, extra banned phrases, thresholds) go in `unslop.config.yaml` at the project root; the channel's file overrides every default.
@@ -31,9 +31,9 @@ Fill the files from what really exists. Do not invent competitor links, sources,
 Use the MCP tool `check_video_draft` if it is available, otherwise:
 
 ```bash
-npx -y unslop-channel check pitch  drafts/<video-name> --format json
-npx -y unslop-channel check script drafts/<video-name> --previous <folder-of-earlier-scripts> --format json
-npx -y unslop-channel check cut    drafts/<video-name> --format json
+npx -y github:nhule9279/unslop-channel check pitch  drafts/<video-name> --format json
+npx -y github:nhule9279/unslop-channel check script drafts/<video-name> --previous <folder-of-earlier-scripts> --format json
+npx -y github:nhule9279/unslop-channel check cut    drafts/<video-name> --format json
 ```
 
 No network or API key is needed.
@@ -55,6 +55,8 @@ The report lists `judgments`: questions code cannot answer. The session that wro
 A judgment can turn "No flags" into "Fix first", never into "Stop": only rules checked by code do that.
 
 Write the verdicts to `judgments.json` and run the stage again with `--judgments drafts/<video-name>/judgments.json` so the report includes them, labelled as judgment.
+
+Both report types read the same way in JSON: `verdict` at the top, `topFixes`, `judgments`, and a `verdict` on every item (`checks` here, `signals` in a channel check).
 
 ## 4. Report and stop rule
 
