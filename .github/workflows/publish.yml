@@ -1,27 +1,58 @@
 name: Publish to npm
-# Runs when a GitHub release is published. Uses npm trusted publishing (OIDC),
-# so no npm token is stored in this repository.
+# Runs on every push to main. If the version in package.json is not on npm yet,
+# it tests, builds, publishes it, and creates the matching tag and GitHub release.
+# Otherwise it does nothing. So a release is: merge a pull request that bumps the version.
+# Uses npm trusted publishing (OIDC): no npm token is stored in this repository.
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub release
+      id-token: write # npm trusted publishing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - name: Release tag matches package.json
-        if: github.event_name == 'release'
-        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name }}"
-      - run: npm publish --access public
+      - name: Is this version already on npm?
+        id: check
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "unslop-channel@$version" version >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "unslop-channel@$version is already on npm. Nothing to do."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Versions agree
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          v="${{ steps.check.outputs.version }}"
+          grep -q "\"$v\"" src/version.ts
+          test "$(node -p "require('./.claude-plugin/plugin.json').version")" = "$v"
+      - if: steps.check.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.check.outputs.publish == 'true'
+        run: npm run typecheck
+      - if: steps.check.outputs.publish == 'true'
+        run: npm test
+      - if: steps.check.outputs.publish == 'true'
+        run: npm run build
+      - if: steps.check.outputs.publish == 'true'
+        run: npm publish --access public
+      - name: Tag and GitHub release
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.check.outputs.version }}" --target "$GITHUB_SHA" --title "v${{ steps.check.outputs.version }}" --generate-notes
