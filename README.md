@@ -10,11 +10,10 @@ For faceless channels, AI avatar channels, and on-camera creators who use AI for
 - **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
 
 ```bash
-npx github:nhule9279/unslop-channel check @yourchannel
+npx unslop-channel check @yourchannel
 ```
 
-> Status: v0.1, early. The package is not on npm yet, so every command here runs it straight from GitHub.
-> Once it is published, the short package name will work with `npx` too.
+[![npm](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
 
 ## What you get
 
@@ -41,8 +40,8 @@ Policy alignment: 0/100 (Unslop estimate, not YouTube data)
 Try it yourself, offline:
 
 ```bash
-npx github:nhule9279/unslop-channel check --from examples/channels/templated-channel.json
-npx github:nhule9279/unslop-channel check --from examples/channels/original-channel.json
+npx unslop-channel check --from examples/channels/templated-channel.json
+npx unslop-channel check --from examples/channels/original-channel.json
 ```
 
 ## The six YouTube policies it checks
@@ -67,10 +66,10 @@ YouTube publishes no numbers for any of these: no similarity percentage, no vide
 *"Is this channel at risk of losing monetization?"*
 
 ```bash
-npx github:nhule9279/unslop-channel check @handle                      # newest ~15 videos, no key
-npx github:nhule9279/unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
-YOUTUBE_API_KEY=... npx github:nhule9279/unslop-channel check @handle  # whole channel
-npx github:nhule9279/unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
+npx unslop-channel check @handle                      # newest ~15 videos, no key
+npx unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
+YOUTUBE_API_KEY=... npx unslop-channel check @handle  # whole channel
+npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
 ```
 
 | Signal | Policy area | Type |
@@ -93,10 +92,10 @@ YouTube says its reviewers may focus on a channel's newest and most viewed video
 *"Is this video original enough to make?"* Asked three times, each at the stage where it is cheapest to fix:
 
 ```bash
-npx github:nhule9279/unslop-channel init drafts/my-video           # writes commented templates
-npx github:nhule9279/unslop-channel check pitch  drafts/my-video   # is the topic worth making?
-npx github:nhule9279/unslop-channel check script drafts/my-video   # is the content real and clean?
-npx github:nhule9279/unslop-channel check cut    drafts/my-video   # is it yours, and clean to publish?
+npx unslop-channel init drafts/my-video           # writes commented templates
+npx unslop-channel check pitch  drafts/my-video   # is the topic worth making?
+npx unslop-channel check script drafts/my-video   # is the content real and clean?
+npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to publish?
 ```
 
 | Stage | Blocks when |
@@ -131,7 +130,7 @@ Every one of these has a test with fictional data in `test/`.
 
 **It quotes, it does not guess.** Every finding names the videos, titles or lines it counted. It never guesses whether AI made something.
 
-**Open thresholds.** `npx github:nhule9279/unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
+**Open thresholds.** `npx unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
 
 **Honest about the evidence.** YouTube publishes no numeric thresholds, so every threshold here is our own and is labelled that way. `explain` also states how strong the basis in published policy is for each signal: strong for script repetition, weak for title patterns.
 
@@ -182,7 +181,7 @@ git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/sk
 ```json
 {
   "mcpServers": {
-    "unslop-channel": { "command": "npx", "args": ["-y", "github:nhule9279/unslop-channel", "mcp"] }
+    "unslop-channel": { "command": "npx", "args": ["-y", "unslop-channel", "mcp"] }
   }
 }
 ```
@@ -199,7 +198,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 
 - Everything runs locally. Nothing is uploaded, and there is no telemetry.
 - Without a key, the only network requests go to `youtube.com` for the channel's public feed. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
-- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`. The key is read from the environment and never written to disk. Run `npx github:nhule9279/unslop-channel setup` for a step-by-step guide to a free key.
+- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
 - Read-only: Unslop never posts, edits or changes anything on a channel.
 
