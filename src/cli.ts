@@ -41,7 +41,7 @@ Options
 Environment
   YOUTUBE_API_KEY         Optional. Without it, only the newest ~15 videos are read.
 
-Results are No flags, Fix first or Rework. Exit codes: 0 No flags, 1 Fix first, 2 Rework, 3 error.
+Results are No flags, Fix first or Stop. Exit codes: 0 No flags, 1 Fix first, 2 Stop, 3 error.
 `;
 
 const SETUP = `A YouTube Data API key is free and optional.

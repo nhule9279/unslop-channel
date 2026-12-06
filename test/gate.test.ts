@@ -24,8 +24,8 @@ test("the slop example draft is blocked at all three stages with fixes", () => {
     const r = runGate(stage, dir("slop-draft"));
     assert.equal(r.result, "block");
     assert.ok(r.topFixes.length > 0 && r.topFixes.length <= 3);
-    assert.equal(r.verdict, "Rework");
-    assert.match(render(r, "md"), /\*\*Rework\*\*/);
+    assert.equal(r.verdict, "Stop");
+    assert.match(render(r, "md"), /\*\*Stop\*\*/);
     assert.doesNotMatch(render(r, "md"), /\bPASS\b|\bpass\b/);
   }
 });

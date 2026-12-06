@@ -7,12 +7,12 @@ export type Level = "pass" | "review" | "fail" | "info" | "skipped";
  * The wording shown to people. "No flags" means none of the checked rules fired;
  * it is never called a pass, because it is not a guarantee of anything.
  */
-export type Verdict = "No flags" | "Fix first" | "Rework" | "Info" | "Not measured";
+export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured";
 
 export function verdictOf(x: Level | GateStatus): Verdict {
   if (x === "pass") return "No flags";
   if (x === "review" || x === "warn") return "Fix first";
-  if (x === "fail" || x === "block") return "Rework";
+  if (x === "fail" || x === "block") return "Stop";
   return x === "info" ? "Info" : "Not measured";
 }
 

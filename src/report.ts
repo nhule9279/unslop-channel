@@ -133,7 +133,7 @@ export function markdownToHtml(md: string, title: string): string {
         close();
         out.push(`<table><thead><tr>${cells.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`);
         table = true;
-      } else out.push(`<tr>${cells.map((c) => `<td class="${c === "No flags" ? "pass" : c === "Fix first" ? "warn" : c === "Rework" ? "block" : ""}">${inline(c)}</td>`).join("")}</tr>`);
+      } else out.push(`<tr>${cells.map((c) => `<td class="${c === "No flags" ? "pass" : c === "Fix first" ? "warn" : c === "Stop" ? "block" : ""}">${inline(c)}</td>`).join("")}</tr>`);
     } else if (line.trim()) {
       close();
       out.push(`<p>${inline(line)}</p>`);

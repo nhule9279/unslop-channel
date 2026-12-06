@@ -30,7 +30,7 @@ The report lists `judgments`: questions code cannot answer. Answer each one you 
 - For anything you could not open, the verdict is "not answered". Never mark an item as pass because nothing looked wrong.
 - Read YouTube's current policy pages before judging, because they change: <https://support.google.com/youtube/answer/1311392> (channel monetization policies) and <https://support.google.com/youtube/answer/14328491> (altered or synthetic content).
 
-Any `evidence` you attach must use video ids from the report; the engine rejects ids it did not see. A judgment can move the result to "Fix first" but never to "Rework".
+Any `evidence` you attach must use video ids from the report; the engine rejects ids it did not see. A judgment can move the result to "Fix first" but never to "Stop".
 
 Write your verdicts to a JSON file and run the engine again so they appear in the report, labelled as judgment:
 
@@ -46,7 +46,7 @@ npx -y unslop-channel check <channel> --judgments judgments.json --format md
 
 Give the user one page, in the language they are writing in:
 
-1. The `verdict` (No flags, Fix first or Rework) and the counts behind it ("9 of 12 recent titles share one template"). Lead with counts. The 0-100 number comes second and is always labelled "Unslop estimate, not YouTube data". It is the worst measured signal, not an average.
+1. The `verdict` (No flags, Fix first or Stop) and the counts behind it ("9 of 12 recent titles share one template"). Lead with counts. The 0-100 number comes second and is always labelled "Unslop estimate, not YouTube data". It is the worst measured signal, not an average.
 2. The top three fixes from `topFixes`, each with its evidence videos. Lead with these.
 3. Which lines are **measured** by code and which are your **judgment**.
 4. The limits the engine printed.
@@ -60,3 +60,14 @@ Rules for wording:
 - An AI voice or AI visuals are not a finding by themselves.
 - A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
 - To explain how a number was computed, run `npx -y unslop-channel explain <signal-id>`.
+
+## Before you send the report
+
+Check your reply against this list and fix it if any line fails:
+
+- Every finding quotes what was counted: the videos, titles or lines, taken from the engine's output.
+- No result was changed, softened or upgraded from what the engine returned.
+- Nothing claims that AI made, or did not make, any video.
+- The words "pass", "safe" and "guaranteed" do not appear.
+- If the result is "No flags", you said so plainly and did not invent fixes to fill the page.
+- Measured lines and judgment lines are labelled as such.

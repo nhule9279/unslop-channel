@@ -23,18 +23,18 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Rework · 12 videos, 12 transcripts
+Stop · 12 videos, 12 transcripts
 Policy alignment: 0/100 (Unslop estimate, not YouTube data)
 
 ## Fix these first
 
-1. Script repetition (Rework, measured): 12 of 12 scripts read like another one with
+1. Script repetition (Stop, measured): 12 of 12 scripts read like another one with
    the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (Rework, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
-3. Mass-production patterns (Rework, measured): Space uploads out ...
+2. Title templating (Stop, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
+3. Mass-production patterns (Stop, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
 
@@ -69,7 +69,7 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Rework**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -90,7 +90,7 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 | `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
 | `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
 
-Each stage returns **No flags**, **Fix first** or **Rework**, and exits with code 0, 1 or 2, so it also works in CI. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 0, 1 or 2, so it also works in CI. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
 ## Why you can trust the number
 
@@ -108,6 +108,10 @@ Each stage returns **No flags**, **Fix first** or **Rework**, and exits with cod
 
 Every one of these has a test with fictional data in `test/`.
 
+**It tells you when nothing is wrong.** If no rule fires, the report says "No flags" and stops. It does not invent fixes to look useful.
+
+**It quotes, it does not guess.** Every finding names the videos, titles or lines it counted. It never guesses whether AI made something.
+
 **Open thresholds.** `npx unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
 
 **Honest about the evidence.** YouTube publishes no numeric thresholds, so every threshold here is our own and is labelled that way. `explain` also states how strong the basis in published policy is for each signal: strong for script repetition, weak for title patterns.
@@ -117,6 +121,12 @@ Every one of these has a test with fictional data in `test/`.
 ## Use it from your agent
 
 The skills contain the procedure; the engine does the scoring.
+
+The quickest way is to paste this into your agent and let it do the install:
+
+```text
+Install the channel-check and video-gate skills from https://github.com/nhule9279/unslop-channel, then check my channel @yourchannel.
+```
 
 <details>
 <summary><strong>Claude Code</strong></summary>
@@ -138,6 +148,12 @@ npx skills@latest add nhule9279/unslop-channel
 ```
 
 The skills call the CLI through `npx`, so nothing else is needed.
+
+Each skill is a plain folder with a `SKILL.md`, so copying also works. Grok Build, for example, reads `~/.grok/skills/` and `~/.agents/skills/`:
+
+```bash
+git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
+```
 
 </details>
 
@@ -204,6 +220,10 @@ npm run build
 - [ ] Policy change watch
 - [ ] Free hosted MCP for chat apps without a terminal
 - [ ] Open dataset of scores and outcomes, opt-in only
+
+## Prior art
+
+Unslop borrows ideas, not text, from other anti-slop projects: audit before changing anything and say so when the work is already good ([heydamir/unslop](https://github.com/heydamir/unslop)), hard rules that block versus judgment that only advises ([Nutlope/hallmark](https://github.com/Nutlope/hallmark)), quote each pattern found instead of guessing who wrote it ([petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop)), a deterministic detector with no model and no key ([pbakaus/impeccable](https://github.com/pbakaus/impeccable)), and a filter that removes problems without dictating style ([miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop)).
 
 ## Contributing
 

@@ -59,7 +59,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const scored = signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail"));
   const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
   let level: Level = worst ? worst.level : "skipped";
-  // A reviewer's judgment can move the result to "Fix first", never to "Rework": only code-checked signals can do that.
+  // A reviewer's judgment can move the result to "Fix first", never to "Stop": only code-checked signals can do that.
   if (level === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) level = "review";
   const pending = judgments.filter((j) => !j.verdict).length;
 
