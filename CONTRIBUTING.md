@@ -32,5 +32,5 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## Releasing (maintainers)
 
-1. Bump `version` in `package.json` (then `npm install --package-lock-only`), `src/version.ts` and `.claude-plugin/plugin.json` in a pull request.
+1. In a pull request, bump the version in `package.json` (then `npm install --package-lock-only`), `src/version.ts`, `.claude-plugin/plugin.json` (both `version` and the pinned `unslop-channel@<version>` in `mcpServers`) and `server.json` (both `version` fields). `npm test` fails if they disagree.
 2. Merge it. `.github/workflows/publish.yml` runs on every push to `main`: when the version in `package.json` is not on npm yet, it tests, builds, publishes through trusted publishing, and creates the `v<version>` tag and GitHub release. No npm token is stored in the repository.

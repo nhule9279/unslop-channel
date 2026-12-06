@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nhule9279/unslop-channel",
+  "title": "Unslop: AI Channel Check",
+  "description": "Check faceless and AI-assisted YouTube channels against YouTube's monetization policies. Local.",
+  "repository": {
+    "url": "https://github.com/nhule9279/unslop-channel",
+    "source": "github"
+  },
+  "version": "0.1.3",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "unslop-channel",
+      "version": "0.1.3",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "YOUTUBE_API_KEY",
+          "description": "Optional free YouTube Data API key. Without it the newest ~15 videos are read from the public feed.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
