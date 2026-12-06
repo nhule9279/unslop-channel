@@ -1,0 +1,64 @@
+{
+  "name": "unslop-channel",
+  "version": "0.1.0",
+  "description": "Unslop: Faceless Channel Check. A pre-publish originality gate and channel check for faceless YouTube channels. Scores are computed by code, run locally, and need no paid data provider.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "unslop-channel": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "examples",
+    "docs",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "youtube",
+    "faceless",
+    "originality",
+    "monetization",
+    "agent-skills",
+    "mcp",
+    "claude-code",
+    "codex",
+    "grok"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nhule9279/unslop-channel.git"
+  },
+  "homepage": "https://github.com/nhule9279/unslop-channel#readme",
+  "bugs": {
+    "url": "https://github.com/nhule9279/unslop-channel/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

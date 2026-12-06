@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { channelCheck, compare, gate } from "./actions.ts";
+import { loadConfig } from "./config.ts";
+import { explanations } from "./explain.ts";
+import { STAGES } from "./gate/index.ts";
+import { fetchChannel } from "./ingest/youtube.ts";
+import { render } from "./report.ts";
+import { TEMPLATES } from "./templates.ts";
+import type { Stage } from "./types.ts";
+import { VERSION } from "./version.ts";
+
+const HELP = `unslop-channel ${VERSION}
+Originality gate and channel check for faceless YouTube channels.
+Scores are computed by code on your machine. No account, no telemetry.
+
+Usage
+  unslop-channel check <channel>            Check a public channel (ID, URL or @handle)
+  unslop-channel check --from <file.json>   Check a saved channel snapshot
+  unslop-channel check pitch|script|cut <draft-folder>
+                                            Gate one video draft at a production stage
+  unslop-channel compare <file> <file>...   How alike are these scripts or transcripts?
+  unslop-channel snapshot <channel>         Save a channel's public data as JSON
+  unslop-channel explain [signal]           How a signal is computed, with thresholds
+  unslop-channel init [folder]              Write starter files for a video draft
+  unslop-channel setup                      How to get a free YouTube Data API key
+  unslop-channel mcp                        Run as an MCP server (stdio)
+
+Options
+  --format md|json|html   Output format (default: md)
+  --out <file>            Write the report to a file instead of the terminal
+  --transcripts <folder>  Transcripts named <videoId>.txt|.md|.srt|.vtt (channel check)
+  --previous <folder>     Earlier scripts of the channel (script stage)
+  --judgments <file>      Reviewer verdicts to include: [{ "id", "verdict", "note" }]
+  --config <file>         Channel config (default: unslop.config.yaml if present)
+  --max-videos <n>        With an API key: how many videos to fetch (default 50)
+
+Environment
+  YOUTUBE_API_KEY         Optional. Without it, only the newest ~15 videos are read.
+
+Exit codes: 0 pass, 1 review/warn, 2 fail/block, 3 error.
+`;
+
+const SETUP = `A YouTube Data API key is free and optional.
+
+Without a key   unslop-channel reads the channel's public feed: the newest ~15 videos.
+With a key      it reads the whole channel, video lengths and the About page.
+
+1. Open https://console.cloud.google.com/ and create a project.
+2. In "APIs & Services" > "Library", enable "YouTube Data API v3".
+3. In "APIs & Services" > "Credentials", choose "Create credentials" > "API key".
+4. Restrict the key to the YouTube Data API v3.
+5. Put it in your shell, not in a file inside your repo:
+
+     export YOUTUBE_API_KEY=your-key
+
+A channel check costs about 3 quota units per 50 videos, out of 10,000 free units a day.
+The key stays on your machine and is only sent to googleapis.com.
+`;
+
+function emit(text: string, out?: string) {
+  if (out) {
+    writeFileSync(out, text);
+    process.stderr.write(`Wrote ${out}\n`);
+  } else process.stdout.write(text);
+}
+
+async function main(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      format: { type: "string", default: "md" },
+      out: { type: "string" },
+      from: { type: "string" },
+      transcripts: { type: "string" },
+      previous: { type: "string" },
+      judgments: { type: "string" },
+      config: { type: "string" },
+      "max-videos": { type: "string" },
+      help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
+    },
+  });
+  const [cmd, ...rest] = positionals;
+  if (values.version) return emit(`${VERSION}\n`), 0;
+  if (values.help || !cmd || cmd === "help") return emit(HELP), 0;
+  const format = values.format as "md" | "json" | "html";
+  if (!["md", "json", "html"].includes(format)) throw new Error("--format must be md, json or html.");
+
+  if (cmd === "check" || cmd === "gate") {
+    const isStage = STAGES.includes(rest[0] as Stage);
+    if (cmd === "gate" || isStage) {
+      if (!isStage) throw new Error("Usage: unslop-channel check pitch|script|cut <draft-folder>");
+      const report = gate({ stage: rest[0] as Stage, dir: rest[1] ?? ".", configPath: values.config, judgmentsPath: values.judgments, previousDir: values.previous });
+      emit(render(report, format), values.out);
+      return report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2;
+    }
+    const report = await channelCheck({
+      channel: rest[0],
+      snapshotPath: values.from,
+      transcriptsDir: values.transcripts,
+      configPath: values.config,
+      judgmentsPath: values.judgments,
+      maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
+    });
+    emit(render(report, format), values.out);
+    return report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0;
+  }
+
+  if (cmd === "compare") {
+    const result = compare(rest, values.config);
+    if (format === "json") emit(JSON.stringify(result, null, 2) + "\n", values.out);
+    else {
+      const lines = result.pairs.map((p) => `${String(Math.round(p.similarity * 100)).padStart(3)}%  ${p.a}  <->  ${p.b}`);
+      emit(`Shared phrasing after masking names and numbers (review at ${result.thresholds.review * 100}%, fail at ${result.thresholds.fail * 100}%):\n${lines.join("\n")}\n`, values.out);
+    }
+    const max = result.pairs[0]?.similarity ?? 0;
+    return max >= result.thresholds.fail ? 2 : max >= result.thresholds.review ? 1 : 0;
+  }
+
+  if (cmd === "snapshot") {
+    if (!rest[0]) throw new Error("Usage: unslop-channel snapshot <channel> [--out file.json]");
+    const snap = await fetchChannel(rest[0], { apiKey: process.env.YOUTUBE_API_KEY, maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined });
+    emit(JSON.stringify(snap, null, 2) + "\n", values.out);
+    return 0;
+  }
+
+  if (cmd === "explain") {
+    const all = explanations(loadConfig(values.config).config);
+    const picked = rest[0] ? all.filter((e) => e.id === rest[0]) : all;
+    if (!picked.length) throw new Error(`Unknown signal "${rest[0]}". Known: ${all.map((e) => e.id).join(", ")}`);
+    if (format === "json") emit(JSON.stringify(picked, null, 2) + "\n", values.out);
+    else
+      emit(
+        picked.map((e) => `## ${e.title} (${e.id})\n\nType: ${e.kind}\nPolicy area: ${e.policyArea}\n\n${e.how}\n\nThresholds: ${JSON.stringify(e.thresholds)}\n\nKnown false positives: ${e.knownFalsePositives}\n\nBasis in published policy: ${e.basis}\n`).join("\n"),
+        values.out,
+      );
+    return 0;
+  }
+
+  if (cmd === "init") {
+    const dir = rest[0] ?? ".";
+    mkdirSync(dir, { recursive: true });
+    for (const [name, body] of Object.entries(TEMPLATES)) {
+      const p = join(dir, name);
+      if (existsSync(p)) process.stderr.write(`Kept existing ${p}\n`);
+      else {
+        writeFileSync(p, body);
+        process.stderr.write(`Created ${p}\n`);
+      }
+    }
+    return 0;
+  }
+
+  if (cmd === "setup") return emit(SETUP), 0;
+
+  if (cmd === "mcp") {
+    const { startMcpServer } = await import("./mcp.ts");
+    await startMcpServer();
+    return -1;
+  }
+
+  throw new Error(`Unknown command "${cmd}". Run "unslop-channel help".`);
+}
+
+main(process.argv.slice(2)).then(
+  (code) => {
+    if (code >= 0) process.exitCode = code;
+  },
+  (err: unknown) => {
+    process.stderr.write(`unslop-channel: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 3;
+  },
+);

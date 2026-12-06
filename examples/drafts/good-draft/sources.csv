@@ -1,0 +1,5 @@
+claim,source,url,tier,status,quote
+"A survey published in 1922 located the smallest larvae in one area","Example Journal of Marine Research, survey report","https://journal.example/eel-survey-1922","A","full-text","The smallest specimens, below 10 mm, were taken only within a limited area of warm water."
+"Larvae under 10 millimetres came from one patch","Example Journal of Marine Research, survey report","https://journal.example/eel-survey-1922","A","full-text","Specimens below 10 mm occurred nowhere else."
+"Some tagged adults travelled more than 5000 kilometres","Example Tagging Consortium, data paper","https://data.example/eel-tags","A","full-text","A small number of tags recorded tracks exceeding 5000 km before detachment."
+"No spawning event has been observed in the wild","Example Natural History Museum, explainer","https://museum.example/eels","B","summary-only","Spawning has never been directly observed."

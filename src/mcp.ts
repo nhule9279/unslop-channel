@@ -1,0 +1,96 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { channelCheck, compare, gate } from "./actions.ts";
+import { loadConfig } from "./config.ts";
+import { explanations } from "./explain.ts";
+import { render } from "./report.ts";
+import { VERSION } from "./version.ts";
+
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+
+async function reply(fn: () => Promise<string> | string): Promise<ToolResult> {
+  try {
+    return { content: [{ type: "text", text: await fn() }] };
+  } catch (err) {
+    return { content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }], isError: true };
+  }
+}
+
+const format = z.enum(["json", "md"]).default("json").describe("json for the full report, md for a one-page summary");
+
+/** A thin MCP shell over the same engine the CLI uses. Read-only: it never writes to a channel. */
+export function createMcpServer(): McpServer {
+  const server = new McpServer({ name: "unslop-channel", version: VERSION });
+
+  server.registerTool(
+    "audit_channel",
+    {
+      title: "Check a channel",
+      description:
+        "Score a YouTube channel against the published monetization policies on inauthentic and reused content. Scores are computed by code and reproducible. Returns per-signal scores with evidence videos, the top three fixes, and judgment items for you to answer. Works without an API key (newest ~15 videos from the public feed).",
+      inputSchema: {
+        channel: z.string().optional().describe("Channel ID (UC...), channel URL or @handle"),
+        snapshotPath: z.string().optional().describe("Path to a saved channel snapshot JSON, instead of fetching"),
+        transcriptsDir: z.string().optional().describe("Folder of transcripts named <videoId>.txt|.md|.srt|.vtt"),
+        judgmentsPath: z.string().optional().describe("JSON file of reviewer verdicts to include"),
+        configPath: z.string().optional(),
+        format,
+      },
+      annotations: { readOnlyHint: true },
+    },
+    (a) => reply(async () => render(await channelCheck(a), a.format)),
+  );
+
+  server.registerTool(
+    "check_video_draft",
+    {
+      title: "Gate a video draft",
+      description:
+        "Run the pre-publish gate on a local draft folder at one production stage: pitch (pitch.yaml), script (script.md + sources.csv) or cut (manifest.yaml). Returns pass, warn or block with the reason and fix for each check. Needs no network.",
+      inputSchema: {
+        stage: z.enum(["pitch", "script", "cut"]),
+        dir: z.string().describe("Path to the draft folder"),
+        previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline (script stage)"),
+        judgmentsPath: z.string().optional(),
+        configPath: z.string().optional(),
+        format,
+      },
+      annotations: { readOnlyHint: true },
+    },
+    (a) => reply(() => render(gate(a), a.format)),
+  );
+
+  server.registerTool(
+    "compare_scripts",
+    {
+      title: "Compare scripts",
+      description: "Measure how much phrasing two or more scripts or transcripts share once names and numbers are masked. Catches one outline reused with the subject swapped.",
+      inputSchema: { paths: z.array(z.string()).min(2).describe("Paths to .txt, .md, .srt or .vtt files"), configPath: z.string().optional() },
+      annotations: { readOnlyHint: true },
+    },
+    (a) => reply(() => JSON.stringify(compare(a.paths, a.configPath), null, 2)),
+  );
+
+  server.registerTool(
+    "explain_signal",
+    {
+      title: "Explain a signal",
+      description: "How a signal or gate stage is computed, its thresholds, and its known false positives. Call with no id to list all.",
+      inputSchema: { id: z.string().optional(), configPath: z.string().optional() },
+      annotations: { readOnlyHint: true },
+    },
+    (a) =>
+      reply(() => {
+        const all = explanations(loadConfig(a.configPath).config);
+        const picked = a.id ? all.filter((e) => e.id === a.id) : all;
+        if (!picked.length) throw new Error(`Unknown signal "${a.id}". Known: ${all.map((e) => e.id).join(", ")}`);
+        return JSON.stringify(picked, null, 2);
+      }),
+  );
+  return server;
+}
+
+export async function startMcpServer(): Promise<void> {
+  await createMcpServer().connect(new StdioServerTransport());
+}

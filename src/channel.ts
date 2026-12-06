@@ -1,0 +1,93 @@
+import type { Config } from "./config.ts";
+import { DEFAULT_CONFIG } from "./config.ts";
+import { checkHumanSignals } from "./checks/human.ts";
+import { checkPersona } from "./checks/persona.ts";
+import { checkProduction } from "./checks/production.ts";
+import { checkScripts } from "./checks/scripts.ts";
+import { checkTitles } from "./checks/titles.ts";
+import { CHANNEL_JUDGMENTS, attachVerdicts } from "./judgments.ts";
+import type { ChannelReport, ChannelSnapshot, Fix, JudgmentItem, JudgmentVerdict, Level, SignalResult } from "./types.ts";
+import { VERSION } from "./version.ts";
+
+const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
+
+export function rankFixes(signals: SignalResult[], judgments: JudgmentItem[]): Fix[] {
+  const candidates: Omit<Fix, "rank">[] = [];
+  for (const s of signals) {
+    if (!s.fix) continue;
+    candidates.push({ signalId: s.id, title: s.title, kind: s.kind, level: s.level, fix: s.fix, evidence: s.evidence.slice(0, 3) });
+  }
+  for (const j of judgments) {
+    if (!j.verdict || j.verdict.verdict === "pass") continue;
+    candidates.push({ signalId: j.id, title: j.title, kind: "judgment", level: j.verdict.verdict, fix: j.verdict.note, evidence: (j.verdict.evidence ?? []).slice(0, 3) });
+  }
+  const scoreOf = (id: string) => signals.find((s) => s.id === id)?.score ?? 50;
+  return candidates
+    .sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || scoreOf(a.signalId) - scoreOf(b.signalId) || a.signalId.localeCompare(b.signalId))
+    .slice(0, 3)
+    .map((f, i) => ({ rank: i + 1, ...f }));
+}
+
+/**
+ * Score a channel snapshot. Pure and deterministic: the same snapshot and
+ * config always give the same report.
+ */
+export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, verdicts: JudgmentVerdict[] = []): ChannelReport {
+  const byDate = [...snapshot.videos].sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0));
+  // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
+  const newest = byDate.slice(0, config.recentVideos);
+  const mostViewed = [...snapshot.videos]
+    .filter((v) => typeof v.views === "number" && !newest.includes(v))
+    .sort((a, b) => b.views! - a.views! || a.id.localeCompare(b.id))
+    .slice(0, config.mostViewedVideos);
+  const recent = [...newest, ...mostViewed];
+  const scoped: ChannelSnapshot = { ...snapshot, videos: recent };
+
+  const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
+  const scripts = checkScripts(docs, config);
+  const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
+  const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)];
+
+  const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
+  const judgments = attachVerdicts(
+    CHANNEL_JUDGMENTS.map((j) => (j.id === "persona-authenticity" && personaHit ? { ...j, trigger: personaHit.summary } : j)),
+    verdicts,
+  );
+
+  const scored = signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail"));
+  const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
+  let level: Level = worst ? worst.level : "skipped";
+  for (const j of judgments) if (j.verdict && SEVERITY[j.verdict.verdict] < SEVERITY[level]) level = j.verdict.verdict;
+  const pending = judgments.filter((j) => !j.verdict).length;
+
+  const limits = [
+    "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
+    "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization.",
+  ];
+  if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
+  limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
+  if (snapshot.source === "rss") limits.push("No API key was used, so only the newest videos from the public feed were read (about 15), without durations or the About page.");
+  if (scripts.level === "skipped") limits.push("No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
+  if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
+
+  const summary = !worst
+    ? "Not enough data to score. See the limits below."
+    : level === "pass"
+      ? "No measured signal is in the review or fail range."
+      : `Weakest area: ${worst.level === "pass" ? "a judgment item" : worst.title.toLowerCase()}.`;
+
+  return {
+    tool: "unslop-channel",
+    version: VERSION,
+    type: "channel-check",
+    channel: snapshot.channel,
+    dataSource: snapshot.source,
+    videosAnalyzed: recent.length,
+    transcriptsAnalyzed: docs.length,
+    overall: { score: worst?.score ?? null, level, worstSignal: worst?.id ?? null, summary },
+    signals,
+    judgments,
+    topFixes: rankFixes(signals, judgments),
+    limits,
+  };
+}

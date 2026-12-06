@@ -1,0 +1,26 @@
+voice:
+  kind: directed-ai
+  name: "Atlas narrator, custom pacing and pronunciation sheet"
+look:
+  followsChannelStyle: true
+segments:
+  - label: "Animated map and diagrams"
+    source: original
+    seconds: 380
+  - label: "Generated ocean backgrounds, stylized"
+    source: ai-generated
+    seconds: 90
+  - label: "Archive photo of survey ship"
+    source: third-party
+    seconds: 12
+    license: "Public domain, Example Archive ref. 1922-044"
+realPersonLikeness: none
+realisticSyntheticContent: false
+aiDisclosureEnabled: false
+approvals:
+  - stage: pitch
+    by: channel owner
+    date: "2026-11-02"
+  - stage: script
+    by: channel owner
+    date: "2026-11-09"

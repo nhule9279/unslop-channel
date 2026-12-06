@@ -1,0 +1,12 @@
+voice:
+  kind: stock-ai
+segments:
+  - label: "Stock space clips"
+    source: stock
+    seconds: 400
+  - label: "Clips from another channel"
+    source: third-party
+    seconds: 80
+realPersonLikeness: generated
+realisticSyntheticContent: true
+aiDisclosureEnabled: false

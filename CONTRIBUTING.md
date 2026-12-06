@@ -1,0 +1,30 @@
+# Contributing
+
+Thanks for helping. Unslop is only useful if creators can trust the number, so most rules here protect that.
+
+## Ground rules
+
+1. **Scores are computed by code.** A check is a pure function: data in, score and evidence out. No network and no model calls inside `src/checks/` or `src/gate/`.
+2. **Every check ships with a false-positive test.** Show a legitimate channel or draft that looks similar on the surface and prove it passes.
+3. **Fixtures are fictional or public.** Never commit a private script, source table, brand guide, budget or analytics export, yours or anyone else's. Use invented channels and `*.example` URLs.
+4. **No evasion features.** Fixes add value (sources, angles, original material, disclosure). Anything whose purpose is to hide AI use will not be merged.
+5. **No promises.** Reports say "alignment with the published policy", never "safe" or "guaranteed".
+6. **English** for code, docs, skills and error messages. Translations of the README are welcome under `docs/readme/`.
+
+## Good first contributions
+
+- A fixture that shows a false positive or a missed case, with a failing test.
+- Threshold changes, with the fixture that justifies them.
+- Clearer wording in `skills/*/references/judgment-rubric.md`.
+
+## Development
+
+```bash
+npm install
+npm test            # Node 22.18+
+npm run typecheck
+npm run build
+node dist/cli.js check --from examples/channels/original-channel.json
+```
+
+Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
