@@ -34,7 +34,13 @@ export function rankFixes(signals: SignalResult[], judgments: JudgmentItem[]): F
  */
 export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, verdicts: JudgmentVerdict[] = []): ChannelReport {
   const byDate = [...snapshot.videos].sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0));
-  const recent = byDate.slice(0, config.recentVideos);
+  // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
+  const newest = byDate.slice(0, config.recentVideos);
+  const mostViewed = [...snapshot.videos]
+    .filter((v) => typeof v.views === "number" && !newest.includes(v))
+    .sort((a, b) => b.views! - a.views! || a.id.localeCompare(b.id))
+    .slice(0, config.mostViewedVideos);
+  const recent = [...newest, ...mostViewed];
   const scoped: ChannelSnapshot = { ...snapshot, videos: recent };
 
   const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
@@ -58,6 +64,8 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
     "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization.",
   ];
+  if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
+  limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
   if (snapshot.source === "rss") limits.push("No API key was used, so only the newest videos from the public feed were read (about 15), without durations or the About page.");
   if (scripts.level === "skipped") limits.push("No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);

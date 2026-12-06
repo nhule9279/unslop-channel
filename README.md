@@ -2,7 +2,7 @@
 
 **Catch what would get a faceless channel demonetized, before you publish.**
 
-YouTube does not ban AI video. It refuses to monetize channels whose videos are mass-produced, repetitive or reused. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
+YouTube does not ban faceless channels, AI voices or AI visuals. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
 - **Free, and runs on your machine.** No account, no paid data provider, no telemetry.
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
@@ -57,14 +57,16 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 
 | Signal | Policy area | Type |
 |---|---|---|
-| Title templating | Generic or repetitive | measured |
-| Script repetition (needs your transcripts) | Generic or repetitive | measured |
-| Mass-production patterns: upload bursts, boilerplate descriptions | Generic or repetitive | measured |
-| Expert persona on health, legal, financial or political topics | AI personas on sensitive topics | hard rule |
+| Title templating | Generic or Repetitive Content | measured |
+| Script repetition (needs your transcripts) | Generic or Repetitive Content | measured |
+| Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
+| Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
-| Novelty, reuse, shock formula, persona, AI disclosure | Several | judgment |
+| Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 The channel score is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
+
+YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
 ### 2. Video gate
 
@@ -81,7 +83,7 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 |---|---|
 | `pitch` | It is a plain recap or list, no competing videos are listed, or no concrete advantage over them is named |
 | `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | Most of the running time is stock or third-party footage, outside material has no license, a real person's likeness is generated, or realistic synthetic content is not disclosed |
+| `cut` | Most of the running time is stock or third-party footage, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
 
 Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 2, so it also works in CI. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
@@ -99,6 +101,8 @@ Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 
 Every one of these has a test with fictional data in `test/`.
 
 **Open thresholds.** `npx unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
+
+**Honest about the evidence.** YouTube publishes no numeric thresholds, so every threshold here is our own and is labelled that way. `explain` also states how strong the basis in published policy is for each signal: strong for script repetition, weak for title patterns.
 
 **Honest about limits.** The report says "alignment with the published policy". It never says "safe" or "probability of demonetization". Only YouTube decides monetization, and a pass is not a guarantee.
 

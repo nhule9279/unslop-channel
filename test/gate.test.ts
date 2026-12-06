@@ -103,3 +103,14 @@ test("cut: stylized animation with licensed archive material passes; missing fie
 test("csv parser handles quotes, commas and newlines inside fields", () => {
   assert.deepEqual(parseCsv('a,b\n"x, y","he said ""hi""\nthere"\n'), [["a", "b"], ["x, y", 'he said "hi"\nthere']]);
 });
+
+test("cut: a cloned real voice needs recorded permission", () => {
+  assert.equal(status(gateCut({ voice: { kind: "cloned-real-person" } }, DEFAULT_CONFIG), "cut.voice-clone"), "block");
+  assert.equal(status(gateCut({ voice: { kind: "cloned-real-person", permission: "Written consent from the narrator, 2026-10-01" } }, DEFAULT_CONFIG), "cut.voice-clone"), "pass");
+  assert.equal(status(gateCut({ voice: { kind: "directed-ai" } }, DEFAULT_CONFIG), "cut.voice-clone"), undefined);
+});
+
+test("cut: a disclaimer or credit line is not a license", () => {
+  const c = gateCut({ segments: [{ source: "third-party", seconds: 10, license: "No copyright intended, all rights go to the owner" }, { source: "original", seconds: 90 }] }, DEFAULT_CONFIG);
+  assert.equal(status(c, "cut.rights"), "block");
+});

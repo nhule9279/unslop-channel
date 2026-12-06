@@ -3,7 +3,8 @@ import type { GateCheck } from "../types.ts";
 import { round } from "../text.ts";
 
 export interface CutManifest {
-  voice?: { kind?: "human" | "directed-ai" | "stock-ai" | string; name?: string };
+  /** permission: who allowed the use, when kind is "cloned-real-person". */
+  voice?: { kind?: "human" | "directed-ai" | "stock-ai" | "cloned-real-person" | string; name?: string; permission?: string };
   look?: { followsChannelStyle?: boolean };
   /** Where the running time comes from. */
   segments?: { source?: "original" | "ai-generated" | "stock" | "third-party" | string; seconds?: number; license?: string; label?: string }[];
@@ -15,6 +16,8 @@ export interface CutManifest {
   /** Sign-offs by the channel owner, kept as evidence of human review. */
   approvals?: { stage?: string; by?: string; date?: string }[];
 }
+
+const NOT_A_LICENSE = /\b(no copyright (infringement )?intended|i do(n't| not) own|all rights? (go|belong) to|credit(s)? to (the )?(owner|artist|creator)|fair use|for educational purposes)\b/i;
 
 /** Stage 3: does the cut look and sound like this channel, and is it clean to publish? */
 export function gateCut(m: CutManifest, config: Config): GateCheck[] {
@@ -34,12 +37,14 @@ export function gateCut(m: CutManifest, config: Config): GateCheck[] {
       kind: "measured",
       status: share >= cfg.blockShare ? "block" : share >= cfg.warnShare ? "warn" : "pass",
       message: `${Math.round(share * 100)}% of the running time is stock or third-party footage.`,
-      fix: share >= cfg.warnShare ? "Replace reused footage with original material, or transform it with commentary, analysis or editing that makes it yours." : undefined,
+      fix: share >= cfg.warnShare ? "Replace reused footage with original material, or transform it with commentary, analysis or editing that makes it yours. A license does not change this: the reused content policy applies even when you have permission." : undefined,
       evidence: reused.slice(0, 3).map((s) => ({ ref: s.label ?? s.source!, label: s.label ?? s.source!, detail: `${s.seconds} s, ${s.source}` })),
       metrics: { reusedShare: round(share), totalSeconds: total },
     });
-    const unlicensed = segs.filter((s) => s.source === "third-party" && !(s.license ?? "").trim());
-    const stockNoLicense = segs.filter((s) => s.source === "stock" && !(s.license ?? "").trim());
+    // Giving credit or writing "no copyright intended" is not a license.
+    const noLicense = (s: (typeof segs)[number]) => !(s.license ?? "").trim() || NOT_A_LICENSE.test(s.license ?? "");
+    const unlicensed = segs.filter((s) => s.source === "third-party" && noLicense(s));
+    const stockNoLicense = segs.filter((s) => s.source === "stock" && noLicense(s));
     checks.push({
       id: "cut.rights",
       title: "Rights to outside material",
@@ -79,13 +84,25 @@ export function gateCut(m: CutManifest, config: Config): GateCheck[] {
   checks.push({ id: "cut.disclosure", title: "Synthetic content disclosure", kind: "hard-rule", status: dStatus, message: dMsg, fix: dFix, evidence: [] });
 
   const voice = m.voice?.kind ?? "";
+  if (voice === "cloned-real-person") {
+    const allowed = (m.voice?.permission ?? "").trim().length > 0;
+    checks.push({
+      id: "cut.voice-clone",
+      title: "No cloned voice of a real person without permission",
+      kind: "hard-rule",
+      status: allowed ? "pass" : "block",
+      message: allowed ? `The narration clones a real person's voice, with permission recorded: ${m.voice!.permission}.` : "The narration clones a real person's voice and no permission is recorded.",
+      fix: allowed ? undefined : "Use your own voice, a licensed voice, or a designed voice that imitates nobody. Record written permission if the person agreed.",
+      evidence: [],
+    });
+  }
   checks.push({
     id: "cut.voice",
     title: "The channel's own voice",
     kind: "measured",
-    status: voice === "human" || voice === "directed-ai" ? "pass" : "warn",
+    status: voice === "human" || voice === "directed-ai" || voice === "cloned-real-person" ? "pass" : "warn",
     message: voice === "stock-ai" ? "The narration uses a default stock AI voice." : voice ? `Voice: ${voice}${m.voice?.name ? ` (${m.voice.name})` : ""}.` : "The manifest does not say which voice is used.",
-    fix: voice === "human" || voice === "directed-ai" ? undefined : "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
+    fix: voice === "human" || voice === "directed-ai" || voice === "cloned-real-person" ? undefined : "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
     evidence: [],
   });
 

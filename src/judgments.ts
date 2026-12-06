@@ -7,6 +7,12 @@ import type { JudgmentItem, JudgmentVerdict } from "./types.ts";
  */
 export const CHANNEL_JUDGMENTS: Omit<JudgmentItem, "trigger" | "verdict">[] = [
   {
+    id: "interchangeable-videos",
+    title: "Reviewer's view: could you tell the videos apart?",
+    policyArea: "Generic or Repetitive Content",
+    question: "Put the newest videos, the most viewed videos and the ones with the most watch time side by side. With the titles hidden, does each have its own storyline, focus or concept, or do they feel interchangeable after watching several in a row?",
+  },
+  {
     id: "information-novelty",
     title: "Does each video add something?",
     policyArea: "Educational or creative value",
@@ -20,20 +26,20 @@ export const CHANNEL_JUDGMENTS: Omit<JudgmentItem, "trigger" | "verdict">[] = [
   },
   {
     id: "shock-formula",
-    title: "Is it built on a repeated shock formula?",
-    policyArea: "Inauthentic content: unsatisfying or off-putting",
-    question: "Do titles, thumbnails and plots repeat the same distress scenario with no real story arc or payoff?",
+    title: "Is it built on a repeated emotional formula?",
+    policyArea: "Unsatisfying or Off-putting Content",
+    question: "Do most recent videos hook on the same distress scenario (loss, humiliation, peril and rescue), copy an existing format or story so closely that they feel interchangeable with other channels, or use deceptive imagery of events that did not happen?",
   },
   {
     id: "persona-authenticity",
     title: "Is the presenter who they claim to be?",
-    policyArea: "Inauthentic content: AI personas on sensitive topics",
+    policyArea: "AI Personas Related to Sensitive Topics",
     question: "If any video speaks with professional authority on health, legal, financial or political topics, is the presenter a real, named and credentialed person?",
   },
   {
     id: "ai-disclosure",
     title: "Is realistic synthetic content disclosed?",
-    policyArea: "Altered or synthetic content disclosure",
+    policyArea: "Disclosing use of GenAI content",
     question: "Do any videos show realistic-looking generated people, places or events? If yes, is the altered-content disclosure turned on for them?",
   },
 ];
@@ -49,8 +55,14 @@ export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verd
     {
       id: "pitch-swap-test",
       title: "Swap test",
-      policyArea: "Inauthentic content: generic or repetitive",
+      policyArea: "Generic or Repetitive Content",
       question: "If this video were posted on another channel in the same niche, would anyone notice? If not, it fails.",
+    },
+    {
+      id: "pitch-no-deception",
+      title: "Not a fabricated event, and not someone else's work retold",
+      policyArea: "Unsatisfying or Off-putting Content; Reused content",
+      question: "Does the idea stage a fake real-world event as if it happened (a celebrity death, a disaster)? Does it rest mainly on someone else's story, film or clips without commentary or a storyline of your own?",
     },
   ],
   script: [
@@ -63,7 +75,7 @@ export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verd
     {
       id: "script-promise-payoff",
       title: "Does the video deliver what it promises?",
-      policyArea: "Inauthentic content: unsatisfying or off-putting",
+      policyArea: "Unsatisfying or Off-putting Content",
       question: "Is the main question stated in the opening, and does the ending answer that same question?",
     },
     {
@@ -71,6 +83,12 @@ export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verd
       title: "Is the research rewritten?",
       policyArea: "Reused content",
       question: "Is the script built from the sources in the writer's own structure and words, rather than a source read back with light edits?",
+    },
+    {
+      id: "script-packaging-delivers",
+      title: "Does the video deliver what the title and thumbnail promise?",
+      policyArea: "Spam policy (malicious clickbait)",
+      question: "Is every person, event and promise in the planned title and thumbnail actually in the script?",
     },
   ],
   cut: [
@@ -83,13 +101,13 @@ export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verd
     {
       id: "cut-no-real-likeness",
       title: "No generated likeness of a real person",
-      policyArea: "Altered or synthetic content disclosure",
+      policyArea: "Disclosing use of GenAI content",
       question: "Look at the frames again: did a generated face or voice of a real person slip in?",
     },
     {
       id: "cut-own-voice-and-look",
       title: "Does it look and sound like this channel?",
-      policyArea: "Inauthentic content: generic or repetitive",
+      policyArea: "Generic or Repetitive Content",
       question: "Does the narration use the channel's own directed voice and the visuals its own style, or default stock choices any channel could have?",
     },
   ],

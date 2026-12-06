@@ -135,7 +135,7 @@ async function main(argv: string[]): Promise<number> {
     if (format === "json") emit(JSON.stringify(picked, null, 2) + "\n", values.out);
     else
       emit(
-        picked.map((e) => `## ${e.title} (${e.id})\n\nType: ${e.kind}\nPolicy area: ${e.policyArea}\n\n${e.how}\n\nThresholds: ${JSON.stringify(e.thresholds)}\n\nKnown false positives: ${e.knownFalsePositives}\n`).join("\n"),
+        picked.map((e) => `## ${e.title} (${e.id})\n\nType: ${e.kind}\nPolicy area: ${e.policyArea}\n\n${e.how}\n\nThresholds: ${JSON.stringify(e.thresholds)}\n\nKnown false positives: ${e.knownFalsePositives}\n\nBasis in published policy: ${e.basis}\n`).join("\n"),
         values.out,
       );
     return 0;

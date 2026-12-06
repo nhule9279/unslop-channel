@@ -83,3 +83,19 @@ test("unknown config keys are rejected", () => {
   assert.throws(() => resolveConfig({ threshholds: {} }), /Unknown config key/);
   assert.equal(resolveConfig({ thresholds: { titleTemplate: { reviewShare: 0.5 } } }).thresholds.titleTemplate.failShare, 0.7);
 });
+
+test("the sample follows what reviewers look at: newest plus most viewed", () => {
+  const videos: Video[] = Array.from({ length: 40 }, (_, i) => ({ id: `v${String(i).padStart(2, "0")}`, title: `A distinct subject number ${i} explored`, views: i === 39 ? 999999 : i, publishedAt: new Date(Date.UTC(2026, 0, 40 - i)).toISOString() }));
+  const r = auditChannel({ channel: { id: "x", title: "x" }, source: "file", videos }, resolveConfig({ recentVideos: 5, mostViewedVideos: 2 }));
+  assert.equal(r.videosAnalyzed, 7);
+  assert.ok(r.limits.some((l) => /most viewed/.test(l)));
+  assert.ok(r.limits.some((l) => /no numeric thresholds/.test(l)));
+});
+
+test("policy areas use YouTube's current headings", () => {
+  const r = auditChannel(snap("original-channel.json"));
+  const areas = [...r.signals, ...r.judgments].map((x) => x.policyArea).join(" | ");
+  assert.doesNotMatch(areas, /Inauthentic/);
+  assert.match(areas, /Generic or Repetitive Content/);
+  assert.match(areas, /Unsatisfying or Off-putting Content/);
+});

@@ -23,7 +23,7 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   const base = {
     id: MASS_PRODUCTION_ID,
     title: "Mass-production patterns",
-    policyArea: "Inauthentic content: generic or repetitive",
+    policyArea: "Generic or Repetitive Content; Spam policy (automated mass-production)",
     kind: "measured" as const,
   };
   const dated = videos

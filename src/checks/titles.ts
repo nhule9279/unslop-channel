@@ -51,7 +51,7 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   const base = {
     id: TITLE_TEMPLATE_ID,
     title: "Title templating",
-    policyArea: "Inauthentic content: generic or repetitive",
+    policyArea: "Generic or Repetitive Content",
     kind: "measured" as const,
   };
   if (videos.length < 5) {

@@ -51,7 +51,7 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
   const base = {
     id: SCRIPT_REPETITION_ID,
     title: "Script repetition",
-    policyArea: "Inauthentic content: generic or repetitive",
+    policyArea: "Generic or Repetitive Content",
     kind: "measured" as const,
   };
   const usable = docs.filter((d) => maskedTokens(d.text).length >= 50);

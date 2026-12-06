@@ -15,6 +15,8 @@ export interface Config {
   };
   /** How many of the newest videos the repetition checks look at. */
   recentVideos: number;
+  /** How many of the most viewed videos are added to that sample, when view counts are known. */
+  mostViewedVideos: number;
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
     scriptRepetition: { shingleSize: number; introOutroWords: number; review: number; fail: number };
@@ -42,6 +44,7 @@ export interface Config {
 export const DEFAULT_CONFIG: Config = {
   channel: { hostIsCredentialedHuman: false },
   recentVideos: 20,
+  mostViewedVideos: 10,
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },

@@ -30,7 +30,7 @@ export function checkPersona(videos: Video[], config: Config): SignalResult {
   const base = {
     id: SENSITIVE_PERSONA_ID,
     title: "Expert persona on sensitive topics",
-    policyArea: "Inauthentic content: AI personas on sensitive topics",
+    policyArea: "AI Personas Related to Sensitive Topics",
     kind: "hard-rule" as const,
   };
   if (config.channel.hostIsCredentialedHuman) {

@@ -52,7 +52,7 @@ Write the spoken text here.
 `,
   "manifest.yaml": `# Stage 3: fill this in when the first cut exists, before the full render or upload.
 voice:
-  # human | directed-ai | stock-ai
+  # human | directed-ai | stock-ai | cloned-real-person (then add permission: "...")
   kind: ""
   name: ""
 look:
@@ -63,6 +63,7 @@ segments:
     # original | ai-generated | stock | third-party
     source: original
     seconds: 0
+    # A real license or permission. "No copyright intended" or a credit line is not one.
     license: ""
 # none | licensed-archival | generated
 realPersonLikeness: none
