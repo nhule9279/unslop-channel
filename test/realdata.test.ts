@@ -15,11 +15,13 @@ import { TEMPLATES } from "../src/templates.ts";
 
 const root = (p: string) => new URL(`../${p}`, import.meta.url).pathname;
 
-test("the plugin and the skills run the package from GitHub until it is on npm", () => {
+test("the plugin and the skills run the published npm package", () => {
   const plugin = JSON.parse(readFileSync(root(".claude-plugin/plugin.json"), "utf8"));
-  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", "github:nhule9279/unslop-channel", "mcp"]);
+  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", "unslop-channel@latest", "mcp"]);
+  const pkg = JSON.parse(readFileSync(root("package.json"), "utf8"));
+  assert.equal(plugin.version, pkg.version);
   for (const f of ["skills/channel-check/SKILL.md", "skills/video-gate/SKILL.md", "examples/AGENTS-snippet.md", "README.md"])
-    assert.doesNotMatch(readFileSync(root(f), "utf8"), /npx (-y )?unslop-channel\b/, f);
+    assert.doesNotMatch(readFileSync(root(f), "utf8"), /github:nhule9279/, f);
 });
 
 test("the config file that init writes is accepted by check", () => {
