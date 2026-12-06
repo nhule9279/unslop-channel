@@ -91,6 +91,8 @@ export interface ChannelReport {
   tool: "unslop-channel";
   version: string;
   type: "channel-check";
+  /** Same as overall.verdict. Top-level so that both report types can be read the same way. */
+  verdict: Verdict;
   channel: ChannelSnapshot["channel"];
   dataSource: string;
   videosAnalyzed: number;
