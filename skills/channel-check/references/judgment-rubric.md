@@ -36,6 +36,14 @@ The test on the policy page is whether viewers can tell there is a meaningful di
 - **review**: several recent videos hook on the same distress premise (loss, humiliation, peril and rescue).
 - **fail**: disturbing themes repeated with no cohesive narrative; unrelated AI clips stitched together to shock; realistic imagery of an event that did not happen, such as a fake celebrity death or disaster.
 
+## title-promise: do the titles promise what the videos deliver?
+
+The engine may point at titles with a strong promise ("...Want This BANNED", "Made Illegal", "Exposed"). That is only a hint. Strong wording is allowed when the video backs it up; the Spam policy is about titles and thumbnails that mislead viewers about what they will see. Open the videos behind those titles.
+
+- **pass**: no such titles, or each one is backed by the video: it names who banned or hid the thing, when, and shows a source.
+- **review**: the promise is exaggerated. The video covers the topic but never shows that anything was banned, hidden or exposed.
+- **fail**: several titles promise an event or revelation that the video does not contain at all.
+
 ## persona-authenticity: is the presenter who they claim to be?
 
 Only applies when a video gives advice on health, legal, financial or political topics. An AI avatar or synthetic presenter is not a problem by itself: a channel hosted by an avatar that teaches cooking or history passes this item.

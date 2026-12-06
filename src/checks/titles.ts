@@ -70,11 +70,23 @@ export function repeatedPhrase(titles: string[], channelTitle = ""): { phrase: s
   return best;
 }
 
+/**
+ * Several small templates that each stay under the three-video threshold but together cover a
+ * large part of the channel: three pairs in fifteen titles, for example. A group whose titles
+ * are the same apart from a number ("..., Part 1" and "..., Part 2") is a multi-part video,
+ * not a template, and is left out.
+ */
+export function smallTemplates(titles: string[], cfg: Config["thresholds"]["titleTemplate"]): number[][] {
+  const multiPart = (g: number[]) => new Set(g.map((i) => titleTokens(titles[i]!).join(" "))).size === 1;
+  return titleClusters(titles, cfg).filter((g) => g.length >= 2 && !multiPart(g));
+}
+
 /** Indices of videos whose title is exactly the same as another video's (case and spacing ignored). */
 export function duplicateTitles(titles: string[]): number[] {
   const groups = new Map<string, number[]>();
   titles.forEach((t, i) => {
-    const key = titleTokens(t).join(" ");
+    // Numbers are kept: "Part 1" and "Part 2" are not duplicates.
+    const key = words(t).join(" ").toLowerCase();
     if (key) groups.set(key, [...(groups.get(key) ?? []), i]);
   });
   return [...groups.values()].filter((g) => g.length >= 2).flat().sort((a, b) => a - b);
@@ -100,18 +112,27 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   const cluster = titleClusters(titles, cfg)[0] ?? [];
   const phrase = repeatedPhrase(titles, channelTitle);
   const byPhrase = phrase !== null && phrase.indices.length > cluster.length;
-  const top = byPhrase ? phrase.indices : cluster;
+  let top = byPhrase ? phrase.indices : cluster;
+  // No single template is big enough: look at several small ones together. The threshold of
+  // three videos per template still applies to a single template.
+  const small = smallTemplates(titles, cfg);
+  const smallCount = small.reduce((s, g) => s + g.length, 0);
+  const bySmall = small.length >= 2 && smallCount > top.length && smallCount / titles.length >= cfg.reviewShare;
+  if (bySmall) top = small.flat().sort((a, b) => a - b);
   const share = top.length >= 3 ? top.length / titles.length : 0;
   const dupes = duplicateTitles(titles);
   const corroborated = scriptRepetitionLevel === "fail" || scriptRepetitionLevel === "review";
   let score = scoreFromRatio(share, cfg.reviewShare, cfg.failShare);
   // Two videos with the very same title are worth a look however small their share is.
   if (dupes.length) score = Math.min(score, 60);
+  // Small templates added together are weaker evidence than one big template: a flag at most.
+  if (bySmall) score = Math.max(score, 41);
   if (!corroborated) score = Math.max(score, 41);
   const level = levelFromScore(score);
-  const evidence: Evidence[] = share > 0 ? top.slice(0, 5).map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
+  const shown = bySmall ? small.flatMap((g) => g.slice(0, 2)).slice(0, 6) : top.slice(0, 5);
+  const evidence: Evidence[] = share > 0 ? shown.map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
   for (const i of dupes.slice(0, 4)) if (!evidence.some((e) => e.ref === videos[i]!.id)) evidence.push({ ref: videos[i]!.id, label: videos[i]!.title, detail: "same title as another video" });
-  const what = byPhrase ? `repeat the phrase "${phrase.phrase}"` : "share one template";
+  const what = bySmall ? `fall into ${small.length} small title templates` : byPhrase ? `repeat the phrase "${phrase.phrase}"` : "share one template";
   const pct = `${top.length} of ${titles.length}`;
   const dupeNote = dupes.length ? ` ${dupes.length} videos have exactly the same title as another one.` : "";
   let summary: string;
@@ -132,6 +153,6 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
         ? undefined
         : "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
     evidence,
-    metrics: { titles: titles.length, topClusterSize: top.length >= 3 ? top.length : 0, topClusterShare: round(share), duplicateTitles: dupes.length, corroboratedByScripts: corroborated },
+    metrics: { titles: titles.length, topClusterSize: top.length >= 3 ? top.length : 0, topClusterShare: round(share), smallTemplates: bySmall ? small.length : 0, duplicateTitles: dupes.length, corroboratedByScripts: corroborated },
   };
 }

@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibSmallTemplates0000",
+    "title": "Nora's Kitchen Table (fictional)",
+    "about": ""
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "smal0000000",
+      "title": "Easy 5-Ingredient Chicken Dinner Ready in 20 Minutes",
+      "publishedAt": "2026-10-05T15:00:00Z",
+      "description": "Today: easy 5-ingredient chicken dinner ready in 20 minutes."
+    },
+    {
+      "id": "smal0000001",
+      "title": "A Rainy Sunday Stew",
+      "publishedAt": "2026-10-08T03:00:00Z",
+      "description": "Today: a rainy sunday stew."
+    },
+    {
+      "id": "smal0000002",
+      "title": "Grandma's Secret to Perfect Buttermilk Biscuits Every Time",
+      "publishedAt": "2026-10-10T15:00:00Z",
+      "description": "Today: grandma's secret to perfect buttermilk biscuits every time."
+    },
+    {
+      "id": "smal0000003",
+      "title": "Why My Bread Never Rises",
+      "publishedAt": "2026-10-13T03:00:00Z",
+      "description": "Today: why my bread never rises."
+    },
+    {
+      "id": "smal0000004",
+      "title": "I Tried the Viral Baked Feta Pasta So You Don't Have To",
+      "publishedAt": "2026-10-15T15:00:00Z",
+      "description": "Today: i tried the viral baked feta pasta so you don't have to."
+    },
+    {
+      "id": "smal0000005",
+      "title": "Knife Skills I Wish I Knew Earlier",
+      "publishedAt": "2026-10-18T03:00:00Z",
+      "description": "Today: knife skills i wish i knew earlier."
+    },
+    {
+      "id": "smal0000006",
+      "title": "Easy 5-Ingredient Beef Dinner Ready in 25 Minutes",
+      "publishedAt": "2026-10-20T15:00:00Z",
+      "description": "Today: easy 5-ingredient beef dinner ready in 25 minutes."
+    },
+    {
+      "id": "smal0000007",
+      "title": "Cleaning a Cast Iron Pan",
+      "publishedAt": "2026-10-23T03:00:00Z",
+      "description": "Today: cleaning a cast iron pan."
+    },
+    {
+      "id": "smal0000008",
+      "title": "Grandma's Secret to Perfect Sausage Gravy Every Time",
+      "publishedAt": "2026-10-25T15:00:00Z",
+      "description": "Today: grandma's secret to perfect sausage gravy every time."
+    },
+    {
+      "id": "smal0000009",
+      "title": "Market Haul in January",
+      "publishedAt": "2026-10-28T03:00:00Z",
+      "description": "Today: market haul in january."
+    },
+    {
+      "id": "smal0000010",
+      "title": "I Tried the Viral Cloud Bread So You Don't Have To",
+      "publishedAt": "2026-10-30T15:00:00Z",
+      "description": "Today: i tried the viral cloud bread so you don't have to."
+    },
+    {
+      "id": "smal0000011",
+      "title": "Three Soups From One Pot of Stock",
+      "publishedAt": "2026-11-02T03:00:00Z",
+      "description": "Today: three soups from one pot of stock."
+    },
+    {
+      "id": "smal0000012",
+      "title": "What I Cook When I Am Tired",
+      "publishedAt": "2026-11-04T15:00:00Z",
+      "description": "Today: what i cook when i am tired."
+    },
+    {
+      "id": "smal0000013",
+      "title": "A Proper Cup of Tea",
+      "publishedAt": "2026-11-07T03:00:00Z",
+      "description": "Today: a proper cup of tea."
+    },
+    {
+      "id": "smal0000014",
+      "title": "Leftover Rice Four Ways",
+      "publishedAt": "2026-11-09T15:00:00Z",
+      "description": "Today: leftover rice four ways."
+    }
+  ]
+}

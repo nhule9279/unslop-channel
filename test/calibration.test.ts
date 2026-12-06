@@ -3,9 +3,11 @@
 // (titles, dates and descriptions only, no transcripts). No real channel is named or copied.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditChannel } from "../src/channel.ts";
+import { auditChannel, STRONG_PROMISE } from "../src/channel.ts";
+import { DEFAULT_CONFIG } from "../src/config.ts";
+import { checkProduction } from "../src/checks/production.ts";
 import { citesSources, sourceContext } from "../src/checks/human.ts";
-import { duplicateTitles, repeatedPhrase } from "../src/checks/titles.ts";
+import { checkTitles, duplicateTitles, repeatedPhrase, smallTemplates } from "../src/checks/titles.ts";
 import { loadSnapshot } from "../src/ingest/files.ts";
 import type { ChannelReport, SignalResult } from "../src/types.ts";
 
@@ -76,4 +78,51 @@ test("false positive guard: a channel name, a topic word or a question frame is 
   assert.equal(repeatedPhrase(branded, "Tidepool Atlas Show"), null);
   assert.equal(repeatedPhrase(["Why do we dream at night?", "Why do we yawn so much?", "Why do we forget names?"]), null);
   assert.equal(repeatedPhrase(["Sourdough at altitude", "My sourdough failed", "Sourdough for beginners"]), null);
+});
+
+test("titles: several small templates are added together (3 pairs, 6 of 15)", () => {
+  const r = run("three-small-templates");
+  const s = signal(r, "title-templating");
+  assert.equal(s.level, "review");
+  assert.equal(s.metrics!.smallTemplates, 3);
+  assert.match(s.summary, /6 of 15 recent titles fall into 3 small title templates/);
+  assert.equal(s.evidence.length, 6);
+  // Added-up small templates are a flag at most, even when scripts are known to repeat.
+  const cfg = DEFAULT_CONFIG.thresholds.titleTemplate;
+  const titles = r.signals.length ? loadSnapshot(new URL("./fixtures/calibration/three-small-templates.json", import.meta.url).pathname).videos : [];
+  assert.equal(checkTitles(titles, DEFAULT_CONFIG, "fail").level, "review");
+  assert.equal(smallTemplates(titles.map((v) => v.title), cfg).length, 3);
+});
+
+test("false positive guard: one or two small templates, and multi-part episodes, are not added up", () => {
+  const cfg = DEFAULT_CONFIG.thresholds.titleTemplate;
+  const parts = ["The Lighthouse Mystery, Part 1", "The Lighthouse Mystery, Part 2", "The Harbour Fire of 1911, Part 1", "The Harbour Fire of 1911, Part 2", "The Ferry That Ran on Sundays, Part 1", "The Ferry That Ran on Sundays, Part 2", "How We Research an Episode"];
+  assert.deepEqual(smallTemplates(parts, cfg), []);
+  assert.deepEqual(duplicateTitles(parts), []);
+  const vids = (ts: string[]) => ts.map((title, i) => ({ id: `v${i}`, title }));
+  assert.equal(checkTitles(vids(parts), DEFAULT_CONFIG).level, "pass");
+  const twoPairs = ["Easy 5-Ingredient Chicken Dinner Ready in 20 Minutes", "Easy 5-Ingredient Beef Dinner Ready in 25 Minutes", "I Tried the Viral Baked Feta Pasta So You Don't Have To", "I Tried the Viral Cloud Bread So You Don't Have To", "A Rainy Sunday Stew", "Why My Bread Never Rises", "Knife Skills I Wish I Knew Earlier", "Cleaning a Cast Iron Pan", "Market Haul in January", "Three Soups From One Pot of Stock", "What I Cook When I Am Tired", "A Proper Cup of Tea", "Leftover Rice Four Ways", "Tomatoes in Winter", "My Oven Runs Hot"];
+  assert.equal(checkTitles(vids(twoPairs), DEFAULT_CONFIG).level, "pass");
+});
+
+test("judgment: a strong title promise is a hint for the reviewer and never changes the result", () => {
+  const snap = loadSnapshot(new URL("./fixtures/calibration/control-real-sources.json", import.meta.url).pathname);
+  const before = auditChannel(snap);
+  snap.videos[0]!.title = "The Harbour Law They Want This BANNED";
+  snap.videos[1]!.title = "This Fishing Net Was Made Illegal";
+  const after = auditChannel(snap);
+  const item = after.judgments.find((j) => j.id === "title-promise")!;
+  assert.match(item.trigger!, /2 of 15 recent titles make a strong promise/);
+  assert.equal(before.judgments.find((j) => j.id === "title-promise")!.trigger, undefined);
+  assert.equal(after.overall.verdict, before.overall.verdict);
+  assert.equal(after.overall.score, before.overall.score);
+  assert.equal(STRONG_PROMISE.test("Why Is the Sea Salty?"), false);
+});
+
+test("production: two weak signs of the same thing count as one flag, and the summary says so", () => {
+  const boiler = "Subscribe for more!\nLike and share.\n#facts";
+  const vids = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, title: `Video ${i}`, description: boiler, publishedAt: new Date(Date.UTC(2026, 10, 1 + Math.floor(i / 3), 8 + (i % 3) * 5)).toISOString() }));
+  const s = checkProduction(vids, DEFAULT_CONFIG);
+  assert.equal(s.score, 60);
+  assert.match(s.summary, /These signs do not add up: together they still count as one flag\./);
 });

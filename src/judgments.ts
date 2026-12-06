@@ -31,6 +31,12 @@ export const CHANNEL_JUDGMENTS: Omit<JudgmentItem, "trigger" | "verdict">[] = [
     question: "Do most recent videos hook on the same distress scenario (loss, humiliation, peril and rescue), copy an existing format or story so closely that they feel interchangeable with other channels, or use deceptive imagery of events that did not happen?",
   },
   {
+    id: "title-promise",
+    title: "Do the titles promise what the videos deliver?",
+    policyArea: "Spam policy (misleading metadata); Unsatisfying or Off-putting Content",
+    question: "Look for titles that promise something dramatic: a thing 'they want banned', 'made illegal', 'exposed', 'the truth they hide'. For each, does the video show evidence that the claim is true, or is the promise only there to get the click?",
+  },
+  {
     id: "persona-authenticity",
     title: "Is the presenter who they claim to be?",
     policyArea: "AI Personas Related to Sensitive Topics",

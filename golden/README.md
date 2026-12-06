@@ -15,6 +15,7 @@ Every channel, person, product and transcript here is invented. `officialExample
 |---|---|---|
 | `same-intro-and-outro` | Same intro and outro, the bulk of each video differs | channel |
 | `series-with-recurring-characters` | A series following the same characters, each episode a distinct storyline | channel |
+| `two-part-episodes` | A series told in two-part episodes, each story distinct | channel |
 | `product-review-channel` | A product review channel, each video a distinct focus | channel |
 | `on-camera-creator-using-ai-tools` | AI used to edit scripts or generate a background visual | channel |
 | `ai-visualised-original-character` | AI used to visualize a character and narrative the creator invented | channel |
