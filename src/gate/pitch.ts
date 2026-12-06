@@ -51,9 +51,10 @@ export function gatePitch(pitch: Pitch, _config: Config): GateCheck[] {
     id: "pitch.recap",
     title: "Not a plain recap",
     kind: "measured",
-    status: recapHit ? "block" : "pass",
-    message: recapHit ? `"${recapHit}" reads as a list or recap, the format most often judged as mass-produced.` : "The pitch is not framed as a list or recap.",
-    fix: recapHit ? "Pick the one question inside this topic that the video will answer, and pitch that." : undefined,
+    // A wording pattern is a heuristic, so it can only warn. A list format with its own argument is allowed.
+    status: recapHit ? "warn" : "pass",
+    message: recapHit ? `"${recapHit}" reads as a list or recap. That format is allowed when each video has its own focus, and it is also the easiest one to make interchangeable.` : "The pitch is not framed as a list or recap.",
+    fix: recapHit ? "Pick the one question inside this topic that the video will answer, and pitch that. If the list is the point, say what yours argues that the others do not." : undefined,
     evidence: [],
   });
 

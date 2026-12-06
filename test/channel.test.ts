@@ -45,12 +45,13 @@ test("without transcripts, a templated-title channel is review at worst from tit
   assert.ok(r.limits.some((l) => /No transcripts/.test(l)));
 });
 
-test("a reviewer verdict is shown as judgment and can lower the level, not the score", () => {
-  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "information-novelty", verdict: "fail", note: "Three newest videos restate the top results.", assessor: "independent reviewer" }]);
-  assert.equal(r.overall.level, "fail");
+test("a reviewer verdict is shown as judgment and can raise a review, never a fail", () => {
+  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "information-novelty", verdict: "fail", note: "Three newest videos restate the top results.", assessor: "independent reviewer", evidence: [{ ref: "orig0000007", label: "newest" }] }]);
+  assert.equal(r.overall.level, "review");
   assert.equal(r.overall.score, 100);
   assert.equal(r.topFixes[0]!.kind, "judgment");
   assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "nope", verdict: "pass", note: "" }]), /Unknown judgment id/);
+  assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "reused-content", verdict: "fail", note: "x", evidence: [{ ref: "made-up-id", label: "x" }] }]), /not one of the videos/);
 });
 
 test("false positive guard: uniform video length alone does not lower the score", () => {

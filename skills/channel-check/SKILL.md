@@ -30,6 +30,8 @@ The report lists `judgments`: questions code cannot answer. Answer each one you 
 - For anything you could not open, the verdict is "not answered". Never mark an item as pass because nothing looked wrong.
 - Read YouTube's current policy pages before judging, because they change: <https://support.google.com/youtube/answer/1311392> (channel monetization policies) and <https://support.google.com/youtube/answer/14328491> (altered or synthetic content).
 
+Any `evidence` you attach must use video ids from the report; the engine rejects ids it did not see. A judgment can move the result to REVIEW but never to FAIL.
+
 Write your verdicts to a JSON file and run the engine again so they appear in the report, labelled as judgment:
 
 ```json
@@ -53,5 +55,7 @@ Rules for wording:
 
 - Say "alignment with the published policy", never "probability of demonetization", "safe" or "guaranteed". Only YouTube decides monetization.
 - Every fix must add real value: sources, a new angle, original material, an honest description. Never suggest ways to disguise AI use or evade detection.
+- If the channel is not the user's own, describe what was counted and show the evidence. Do not call someone else's channel "slop" or say it "violates" a policy; a result about a third party is an estimate from public data.
+- An AI voice or AI visuals are not a finding by themselves.
 - A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
 - To explain how a number was computed, run `npx -y unslop-channel explain <signal-id>`.

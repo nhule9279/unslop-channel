@@ -20,10 +20,8 @@ const ORDER: Record<GateStatus, number> = { block: 0, warn: 1, info: 2, pass: 3,
 export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[], verdicts: JudgmentVerdict[] = []): GateReport {
   const judgments = attachVerdicts(GATE_JUDGMENTS[stage]!, verdicts);
   let result: GateReport["result"] = checks.some((c) => c.status === "block") ? "block" : checks.some((c) => c.status === "warn") ? "warn" : "pass";
-  for (const j of judgments) {
-    if (j.verdict?.verdict === "fail") result = "block";
-    else if (j.verdict?.verdict === "review" && result === "pass") result = "warn";
-  }
+  // A reviewer's judgment can turn a pass into a warning, never into a block: only code-checked rules block.
+  if (result === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) result = "warn";
   const fixes: Omit<Fix, "rank">[] = [
     ...checks
       .filter((c) => c.fix && (c.status === "block" || c.status === "warn"))

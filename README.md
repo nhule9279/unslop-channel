@@ -81,9 +81,9 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 
 | Stage | Blocks when |
 |---|---|
-| `pitch` | It is a plain recap or list, no competing videos are listed, or no concrete advantage over them is named |
+| `pitch` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
 | `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | Most of the running time is stock or third-party footage, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
+| `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
 
 Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 2, so it also works in CI. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
@@ -97,6 +97,9 @@ Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 
 - Repeated titles alone are only a flag. They count against you only when the scripts behind them repeat too, and they are cleared when the scripts differ.
 - A shared intro and outro is ignored.
 - Uniform video length is reported and never scored.
+- Licensed stock footage with your own narration over it is not counted as reused.
+- An AI voice is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
+- Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
 
 Every one of these has a test with fictional data in `test/`.
 
@@ -198,6 +201,8 @@ npm run build
 - [ ] Open dataset of scores and outcomes, opt-in only
 
 ## Contributing
+
+Got a flag you think is wrong? Open a [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures.
 
 The safest places to start are fixture channels that expose a false positive, thresholds, rubric wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

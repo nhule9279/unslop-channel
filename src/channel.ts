@@ -52,12 +52,14 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const judgments = attachVerdicts(
     CHANNEL_JUDGMENTS.map((j) => (j.id === "persona-authenticity" && personaHit ? { ...j, trigger: personaHit.summary } : j)),
     verdicts,
+    new Set(recent.map((v) => v.id)),
   );
 
   const scored = signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail"));
   const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
   let level: Level = worst ? worst.level : "skipped";
-  for (const j of judgments) if (j.verdict && SEVERITY[j.verdict.verdict] < SEVERITY[level]) level = j.verdict.verdict;
+  // A reviewer's judgment can move the result to REVIEW, never to FAIL: only measured signals can fail a channel.
+  if (level === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) level = "review";
   const pending = judgments.filter((j) => !j.verdict).length;
 
   const limits = [

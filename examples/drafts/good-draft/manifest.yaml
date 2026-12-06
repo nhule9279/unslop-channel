@@ -13,6 +13,7 @@ segments:
   - label: "Archive photo of survey ship"
     source: third-party
     seconds: 12
+    transformed: true
     license: "Public domain, Example Archive ref. 1922-044"
 realPersonLikeness: none
 realisticSyntheticContent: false

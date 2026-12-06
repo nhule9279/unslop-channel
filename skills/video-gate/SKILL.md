@@ -52,6 +52,8 @@ The report lists `judgments`: questions code cannot answer. The session that wro
 - If you have no subagents, tell the user these items need a second pair of eyes, and answer them only if the user asks you to.
 - The reviewer opens the sources it can. What it cannot open is recorded as "could not open", never assumed correct.
 
+A judgment can turn a pass into a warning, never into a block: only rules checked by code block.
+
 Write the verdicts to `judgments.json` and run the stage again with `--judgments drafts/<video-name>/judgments.json` so the report includes them, labelled as judgment.
 
 ## 4. Report and stop rule

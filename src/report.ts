@@ -31,7 +31,7 @@ export function channelReportMarkdown(r: ChannelReport): string {
   const lines = [
     `# Unslop channel check: ${r.channel.title}`,
     "",
-    `**${LEVEL_LABEL[r.overall.level]}**${r.overall.score !== null ? ` · policy alignment ${r.overall.score}/100` : ""} · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    `**${LEVEL_LABEL[r.overall.level]}**${r.overall.score !== null ? ` · policy alignment ${r.overall.score}/100 (Unslop estimate, not YouTube data)` : ""} · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
     "",
     r.overall.summary,
     "",
