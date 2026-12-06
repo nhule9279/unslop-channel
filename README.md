@@ -47,14 +47,14 @@ npx unslop-channel check --from examples/channels/original-channel.json
 
 ## The six YouTube policies it checks
 
-YouTube names the reasons a channel loses monetization. Unslop checks your channel and drafts against each one, using YouTube's own headings.
+YouTube names the reasons a channel loses monetization. Unslop checks your channel and drafts against each one.
 
 | YouTube policy | Fine | Not fine | What Unslop does |
 |---|---|---|---|
 | [**Generic or Repetitive Content**](https://support.google.com/youtube/answer/1311392) | A shared intro and outro; a series or review channel where each video has its own focus | Near-identical videos, one story template over and over, mass-produced AI content from generic templates | Measures script repetition, title templates and batch uploads across your channel |
-| [**Reused Content**](https://support.google.com/youtube/answer/1311392) | Reviews, reactions and re-edited footage with your commentary | Clip compilations with little narration, reading out someone else's article, near-verbatim re-uploads. Applies even with permission | Measures the share of outside footage you did not transform, and text read verbatim from a source |
+| [**Reused content**](https://support.google.com/youtube/answer/1311392) | Reviews, reactions and re-edited footage with your commentary | Clip compilations with little narration, reading out someone else's article, near-verbatim re-uploads. Applies even with permission | Measures the share of outside footage you did not transform, and text read verbatim from a source |
 | [**Unsatisfying or Off-putting Content**](https://support.google.com/youtube/answer/1311392) | Using AI to illustrate a story you invented | Manipulative emotional formulas, shock-value AI clips, realistic fake footage of real people or disasters | Checks the pitch for a real angle and that the video delivers what the title promises; reviewer rubric for shock formulas |
-| [**AI Personas on Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | An AI avatar hosting cooking or history videos | An AI "doctor", "lawyer" or "financial advisor" posing as a real expert | Flags expert claims on health, legal, financial and political topics |
+| [**AI Personas Related to Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | An AI avatar hosting cooking or history videos | An AI "doctor", "lawyer" or "financial advisor" posing as a real expert | Flags expert claims on health, legal, financial and political topics |
 | [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Stylized animation; AI help with scripts, titles and thumbnails | Undisclosed realistic synthetic content; a real person made to say what they did not | Blocks a cut with undisclosed realistic content, a cloned voice or an avatar of a real person without permission |
 | [**Spam**](https://support.google.com/youtube/answer/2801973) | Regular uploads you made yourself | Mass automated production, scraped content, evading detection, deceptive clickbait | Flags burst uploads and boilerplate descriptions; never suggests a way to evade detection |
 
