@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibSuffixEmoji0000000",
+    "title": "Midnight Case Files (fictional)",
+    "about": ""
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "suff0000000",
+      "title": "The Night Nobody Called for Help in Harlow Creek 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "Tonight's case takes us to Harlow Creek."
+    },
+    {
+      "id": "suff0000001",
+      "title": "What the Neighbors Never Said About Pine Hollow 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "Tonight's case takes us to Pine Hollow."
+    },
+    {
+      "id": "suff0000002",
+      "title": "A Locked Room and Two Keys in Marrow Bay 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "Tonight's case takes us to Marrow Bay."
+    },
+    {
+      "id": "suff0000003",
+      "title": "The Letter That Arrived Too Late in Elk Ridge 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "Tonight's case takes us to Elk Ridge."
+    },
+    {
+      "id": "suff0000004",
+      "title": "Why the Lights Stayed On in Dunmore 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "Tonight's case takes us to Dunmore."
+    },
+    {
+      "id": "suff0000005",
+      "title": "The Witness Who Changed Her Story in Saltfield 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "Tonight's case takes us to Saltfield."
+    },
+    {
+      "id": "suff0000006",
+      "title": "Thirty Years of Silence in Wren Valley 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "Tonight's case takes us to Wren Valley."
+    },
+    {
+      "id": "suff0000007",
+      "title": "The Car Left Running Outside Copper Flats 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "Tonight's case takes us to Copper Flats."
+    },
+    {
+      "id": "suff0000008",
+      "title": "A Birthday Party That Ended Early in Ashby 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "Tonight's case takes us to Ashby."
+    },
+    {
+      "id": "suff0000009",
+      "title": "The Map Found in a Coat Pocket in Larkspur 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "Tonight's case takes us to Larkspur."
+    },
+    {
+      "id": "suff0000010",
+      "title": "Who Paid the Motel Bill in Mill Run 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "Tonight's case takes us to Mill Run."
+    },
+    {
+      "id": "suff0000011",
+      "title": "The Phone Call Traced to Gray Harbor 🛑 True Crime Documentary",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "Tonight's case takes us to Gray Harbor."
+    },
+    {
+      "id": "suff0000012",
+      "title": "A Garden Dug Up Twice in Thornton",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "Tonight's case takes us to Thornton."
+    },
+    {
+      "id": "suff0000013",
+      "title": "The Brother Who Came Back to Bellwood",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "Tonight's case takes us to Bellwood."
+    },
+    {
+      "id": "suff0000014",
+      "title": "Nobody Remembers the Fire in Castle Point",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "Tonight's case takes us to Castle Point."
+    }
+  ]
+}

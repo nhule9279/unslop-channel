@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibDuplicateTitle0000",
+    "title": "Quiet Hours (fictional)",
+    "about": ""
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "exac0000000",
+      "title": "Relaxing Rain Sounds for Sleep",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "Relaxing Rain Sounds for Sleep. Recorded audio, 3 hours."
+    },
+    {
+      "id": "exac0000001",
+      "title": "Relaxing Rain Sounds for Sleep",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "Relaxing Rain Sounds for Sleep. Recorded audio, 4 hours."
+    },
+    {
+      "id": "exac0000002",
+      "title": "Ocean Waves at Night",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "Ocean Waves at Night. Recorded audio, 5 hours."
+    },
+    {
+      "id": "exac0000003",
+      "title": "Relaxing Rain Sounds for Sleep",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "Relaxing Rain Sounds for Sleep. Recorded audio, 6 hours."
+    },
+    {
+      "id": "exac0000004",
+      "title": "Forest Birds at Dawn",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "Forest Birds at Dawn. Recorded audio, 7 hours."
+    },
+    {
+      "id": "exac0000005",
+      "title": "Ocean Waves at Night",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "Ocean Waves at Night. Recorded audio, 8 hours."
+    },
+    {
+      "id": "exac0000006",
+      "title": "Wind in the Pines",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "Wind in the Pines. Recorded audio, 9 hours."
+    },
+    {
+      "id": "exac0000007",
+      "title": "A Slow River in Autumn",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "A Slow River in Autumn. Recorded audio, 10 hours."
+    },
+    {
+      "id": "exac0000008",
+      "title": "Thunder Far Away",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "Thunder Far Away. Recorded audio, 11 hours."
+    },
+    {
+      "id": "exac0000009",
+      "title": "Cafe Murmur on a Tuesday",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "Cafe Murmur on a Tuesday. Recorded audio, 12 hours."
+    },
+    {
+      "id": "exac0000010",
+      "title": "Snow on a Tin Roof",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "Snow on a Tin Roof. Recorded audio, 13 hours."
+    },
+    {
+      "id": "exac0000011",
+      "title": "Crickets by the Lake",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "Crickets by the Lake. Recorded audio, 14 hours."
+    },
+    {
+      "id": "exac0000012",
+      "title": "Fireplace and a Clock",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "Fireplace and a Clock. Recorded audio, 15 hours."
+    },
+    {
+      "id": "exac0000013",
+      "title": "Train Through the Hills",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "Train Through the Hills. Recorded audio, 16 hours."
+    },
+    {
+      "id": "exac0000014",
+      "title": "Harbour Bells",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "Harbour Bells. Recorded audio, 17 hours."
+    }
+  ]
+}

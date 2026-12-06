@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibControlSources0000",
+    "title": "Harbour Histories (fictional)",
+    "about": "Written and narrated by one researcher. Shop: https://harbourhistories.example/shop"
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "cont0000000",
+      "title": "The Night Nobody Called for Help in Harlow Creek",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "The story of Harlow Creek.\n\nSources:\nhttps://archive.example/records/harlow-creek\nCounty Gazette, 14 March 1962, page 2\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000001",
+      "title": "What the Neighbors Never Said About Pine Hollow",
+      "publishedAt": "2026-11-08T13:00:00Z",
+      "description": "The story of Pine Hollow.\n\nSources:\nhttps://archive.example/records/pine-hollow\nCounty Gazette, 14 March 1962, page 3\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000002",
+      "title": "A Locked Room and Two Keys in Marrow Bay",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "The story of Marrow Bay.\n\nSources:\nhttps://archive.example/records/marrow-bay\nCounty Gazette, 14 March 1962, page 4\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000003",
+      "title": "The Letter That Arrived Too Late in Elk Ridge",
+      "publishedAt": "2026-11-22T13:00:00Z",
+      "description": "The story of Elk Ridge.\n\nSources:\nhttps://archive.example/records/elk-ridge\nCounty Gazette, 14 March 1962, page 5\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000004",
+      "title": "Why the Lights Stayed On in Dunmore",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "The story of Dunmore.\n\nSources:\nhttps://archive.example/records/dunmore\nCounty Gazette, 14 March 1962, page 6\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000005",
+      "title": "The Witness Who Changed Her Story in Saltfield",
+      "publishedAt": "2026-12-06T13:00:00Z",
+      "description": "The story of Saltfield.\n\nSources:\nhttps://archive.example/records/saltfield\nCounty Gazette, 14 March 1962, page 7\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000006",
+      "title": "Thirty Years of Silence in Wren Valley",
+      "publishedAt": "2026-12-13T13:00:00Z",
+      "description": "The story of Wren Valley.\n\nSources:\nhttps://archive.example/records/wren-valley\nCounty Gazette, 14 March 1962, page 8\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000007",
+      "title": "The Car Left Running Outside Copper Flats",
+      "publishedAt": "2026-12-20T13:00:00Z",
+      "description": "The story of Copper Flats.\n\nSources:\nhttps://archive.example/records/copper-flats\nCounty Gazette, 14 March 1962, page 9\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000008",
+      "title": "A Birthday Party That Ended Early in Ashby",
+      "publishedAt": "2026-12-27T13:00:00Z",
+      "description": "The story of Ashby.\n\nSources:\nhttps://archive.example/records/ashby\nCounty Gazette, 14 March 1962, page 10\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000009",
+      "title": "The Map Found in a Coat Pocket in Larkspur",
+      "publishedAt": "2027-01-03T13:00:00Z",
+      "description": "The story of Larkspur.\n\nSources:\nhttps://archive.example/records/larkspur\nCounty Gazette, 14 March 1962, page 11\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000010",
+      "title": "Who Paid the Motel Bill in Mill Run",
+      "publishedAt": "2027-01-10T13:00:00Z",
+      "description": "The story of Mill Run.\n\nSources:\nhttps://archive.example/records/mill-run\nCounty Gazette, 14 March 1962, page 12\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000011",
+      "title": "The Phone Call Traced to Gray Harbor",
+      "publishedAt": "2027-01-17T13:00:00Z",
+      "description": "The story of Gray Harbor.\n\nSources:\nhttps://archive.example/records/gray-harbor\nCounty Gazette, 14 March 1962, page 13\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000012",
+      "title": "A Garden Dug Up Twice in Thornton",
+      "publishedAt": "2027-01-24T13:00:00Z",
+      "description": "The story of Thornton.\n\nSources:\nhttps://archive.example/records/thornton\nCounty Gazette, 14 March 1962, page 14\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000013",
+      "title": "The Brother Who Came Back to Bellwood",
+      "publishedAt": "2027-01-31T13:00:00Z",
+      "description": "The story of Bellwood.\n\nSources:\nhttps://archive.example/records/bellwood\nCounty Gazette, 14 March 1962, page 15\n\nShop: https://harbourhistories.example/shop"
+    },
+    {
+      "id": "cont0000014",
+      "title": "Nobody Remembers the Fire in Castle Point",
+      "publishedAt": "2027-02-07T13:00:00Z",
+      "description": "The story of Castle Point.\n\nSources:\nhttps://archive.example/records/castle-point\nCounty Gazette, 14 March 1962, page 16\n\nShop: https://harbourhistories.example/shop"
+    }
+  ]
+}

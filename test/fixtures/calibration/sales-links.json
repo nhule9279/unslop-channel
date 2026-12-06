@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibSalesLinks00000000",
+    "title": "Wealth Habits Daily (fictional)",
+    "about": "Get the course: https://wealthhabits.example/course"
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "sale0000000",
+      "title": "The Night Nobody Called for Help in Harlow Creek",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "About Harlow Creek.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE0\n🎁 Free guide: https://bit.ly/guide0\nGear I use: https://amzn.to/x0"
+    },
+    {
+      "id": "sale0000001",
+      "title": "What the Neighbors Never Said About Pine Hollow",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "About Pine Hollow.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE1\n🎁 Free guide: https://bit.ly/guide1\nGear I use: https://amzn.to/x1"
+    },
+    {
+      "id": "sale0000002",
+      "title": "A Locked Room and Two Keys in Marrow Bay",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "About Marrow Bay.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE2\n🎁 Free guide: https://bit.ly/guide2\nGear I use: https://amzn.to/x2"
+    },
+    {
+      "id": "sale0000003",
+      "title": "The Letter That Arrived Too Late in Elk Ridge",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "About Elk Ridge.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE3\n🎁 Free guide: https://bit.ly/guide3\nGear I use: https://amzn.to/x3"
+    },
+    {
+      "id": "sale0000004",
+      "title": "Why the Lights Stayed On in Dunmore",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "About Dunmore.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE4\n🎁 Free guide: https://bit.ly/guide4\nGear I use: https://amzn.to/x4"
+    },
+    {
+      "id": "sale0000005",
+      "title": "The Witness Who Changed Her Story in Saltfield",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "About Saltfield.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE5\n🎁 Free guide: https://bit.ly/guide5\nGear I use: https://amzn.to/x5"
+    },
+    {
+      "id": "sale0000006",
+      "title": "Thirty Years of Silence in Wren Valley",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "About Wren Valley.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE6\n🎁 Free guide: https://bit.ly/guide6\nGear I use: https://amzn.to/x6"
+    },
+    {
+      "id": "sale0000007",
+      "title": "The Car Left Running Outside Copper Flats",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "About Copper Flats.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE7\n🎁 Free guide: https://bit.ly/guide7\nGear I use: https://amzn.to/x7"
+    },
+    {
+      "id": "sale0000008",
+      "title": "A Birthday Party That Ended Early in Ashby",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "About Ashby.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE8\n🎁 Free guide: https://bit.ly/guide8\nGear I use: https://amzn.to/x8"
+    },
+    {
+      "id": "sale0000009",
+      "title": "The Map Found in a Coat Pocket in Larkspur",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "About Larkspur.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE9\n🎁 Free guide: https://bit.ly/guide9\nGear I use: https://amzn.to/x9"
+    },
+    {
+      "id": "sale0000010",
+      "title": "Who Paid the Motel Bill in Mill Run",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "About Mill Run.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE10\n🎁 Free guide: https://bit.ly/guide10\nGear I use: https://amzn.to/x10"
+    },
+    {
+      "id": "sale0000011",
+      "title": "The Phone Call Traced to Gray Harbor",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "About Gray Harbor.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE11\n🎁 Free guide: https://bit.ly/guide11\nGear I use: https://amzn.to/x11"
+    },
+    {
+      "id": "sale0000012",
+      "title": "A Garden Dug Up Twice in Thornton",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "About Thornton.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE12\n🎁 Free guide: https://bit.ly/guide12\nGear I use: https://amzn.to/x12"
+    },
+    {
+      "id": "sale0000013",
+      "title": "The Brother Who Came Back to Bellwood",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "About Bellwood.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE13\n🎁 Free guide: https://bit.ly/guide13\nGear I use: https://amzn.to/x13"
+    },
+    {
+      "id": "sale0000014",
+      "title": "Nobody Remembers the Fire in Castle Point",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "About Castle Point.\n\n🔥 Get my course: https://wealthhabits.example/course\n📘 My book: https://www.amazon.com/dp/B0EXAMPLE14\n🎁 Free guide: https://bit.ly/guide14\nGear I use: https://amzn.to/x14"
+    }
+  ]
+}

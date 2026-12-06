@@ -20,7 +20,7 @@ export interface Config {
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
     scriptRepetition: { shingleSize: number; introOutroWords: number; review: number; fail: number };
-    massProduction: { burstMinutes: number; reviewShare: number; failShare: number; maxPerDayReview: number };
+    massProduction: { burstMinutes: number; reviewShare: number; failShare: number; maxPerDayReview: number; perDayBurst: number; perDayShareReview: number };
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
     sensitivePersona: { failShare: number };
     reuse: { warnShare: number; blockShare: number };
@@ -48,7 +48,7 @@ export const DEFAULT_CONFIG: Config = {
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },
-    massProduction: { burstMinutes: 10, reviewShare: 0.1, failShare: 0.3, maxPerDayReview: 5 },
+    massProduction: { burstMinutes: 10, reviewShare: 0.1, failShare: 0.3, maxPerDayReview: 5, perDayBurst: 3, perDayShareReview: 0.5 },
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },
     sensitivePersona: { failShare: 0.3 },
     reuse: { warnShare: 0.5, blockShare: 0.8 },
