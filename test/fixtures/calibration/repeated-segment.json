@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibRepeatSegment00000",
+    "title": "Calma Diaria (ficticio)",
+    "about": ""
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "repe0000000",
+      "title": "🙏 Ejercicio de Gratitud para dormir en paz",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "Meditación guiada: para dormir en paz."
+    },
+    {
+      "id": "repe0000001",
+      "title": "Antes de empezar el día | Ejercicio de Gratitud | Día 2",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "Meditación guiada: antes de empezar el día."
+    },
+    {
+      "id": "repe0000002",
+      "title": "🙏 Ejercicio de Gratitud cuando todo sale mal",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "Meditación guiada: cuando todo sale mal."
+    },
+    {
+      "id": "repe0000003",
+      "title": "Para soltar el pasado | Ejercicio de Gratitud | Día 4",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "Meditación guiada: para soltar el pasado."
+    },
+    {
+      "id": "repe0000004",
+      "title": "🙏 Ejercicio de Gratitud en diez minutos",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "Meditación guiada: en diez minutos."
+    },
+    {
+      "id": "repe0000005",
+      "title": "Para la familia | Ejercicio de Gratitud | Día 6",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "Meditación guiada: para la familia."
+    },
+    {
+      "id": "repe0000006",
+      "title": "🙏 Ejercicio de Gratitud después del trabajo",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "Meditación guiada: después del trabajo."
+    },
+    {
+      "id": "repe0000007",
+      "title": "Para sanar el corazón | Ejercicio de Gratitud | Día 8",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "Meditación guiada: para sanar el corazón."
+    },
+    {
+      "id": "repe0000008",
+      "title": "🙏 Ejercicio de Gratitud con música suave",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "Meditación guiada: con música suave."
+    },
+    {
+      "id": "repe0000009",
+      "title": "Para atraer calma | Ejercicio de Gratitud | Día 10",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "Meditación guiada: para atraer calma."
+    },
+    {
+      "id": "repe0000010",
+      "title": "🙏 Ejercicio de Gratitud al despertar",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "Meditación guiada: al despertar."
+    },
+    {
+      "id": "repe0000011",
+      "title": "Para una noche difícil | Ejercicio de Gratitud | Día 12",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "Meditación guiada: para una noche difícil."
+    },
+    {
+      "id": "repe0000012",
+      "title": "Cómo respirar mejor",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "Meditación guiada: Cómo respirar mejor."
+    },
+    {
+      "id": "repe0000013",
+      "title": "Una historia sobre el mar",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "Meditación guiada: Una historia sobre el mar."
+    },
+    {
+      "id": "repe0000014",
+      "title": "Lo que aprendí este año",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "Meditación guiada: Lo que aprendí este año."
+    }
+  ]
+}

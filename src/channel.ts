@@ -46,7 +46,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
 
   const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
-  const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
+  const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
   const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));

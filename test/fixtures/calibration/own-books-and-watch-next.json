@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibOwnBooks0000000000",
+    "title": "Stoic Mornings (fictional)",
+    "about": "Books and newsletter at https://stoicmornings.example"
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "own-0000000",
+      "title": "The Night Nobody Called for Help in Harlow Creek",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "Today: Harlow Creek.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi00\nMy new book: https://stoicmornings.example/books/0\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000001",
+      "title": "What the Neighbors Never Said About Pine Hollow",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "Today: Pine Hollow.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi01\nMy new book: https://stoicmornings.example/books/1\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000002",
+      "title": "A Locked Room and Two Keys in Marrow Bay",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "Today: Marrow Bay.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi02\nMy new book: https://stoicmornings.example/books/2\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000003",
+      "title": "The Letter That Arrived Too Late in Elk Ridge",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "Today: Elk Ridge.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi03\nMy new book: https://stoicmornings.example/books/3\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000004",
+      "title": "Why the Lights Stayed On in Dunmore",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "Today: Dunmore.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi04\nMy new book: https://stoicmornings.example/books/4\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000005",
+      "title": "The Witness Who Changed Her Story in Saltfield",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "Today: Saltfield.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi05\nMy new book: https://stoicmornings.example/books/5\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000006",
+      "title": "Thirty Years of Silence in Wren Valley",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "Today: Wren Valley.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi06\nMy new book: https://stoicmornings.example/books/6\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000007",
+      "title": "The Car Left Running Outside Copper Flats",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "Today: Copper Flats.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi07\nMy new book: https://stoicmornings.example/books/7\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000008",
+      "title": "A Birthday Party That Ended Early in Ashby",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "Today: Ashby.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi08\nMy new book: https://stoicmornings.example/books/8\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000009",
+      "title": "The Map Found in a Coat Pocket in Larkspur",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "Today: Larkspur.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi09\nMy new book: https://stoicmornings.example/books/9\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000010",
+      "title": "Who Paid the Motel Bill in Mill Run",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "Today: Mill Run.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi00\nMy new book: https://stoicmornings.example/books/10\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000011",
+      "title": "The Phone Call Traced to Gray Harbor",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "Today: Gray Harbor.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi01\nMy new book: https://stoicmornings.example/books/11\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000012",
+      "title": "A Garden Dug Up Twice in Thornton",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "Today: Thornton.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi02\nMy new book: https://stoicmornings.example/books/12\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000013",
+      "title": "The Brother Who Came Back to Bellwood",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "Today: Bellwood.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi03\nMy new book: https://stoicmornings.example/books/13\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    },
+    {
+      "id": "own-0000014",
+      "title": "Nobody Remembers the Fire in Castle Point",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "Today: Castle Point.\n\nWatch next: https://www.youtube.com/watch?v=abcdefghi04\nMy new book: https://stoicmornings.example/books/14\nSources: see my book\nFollow: https://instagram.com/stoicmornings"
+    }
+  ]
+}

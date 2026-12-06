@@ -49,6 +49,17 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   }
   const maxPerDay = Math.max(...perDay.values());
 
+  // Several uploads inside any 24 hours, day after day. Uploads can be hours apart, so the
+  // minutes-apart rule above does not see this. A rolling window avoids time zone edges.
+  const times = dated.map((v) => Date.parse(v.publishedAt!));
+  const inDayBurst = new Array<boolean>(times.length).fill(false);
+  for (let i = 0, j = 0; i < times.length; i++) {
+    while (j + 1 < times.length && times[j + 1]! - times[i]! < 24 * 3600 * 1000) j++;
+    if (j - i + 1 >= cfg.perDayBurst) for (let k = i; k <= j; k++) inDayBurst[k] = true;
+  }
+  const dayBurstCount = inDayBurst.filter(Boolean).length;
+  const dayBurstShare = dayBurstCount / dated.length;
+
   const unique = uniqueDescriptionChars(videos.map((v) => v.description ?? ""));
   const boilerCfg = config.thresholds.boilerplateDescriptions;
   const boilerShare = unique.filter((n) => n < boilerCfg.minUniqueChars).length / videos.length;
@@ -56,6 +67,10 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   let score = scoreFromRatio(burstShare, cfg.reviewShare, cfg.failShare);
   const notes: string[] = [];
   if (bursts > 0) notes.push(`${bursts} of ${dated.length - 1} uploads came less than ${cfg.burstMinutes} minutes after the previous one`);
+  if (dayBurstShare >= cfg.perDayShareReview) {
+    score = Math.min(score, 60);
+    notes.push(`${dayBurstCount} of ${dated.length} videos went up ${cfg.perDayBurst} or more within 24 hours`);
+  }
   if (maxPerDay >= cfg.maxPerDayReview) {
     score = Math.min(score, 60);
     notes.push(`up to ${maxPerDay} uploads in one day`);
@@ -67,7 +82,7 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   const level = levelFromScore(score);
 
   const durations = videos.map((v) => v.durationSeconds).filter((d): d is number => typeof d === "number" && d > 0);
-  const metrics: SignalResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
+  const metrics: SignalResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), dayBurstShare: round(dayBurstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
   if (durations.length >= 5) {
     const mean = durations.reduce((s, d) => s + d, 0) / durations.length;
     const sd = Math.sqrt(durations.reduce((s, d) => s + (d - mean) ** 2, 0) / durations.length);

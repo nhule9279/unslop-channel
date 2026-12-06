@@ -1,0 +1,100 @@
+{
+  "channel": {
+    "id": "UCcalibSameLinkEvery00000",
+    "title": "Deep Space Minute (fictional)",
+    "about": ""
+  },
+  "source": "rss",
+  "videos": [
+    {
+      "id": "same0000000",
+      "title": "The Night Nobody Called for Help in Harlow Creek",
+      "publishedAt": "2026-11-01T13:00:00Z",
+      "description": "Episode on Harlow Creek.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000001",
+      "title": "What the Neighbors Never Said About Pine Hollow",
+      "publishedAt": "2026-11-03T13:00:00Z",
+      "description": "Episode on Pine Hollow.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000002",
+      "title": "A Locked Room and Two Keys in Marrow Bay",
+      "publishedAt": "2026-11-05T13:00:00Z",
+      "description": "Episode on Marrow Bay.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000003",
+      "title": "The Letter That Arrived Too Late in Elk Ridge",
+      "publishedAt": "2026-11-07T13:00:00Z",
+      "description": "Episode on Elk Ridge.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000004",
+      "title": "Why the Lights Stayed On in Dunmore",
+      "publishedAt": "2026-11-09T13:00:00Z",
+      "description": "Episode on Dunmore.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000005",
+      "title": "The Witness Who Changed Her Story in Saltfield",
+      "publishedAt": "2026-11-11T13:00:00Z",
+      "description": "Episode on Saltfield.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000006",
+      "title": "Thirty Years of Silence in Wren Valley",
+      "publishedAt": "2026-11-13T13:00:00Z",
+      "description": "Episode on Wren Valley.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000007",
+      "title": "The Car Left Running Outside Copper Flats",
+      "publishedAt": "2026-11-15T13:00:00Z",
+      "description": "Episode on Copper Flats.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000008",
+      "title": "A Birthday Party That Ended Early in Ashby",
+      "publishedAt": "2026-11-17T13:00:00Z",
+      "description": "Episode on Ashby.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000009",
+      "title": "The Map Found in a Coat Pocket in Larkspur",
+      "publishedAt": "2026-11-19T13:00:00Z",
+      "description": "Episode on Larkspur.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000010",
+      "title": "Who Paid the Motel Bill in Mill Run",
+      "publishedAt": "2026-11-21T13:00:00Z",
+      "description": "Episode on Mill Run.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000011",
+      "title": "The Phone Call Traced to Gray Harbor",
+      "publishedAt": "2026-11-23T13:00:00Z",
+      "description": "Episode on Gray Harbor.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000012",
+      "title": "A Garden Dug Up Twice in Thornton",
+      "publishedAt": "2026-11-25T13:00:00Z",
+      "description": "Episode on Thornton.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000013",
+      "title": "The Brother Who Came Back to Bellwood",
+      "publishedAt": "2026-11-27T13:00:00Z",
+      "description": "Episode on Bellwood.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    },
+    {
+      "id": "same0000014",
+      "title": "Nobody Remembers the Fire in Castle Point",
+      "publishedAt": "2026-11-29T13:00:00Z",
+      "description": "Episode on Castle Point.\n\nSources:\nhttps://toolsite.example/ai-voice?ref=dsm\nMusic: https://musiclib.example/track/77"
+    }
+  ]
+}

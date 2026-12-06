@@ -42,11 +42,50 @@ export function titleClusters(titles: string[], cfg: Config["thresholds"]["title
 }
 
 /**
+ * The phrase repeated in the most titles, wherever it sits: a suffix such as "True Crime Documentary",
+ * a segment after "|", or a run of the same hashtags. LCS pairing misses these when the rest of the
+ * title is long. A phrase needs three or more words with at least two content words, so a shared
+ * topic word or a question frame ("Why do we") does not count. Words from the channel's own name
+ * are ignored: signing every title with the channel name is branding, not a template.
+ */
+export function repeatedPhrase(titles: string[], channelTitle = ""): { phrase: string; indices: number[] } | null {
+  const brand = new Set(titleTokens(channelTitle));
+  const seen = new Map<string, Set<number>>();
+  titles.forEach((title, i) => {
+    const t = titleTokens(title);
+    for (let n = 3; n <= 6; n++)
+      for (let k = 0; k + n <= t.length; k++) {
+        const gram = t.slice(k, k + n);
+        if (gram.filter((w) => isContent(w) && w !== "#" && !brand.has(w)).length < 2) continue;
+        const key = gram.join(" ");
+        seen.set(key, (seen.get(key) ?? new Set()).add(i));
+      }
+  });
+  let best: { phrase: string; indices: number[] } | null = null;
+  for (const [phrase, set] of seen) {
+    if (set.size < 3) continue;
+    // Most titles first, then the longest phrase, so the evidence quotes the whole repeated part.
+    if (!best || set.size > best.indices.length || (set.size === best.indices.length && phrase.length > best.phrase.length)) best = { phrase, indices: [...set].sort((a, b) => a - b) };
+  }
+  return best;
+}
+
+/** Indices of videos whose title is exactly the same as another video's (case and spacing ignored). */
+export function duplicateTitles(titles: string[]): number[] {
+  const groups = new Map<string, number[]>();
+  titles.forEach((t, i) => {
+    const key = titleTokens(t).join(" ");
+    if (key) groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  return [...groups.values()].filter((g) => g.length >= 2).flat().sort((a, b) => a - b);
+}
+
+/**
  * Title templating is a flag, not a verdict. On its own it can never go below
  * "review": repeated titles only count against a channel when the scripts
  * behind them repeat too (pass scriptRepetitionLevel to corroborate).
  */
-export function checkTitles(videos: Video[], config: Config, scriptRepetitionLevel?: SignalResult["level"]): SignalResult {
+export function checkTitles(videos: Video[], config: Config, scriptRepetitionLevel?: SignalResult["level"], channelTitle = ""): SignalResult {
   const cfg = config.thresholds.titleTemplate;
   const base = {
     id: TITLE_TEMPLATE_ID,
@@ -58,20 +97,31 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
     return { ...base, level: "skipped", score: null, summary: `Needs at least 5 videos; found ${videos.length}.`, evidence: [], metrics: { videos: videos.length } };
   }
   const titles = videos.map((v) => v.title);
-  const top = titleClusters(titles, cfg)[0] ?? [];
+  const cluster = titleClusters(titles, cfg)[0] ?? [];
+  const phrase = repeatedPhrase(titles, channelTitle);
+  const byPhrase = phrase !== null && phrase.indices.length > cluster.length;
+  const top = byPhrase ? phrase.indices : cluster;
   const share = top.length >= 3 ? top.length / titles.length : 0;
+  const dupes = duplicateTitles(titles);
   const corroborated = scriptRepetitionLevel === "fail" || scriptRepetitionLevel === "review";
   let score = scoreFromRatio(share, cfg.reviewShare, cfg.failShare);
+  // Two videos with the very same title are worth a look however small their share is.
+  if (dupes.length) score = Math.min(score, 60);
   if (!corroborated) score = Math.max(score, 41);
   const level = levelFromScore(score);
   const evidence: Evidence[] = share > 0 ? top.slice(0, 5).map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
+  for (const i of dupes.slice(0, 4)) if (!evidence.some((e) => e.ref === videos[i]!.id)) evidence.push({ ref: videos[i]!.id, label: videos[i]!.title, detail: "same title as another video" });
+  const what = byPhrase ? `repeat the phrase "${phrase.phrase}"` : "share one template";
   const pct = `${top.length} of ${titles.length}`;
+  const dupeNote = dupes.length ? ` ${dupes.length} videos have exactly the same title as another one.` : "";
   let summary: string;
-  if (share === 0) summary = "No title template is shared by three or more recent videos.";
-  else if (level === "pass") summary = `${pct} recent titles share one template, below the threshold.`;
-  else if (corroborated) summary = `${pct} recent titles share one template, and the scripts behind them also repeat.`;
-  else if (scriptRepetitionLevel === "pass") summary = `${pct} recent titles share one template, but the scripts behind them differ. A consistent title format is allowed.`;
-  else summary = `${pct} recent titles share one template. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
+  if (share === 0 && dupes.length) summary = `${dupes.length} of ${titles.length} recent videos have exactly the same title as another one.`;
+  else if (share === 0) summary = "No title template is shared by three or more recent videos.";
+  else if (level === "pass") summary = `${pct} recent titles ${what}, below the threshold.`;
+  else if (corroborated) summary = `${pct} recent titles ${what}, and the scripts behind them also repeat.`;
+  else if (scriptRepetitionLevel === "pass") summary = `${pct} recent titles ${what}, but the scripts behind them differ. A consistent title format is allowed.`;
+  else summary = `${pct} recent titles ${what}. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
+  if (share > 0) summary += dupeNote;
   return {
     ...base,
     level: scriptRepetitionLevel === "pass" && level !== "pass" ? "info" : level,
@@ -82,6 +132,6 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
         ? undefined
         : "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
     evidence,
-    metrics: { titles: titles.length, topClusterSize: top.length >= 3 ? top.length : 0, topClusterShare: round(share), corroboratedByScripts: corroborated },
+    metrics: { titles: titles.length, topClusterSize: top.length >= 3 ? top.length : 0, topClusterShare: round(share), duplicateTitles: dupes.length, corroboratedByScripts: corroborated },
   };
 }

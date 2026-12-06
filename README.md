@@ -117,6 +117,8 @@ Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 
 - Repeated titles alone are only a flag. They count against you only when the scripts behind them repeat too, and they are cleared when the scripts differ.
 - A shared intro and outro is ignored.
 - Uniform video length is reported and never scored.
+- Signing every title with your channel name is branding, not a template.
+- A link only counts as a source when it points to an outside reference for that video. Shop, social and "watch next" links, your own site, and the same link pasted under every video do not earn credit.
 - Licensed stock footage with your own narration over it is not counted as reused.
 - An AI voice, AI visuals or an AI avatar presenter is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
 - Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
