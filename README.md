@@ -1,6 +1,10 @@
 # Unslop: AI Channel Check
 
+[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
+
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
+
+[![Unslop report for a fictional channel: verdict Stop, policy alignment 0 of 100, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
@@ -8,12 +12,11 @@ For faceless channels, AI avatar channels, and on-camera creators who use AI for
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
 - **Scores are computed by code.** The same input always gives the same score. Your AI agent explains the result; it does not make it up.
 - **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
+- **Checked on real channels.** 10 so far, on top of a golden set built from YouTube's own allowed and not-allowed examples.
 
 ```bash
 npx unslop-channel check @yourchannel
 ```
-
-[![npm](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
 
 ## What you get
 
@@ -125,6 +128,8 @@ Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 
 Every one of these has a test with fictional data in `test/`.
 
 **Tested against YouTube's own examples.** [`golden/`](golden/) holds one fictional case for each example YouTube publishes as allowed (the same intro and outro, a series with recurring characters, a product review channel, clips in a critical review, AI used to visualize your own story, and more). Every one must come back with no flags, or the build fails. The published not-allowed examples that code can check, such as an AI "doctor", must be flagged.
+
+**Checked on real channels.** Unslop has been run on 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, and stock or reused footage) and 1 of our own. The check of version 0.1.1 turned up no new false positives. The channels are not named here, because a report is for the channel's owner and not a public verdict on someone else's work.
 
 **It tells you when nothing is wrong.** If no rule fires, the report says "No flags" and stops. It does not invent fixes to look useful.
 
