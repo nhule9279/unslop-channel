@@ -5,6 +5,7 @@ import type { Config } from "../config.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import { readTextDir } from "../ingest/files.ts";
 import { GATE_JUDGMENTS, attachVerdicts } from "../judgments.ts";
+import { verdictOf } from "../types.ts";
 import type { Fix, GateCheck, GateReport, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
@@ -32,9 +33,9 @@ export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[]
       .map((j) => ({ signalId: j.id, title: j.title, kind: "judgment" as const, level: j.verdict!.verdict, fix: j.verdict!.note, evidence: j.verdict!.evidence ?? [] })),
   ].sort((a, b) => (a.level === b.level ? 0 : a.level === "fail" ? -1 : 1));
   const pending = judgments.filter((j) => !j.verdict).length;
-  const limits = ["A pass means the draft lines up with the checks listed here. It is not a guarantee about monetization; only YouTube decides that."];
+  const limits = ["\"No flags\" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that."];
   if (pending) limits.push(`${pending} judgment item(s) still need a reviewer who did not make this draft.`);
-  return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, checks, judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
+  return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: verdictOf(result), checks: checks.map((c) => ({ ...c, verdict: verdictOf(c.status) })), judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
 }
 
 function findFile(dir: string, names: string[]): string | null {

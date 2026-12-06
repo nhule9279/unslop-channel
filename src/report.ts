@@ -1,6 +1,8 @@
 import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
-const LEVEL_LABEL: Record<string, string> = { pass: "PASS", review: "REVIEW", fail: "FAIL", info: "INFO", skipped: "NOT MEASURED", warn: "WARN", block: "BLOCK" };
+import { verdictOf } from "./types.ts";
+
+const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
 const KIND_LABEL: Record<string, string> = { measured: "measured", "hard-rule": "hard rule", judgment: "judgment" };
 
 const videoLink = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://youtu.be/${ref}` : null);
@@ -23,7 +25,7 @@ function fixesMd(fixes: Fix[]): string[] {
 function judgmentsMd(items: JudgmentItem[]): string[] {
   const out = ["| Question | Verdict | Note |", "|---|---|---|"];
   for (const j of items)
-    out.push(`| ${j.title}${j.trigger ? " (flagged by the engine)" : ""} | ${j.verdict ? LEVEL_LABEL[j.verdict.verdict] : "not answered"} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
+    out.push(`| ${j.title}${j.trigger ? " (flagged by the engine)" : ""} | ${j.verdict ? (j.verdict.verdict === "pass" ? "No flags" : "Fix first") : "not answered"} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
   return out;
 }
 
@@ -31,9 +33,10 @@ export function channelReportMarkdown(r: ChannelReport): string {
   const lines = [
     `# Unslop channel check: ${r.channel.title}`,
     "",
-    `**${LEVEL_LABEL[r.overall.level]}**${r.overall.score !== null ? ` · policy alignment ${r.overall.score}/100 (Unslop estimate, not YouTube data)` : ""} · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    `**${r.overall.verdict}** · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
     "",
     r.overall.summary,
+    ...(r.overall.score !== null ? ["", `Policy alignment: ${r.overall.score}/100 (${r.overall.scoreLabel})`] : []),
     "",
     "## Fix these first",
     "",
@@ -41,9 +44,9 @@ export function channelReportMarkdown(r: ChannelReport): string {
     "",
     "## Signals",
     "",
-    "| Signal | Result | Score | Type | What was found |",
+    "| Signal | Result | What was found | Estimate | Type |",
     "|---|---|---|---|---|",
-    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.score ?? "-"} | ${KIND_LABEL[s.kind]} | ${s.summary} |`),
+    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.summary} | ${s.score ?? "-"} | ${KIND_LABEL[s.kind]} |`),
     "",
     "## Judgment items (not scored by code)",
     "",
@@ -62,7 +65,7 @@ export function gateReportMarkdown(r: GateReport): string {
   const lines = [
     `# Unslop video gate: ${r.stage} stage, ${r.draft}`,
     "",
-    `**${LEVEL_LABEL[r.result]}**`,
+    `**${r.verdict}**${r.result === "pass" ? " · none of the rules checked at this stage fired" : ""}`,
     "",
     "## Fix these first",
     "",
@@ -130,7 +133,7 @@ export function markdownToHtml(md: string, title: string): string {
         close();
         out.push(`<table><thead><tr>${cells.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`);
         table = true;
-      } else out.push(`<tr>${cells.map((c) => `<td class="${/^(PASS|REVIEW|FAIL|WARN|BLOCK)$/.test(c) ? c.toLowerCase() : ""}">${inline(c)}</td>`).join("")}</tr>`);
+      } else out.push(`<tr>${cells.map((c) => `<td class="${c === "No flags" ? "pass" : c === "Fix first" ? "warn" : c === "Rework" ? "block" : ""}">${inline(c)}</td>`).join("")}</tr>`);
     } else if (line.trim()) {
       close();
       out.push(`<p>${inline(line)}</p>`);

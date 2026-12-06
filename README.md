@@ -23,16 +23,18 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-FAIL · policy alignment 0/100 · 12 videos, 12 transcripts
+Rework · 12 videos, 12 transcripts
+Policy alignment: 0/100 (Unslop estimate, not YouTube data)
 
 ## Fix these first
 
-1. Script repetition (FAIL, measured): Write each script from its own research instead
+1. Script repetition (Rework, measured): 12 of 12 scripts read like another one with
+   the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (FAIL, measured): Give each video its own question or claim ...
-3. Mass-production patterns (FAIL, measured): Space uploads out ...
+2. Title templating (Rework, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
+3. Mass-production patterns (Rework, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
 
@@ -51,6 +53,7 @@ npx unslop-channel check --from examples/channels/original-channel.json
 
 ```bash
 npx unslop-channel check @handle                      # newest ~15 videos, no key
+npx unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
 YOUTUBE_API_KEY=... npx unslop-channel check @handle  # whole channel
 npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
 ```
@@ -64,7 +67,9 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 | Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
-The channel score is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
+You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
+
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Rework**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -85,7 +90,7 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 | `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
 | `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
 
-Each stage returns **pass**, **warn** or **block**, and exits with code 0, 1 or 2, so it also works in CI. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+Each stage returns **No flags**, **Fix first** or **Rework**, and exits with code 0, 1 or 2, so it also works in CI. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
 ## Why you can trust the number
 
@@ -107,7 +112,7 @@ Every one of these has a test with fictional data in `test/`.
 
 **Honest about the evidence.** YouTube publishes no numeric thresholds, so every threshold here is our own and is labelled that way. `explain` also states how strong the basis in published policy is for each signal: strong for script repetition, weak for title patterns.
 
-**Honest about limits.** The report says "alignment with the published policy". It never says "safe" or "probability of demonetization". Only YouTube decides monetization, and a pass is not a guarantee.
+**Honest about limits.** The report says "alignment with the published policy". It never says "safe" or "probability of demonetization". Only YouTube decides monetization, and "No flags" is not a guarantee.
 
 ## Use it from your agent
 
@@ -158,7 +163,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ## Your data
 
 - Everything runs locally. Nothing is uploaded, and there is no telemetry.
-- Without a key, the only network requests go to `youtube.com` for the channel's public feed (and, for an `@handle`, one request to the channel page to find its ID).
+- Without a key, the only network requests go to `youtube.com` for the channel's public feed. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
 - With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
 - Read-only: Unslop never posts, edits or changes anything on a channel.

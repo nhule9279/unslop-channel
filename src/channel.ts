@@ -6,6 +6,7 @@ import { checkProduction } from "./checks/production.ts";
 import { checkScripts } from "./checks/scripts.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { CHANNEL_JUDGMENTS, attachVerdicts } from "./judgments.ts";
+import { verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, Fix, JudgmentItem, JudgmentVerdict, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
 
@@ -46,7 +47,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
-  const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)];
+  const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
   const judgments = attachVerdicts(
@@ -58,7 +59,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const scored = signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail"));
   const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
   let level: Level = worst ? worst.level : "skipped";
-  // A reviewer's judgment can move the result to REVIEW, never to FAIL: only measured signals can fail a channel.
+  // A reviewer's judgment can move the result to "Fix first", never to "Rework": only code-checked signals can do that.
   if (level === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) level = "review";
   const pending = judgments.filter((j) => !j.verdict).length;
 
@@ -75,7 +76,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const summary = !worst
     ? "Not enough data to score. See the limits below."
     : level === "pass"
-      ? "No measured signal is in the review or fail range."
+      ? "None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here."
       : `Weakest area: ${worst.level === "pass" ? "a judgment item" : worst.title.toLowerCase()}.`;
 
   return {
@@ -86,7 +87,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     dataSource: snapshot.source,
     videosAnalyzed: recent.length,
     transcriptsAnalyzed: docs.length,
-    overall: { score: worst?.score ?? null, level, worstSignal: worst?.id ?? null, summary },
+    overall: { verdict: verdictOf(level), score: worst?.score ?? null, scoreLabel: "Unslop estimate, not YouTube data", level, worstSignal: worst?.id ?? null, summary },
     signals,
     judgments,
     topFixes: rankFixes(signals, judgments),

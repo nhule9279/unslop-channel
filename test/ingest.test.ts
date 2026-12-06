@@ -25,7 +25,12 @@ test("channel references: id, url and handle", () => {
   assert.deepEqual(parseChannelRef(`https://www.youtube.com/channel/${ID}/videos`), { id: ID });
   assert.deepEqual(parseChannelRef("@tidepool.atlas"), { handle: "tidepool.atlas" });
   assert.deepEqual(parseChannelRef("https://youtube.com/@tidepool"), { handle: "tidepool" });
-  assert.throws(() => parseChannelRef("tidepool"), /Cannot read/);
+  assert.deepEqual(parseChannelRef("tidepool"), { handle: "tidepool" });
+  assert.deepEqual(parseChannelRef("https://www.youtube.com/watch?v=abcdefghijk&t=10s"), { videoId: "abcdefghijk" });
+  assert.deepEqual(parseChannelRef("https://youtu.be/abcdefghijk"), { videoId: "abcdefghijk" });
+  assert.deepEqual(parseChannelRef("https://www.youtube.com/shorts/abcdefghijk"), { videoId: "abcdefghijk" });
+  assert.deepEqual(parseChannelRef("https://www.youtube.com/c/TidepoolAtlas"), { pageUrl: "https://www.youtube.com/c/TidepoolAtlas" });
+  assert.throws(() => parseChannelRef("not a channel!"), /Cannot read/);
 });
 
 test("the public feed is parsed without a key", () => {
@@ -64,4 +69,21 @@ test("no-key mode reads only the feed; key mode reads only the official API", as
 test("durations and captions", () => {
   assert.equal(parseIsoDuration("PT1H2M3S"), 3723);
   assert.equal(captionsToText("1\n00:00:01,000 --> 00:00:02,000\nHello <i>there</i>\n\n2\n00:00:02,000 --> 00:00:03,000\nfriend\n"), "Hello there friend");
+});
+
+test("a video link or @handle is resolved with one page read; a channel ID needs none", async () => {
+  const seen: string[] = [];
+  const fetcher = async (url: string) => {
+    seen.push(url);
+    const body = url.includes("/feeds/") ? FEED : url.includes("watch?v=") ? `{"channelId":"${ID}"}` : `<link rel="canonical" href="https://www.youtube.com/channel/${ID}">`;
+    return { ok: true, status: 200, text: async () => body };
+  };
+  await fetchChannel("https://youtu.be/abcdefghijk", { fetcher });
+  assert.deepEqual(seen, ["https://www.youtube.com/watch?v=abcdefghijk", `https://www.youtube.com/feeds/videos.xml?channel_id=${ID}`]);
+  seen.length = 0;
+  await fetchChannel("@tidepool", { fetcher });
+  assert.equal(seen[0], "https://www.youtube.com/@tidepool");
+  seen.length = 0;
+  await fetchChannel(ID, { fetcher });
+  assert.equal(seen.length, 1);
 });

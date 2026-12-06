@@ -30,7 +30,7 @@ export function createMcpServer(): McpServer {
       description:
         "Score a YouTube channel against the published monetization policies on inauthentic and reused content. Scores are computed by code and reproducible. Returns per-signal scores with evidence videos, the top three fixes, and judgment items for you to answer. Works without an API key (newest ~15 videos from the public feed).",
       inputSchema: {
-        channel: z.string().optional().describe("Channel ID (UC...), channel URL or @handle"),
+        channel: z.string().optional().describe("@handle, channel ID (UC...), channel URL, or a link to one of the channel's videos"),
         snapshotPath: z.string().optional().describe("Path to a saved channel snapshot JSON, instead of fetching"),
         transcriptsDir: z.string().optional().describe("Folder of transcripts named <videoId>.txt|.md|.srt|.vtt"),
         judgmentsPath: z.string().optional().describe("JSON file of reviewer verdicts to include"),

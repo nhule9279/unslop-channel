@@ -14,16 +14,30 @@ const CHANNEL_ID = /UC[\w-]{22}/;
 export interface ChannelRef {
   id?: string;
   handle?: string;
+  /** A video of the channel, when the user pasted a video link. */
+  videoId?: string;
+  /** A legacy /c/name or /user/name channel page. */
+  pageUrl?: string;
 }
 
+/**
+ * Accepts whatever a person is likely to paste: a channel ID, an @handle
+ * (with or without the @), a channel URL in any of its forms, or a link to
+ * one of the channel's videos.
+ */
 export function parseChannelRef(input: string): ChannelRef {
   const s = input.trim();
   const inPath = s.match(/\/channel\/(UC[\w-]{22})/);
   if (inPath) return { id: inPath[1] };
   if (/^UC[\w-]{22}$/.test(s)) return { id: s };
+  const video = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/);
+  if (video) return { videoId: video[1] };
   const handle = s.match(/(?:youtube\.com\/|^)@([\w.-]+)/i);
   if (handle) return { handle: handle[1] };
-  throw new Error(`Cannot read "${input}" as a channel. Use a channel ID (UC...), a channel URL, or an @handle.`);
+  const legacy = s.match(/youtube\.com\/(c|user)\/([^/?#\s]+)/i);
+  if (legacy) return { pageUrl: `https://www.youtube.com/${legacy[1]!.toLowerCase()}/${legacy[2]}` };
+  if (/^[\w.-]{3,30}$/.test(s)) return { handle: s };
+  throw new Error(`Cannot read "${input}" as a channel. Paste a channel ID (UC...), an @handle, a channel URL or a link to one of its videos.`);
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -68,16 +82,20 @@ async function get(fetcher: Fetcher, url: string, what: string): Promise<string>
   return res.text();
 }
 
-/** Resolve an @handle without a key by reading the channel page's canonical link. */
-export async function resolveHandleFromPage(handle: string, fetcher: Fetcher): Promise<string> {
-  const html = await get(fetcher, `https://www.youtube.com/@${encodeURIComponent(handle)}`, `Looking up @${handle}`);
-  const m = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/);
-  if (!m) throw new Error(`Could not find the channel ID for @${handle}. Pass the channel ID (UC...) instead, or set YOUTUBE_API_KEY.`);
+/** Without a key, find the channel ID by reading one public YouTube page (the channel page, or a video page). */
+export async function resolveFromPage(ref: ChannelRef, fetcher: Fetcher): Promise<string> {
+  const url = ref.videoId ? `https://www.youtube.com/watch?v=${ref.videoId}` : (ref.pageUrl ?? `https://www.youtube.com/@${encodeURIComponent(ref.handle!)}`);
+  const html = await get(fetcher, url, `Looking up ${url}`);
+  const m = ref.videoId
+    ? (html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
+    : (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/));
+  if (!m) throw new Error(`Could not find the channel ID from ${url}. Pass the channel ID (UC...) instead, or set YOUTUBE_API_KEY.`);
   return m[1]!;
 }
 
 export async function fetchFromFeed(ref: ChannelRef, fetcher: Fetcher): Promise<ChannelSnapshot> {
-  const id = ref.id ?? (await resolveHandleFromPage(ref.handle!, fetcher));
+  // A channel ID needs no lookup: the feed is read directly.
+  const id = ref.id ?? (await resolveFromPage(ref, fetcher));
   const xml = await get(fetcher, `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, "Reading the public channel feed");
   return parseFeed(xml);
 }
@@ -103,8 +121,16 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
     return body;
   };
   type Ch = { id: string; snippet: { title: string; description?: string }; contentDetails: { relatedPlaylists: { uploads: string } } };
-  const ch = (await api<Ch>("channels", { part: "snippet,contentDetails", ...(ref.id ? { id: ref.id } : { forHandle: `@${ref.handle}` }) })).items?.[0];
-  if (!ch) throw new Error("Channel not found.");
+  let lookup: Record<string, string>;
+  if (ref.id) lookup = { id: ref.id };
+  else if (ref.handle) lookup = { forHandle: `@${ref.handle}` };
+  else if (ref.videoId) {
+    const v = (await api<{ snippet: { channelId: string } }>("videos", { part: "snippet", id: ref.videoId })).items?.[0];
+    if (!v) throw new Error(`Video ${ref.videoId} was not found.`);
+    lookup = { id: v.snippet.channelId };
+  } else lookup = { forUsername: ref.pageUrl!.split("/").pop()! };
+  const ch = (await api<Ch>("channels", { part: "snippet,contentDetails", ...lookup })).items?.[0];
+  if (!ch) throw new Error("Channel not found. Try the channel ID (UC...) or the @handle.");
 
   const ids: string[] = [];
   let pageToken: string | undefined;

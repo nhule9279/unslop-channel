@@ -17,7 +17,8 @@ Originality gate and channel check for faceless YouTube channels.
 Scores are computed by code on your machine. No account, no telemetry.
 
 Usage
-  unslop-channel check <channel>            Check a public channel (ID, URL or @handle)
+  unslop-channel check <channel>            Check a public channel: @handle, channel ID,
+                                            channel URL or a link to one of its videos
   unslop-channel check --from <file.json>   Check a saved channel snapshot
   unslop-channel check pitch|script|cut <draft-folder>
                                             Gate one video draft at a production stage
@@ -40,7 +41,7 @@ Options
 Environment
   YOUTUBE_API_KEY         Optional. Without it, only the newest ~15 videos are read.
 
-Exit codes: 0 pass, 1 review/warn, 2 fail/block, 3 error.
+Results are No flags, Fix first or Rework. Exit codes: 0 No flags, 1 Fix first, 2 Rework, 3 error.
 `;
 
 const SETUP = `A YouTube Data API key is free and optional.

@@ -75,7 +75,13 @@ test("reports render as markdown, json and html and never promise an outcome", (
   const md = render(r, "md");
   assert.match(md, /## Fix these first/);
   assert.match(md, /Not affiliated with YouTube/);
-  assert.doesNotMatch(md, /guarantee|safe from|probability/i);
+  assert.doesNotMatch(md, /safe from|probability|\bPASS\b/i);
+  assert.match(md, /\*\*Rework\*\*/);
+  assert.match(md, /12 of 12 recent titles/);
+  assert.match(md, /Unslop estimate, not YouTube data/);
+  const ok = render(auditChannel(snap("original-channel.json")), "md");
+  assert.match(ok, /\*\*No flags\*\*/);
+  assert.match(ok, /not a guarantee/);
   assert.equal(JSON.parse(render(r, "json")).overall.level, "fail");
   assert.match(render(r, "html"), /^<!DOCTYPE html>/);
 });

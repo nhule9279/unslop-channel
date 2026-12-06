@@ -11,7 +11,7 @@ Each video has a draft folder under `drafts/<video-name>/`.
 - When a script is finished, run `npx -y unslop-channel check script drafts/<video-name> --previous scripts/` before recording or generating voice.
 - When the first cut exists, run `npx -y unslop-channel check cut drafts/<video-name>` before the full render or upload.
 
-On `block`, fix and re-run before moving on. On `warn`, show me the warnings and let me decide.
+On "Rework", fix and re-run before moving on. On "Fix first", show me the list and let me decide.
 The judgment items in each report are answered by a reviewer that did not make the draft, never by the session that made it.
-I approve every stage myself. A passing gate is not my approval.
+I approve every stage myself. "No flags" from the gate is not my approval.
 ```

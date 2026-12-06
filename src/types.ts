@@ -3,6 +3,19 @@
 export type Kind = "measured" | "hard-rule" | "judgment";
 export type Level = "pass" | "review" | "fail" | "info" | "skipped";
 
+/**
+ * The wording shown to people. "No flags" means none of the checked rules fired;
+ * it is never called a pass, because it is not a guarantee of anything.
+ */
+export type Verdict = "No flags" | "Fix first" | "Rework" | "Info" | "Not measured";
+
+export function verdictOf(x: Level | GateStatus): Verdict {
+  if (x === "pass") return "No flags";
+  if (x === "review" || x === "warn") return "Fix first";
+  if (x === "fail" || x === "block") return "Rework";
+  return x === "info" ? "Info" : "Not measured";
+}
+
 export interface Evidence {
   /** Video id, file name, or other pointer a person can open. */
   ref: string;
@@ -16,6 +29,8 @@ export interface SignalResult {
   policyArea: string;
   kind: Kind;
   level: Level;
+  /** Display wording for level. Filled in when the report is assembled. */
+  verdict?: Verdict;
   /** 0-100, higher means closer alignment with policy. null when not scored. */
   score: number | null;
   summary: string;
@@ -80,7 +95,7 @@ export interface ChannelReport {
   dataSource: string;
   videosAnalyzed: number;
   transcriptsAnalyzed: number;
-  overall: { score: number | null; level: Level; worstSignal: string | null; summary: string };
+  overall: { verdict: Verdict; score: number | null; scoreLabel: string; level: Level; worstSignal: string | null; summary: string };
   signals: SignalResult[];
   judgments: JudgmentItem[];
   topFixes: Fix[];
@@ -95,6 +110,7 @@ export interface GateCheck {
   title: string;
   kind: Kind;
   status: GateStatus;
+  verdict?: Verdict;
   message: string;
   fix?: string;
   evidence: Evidence[];
@@ -108,6 +124,7 @@ export interface GateReport {
   stage: Stage;
   draft: string;
   result: "pass" | "warn" | "block";
+  verdict: Verdict;
   checks: GateCheck[];
   judgments: JudgmentItem[];
   topFixes: Fix[];

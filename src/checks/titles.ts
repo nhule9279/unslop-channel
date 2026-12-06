@@ -65,13 +65,13 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   if (!corroborated) score = Math.max(score, 41);
   const level = levelFromScore(score);
   const evidence: Evidence[] = share > 0 ? top.slice(0, 5).map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
-  const pct = Math.round(share * 100);
+  const pct = `${top.length} of ${titles.length}`;
   let summary: string;
   if (share === 0) summary = "No title template is shared by three or more recent videos.";
-  else if (level === "pass") summary = `${pct}% of recent titles share one template, below the review threshold.`;
-  else if (corroborated) summary = `${pct}% of recent titles share one template, and the scripts behind them also repeat.`;
-  else if (scriptRepetitionLevel === "pass") summary = `${pct}% of recent titles share one template, but the scripts behind them differ. A consistent title format is allowed.`;
-  else summary = `${pct}% of recent titles share one template. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
+  else if (level === "pass") summary = `${pct} recent titles share one template, below the threshold.`;
+  else if (corroborated) summary = `${pct} recent titles share one template, and the scripts behind them also repeat.`;
+  else if (scriptRepetitionLevel === "pass") summary = `${pct} recent titles share one template, but the scripts behind them differ. A consistent title format is allowed.`;
+  else summary = `${pct} recent titles share one template. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
   return {
     ...base,
     level: scriptRepetitionLevel === "pass" && level !== "pass" ? "info" : level,
