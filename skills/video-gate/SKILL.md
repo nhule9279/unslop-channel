@@ -14,7 +14,7 @@ Fixing a problem at the pitch costs minutes. Fixing it after the render costs th
 | `script` | Is the content real and clean? | `script.md`, `sources.csv` |
 | `cut` | Does it look and sound like this channel, and is it clean to publish? | `manifest.yaml` |
 
-Results are **pass**, **warn** or **block**. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves every stage; the gate does not replace that.
+Results are **No flags**, **Fix first** or **Stop** (the `verdict` field). Never say "pass": "No flags" means none of the checked rules fired, not that the video is safe. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves every stage; the gate does not replace that.
 
 ## 1. Set up the draft folder (once per video)
 
@@ -24,7 +24,7 @@ npx -y unslop-channel init drafts/<video-name>
 
 This writes commented templates. If the package is not on npm yet, replace `unslop-channel` with `github:nhule9279/unslop-channel`. Channel-wide settings (word range, extra banned phrases, thresholds) go in `unslop.config.yaml` at the project root; the channel's file overrides every default.
 
-Fill the files from what really exists. Do not invent competitor links, sources, licenses or approvals to get a pass. An empty field that produces a warning is the correct outcome.
+Fill the files from what really exists. Do not invent competitor links, sources, licenses or approvals to clear a flag. An empty field that produces a warning is the correct outcome.
 
 ## 2. Run the stage
 
@@ -52,6 +52,8 @@ The report lists `judgments`: questions code cannot answer. The session that wro
 - If you have no subagents, tell the user these items need a second pair of eyes, and answer them only if the user asks you to.
 - The reviewer opens the sources it can. What it cannot open is recorded as "could not open", never assumed correct.
 
+A judgment can turn "No flags" into "Fix first", never into "Stop": only rules checked by code do that.
+
 Write the verdicts to `judgments.json` and run the stage again with `--judgments drafts/<video-name>/judgments.json` so the report includes them, labelled as judgment.
 
 ## 4. Report and stop rule
@@ -62,7 +64,18 @@ Tell the user, in the language they are writing in:
 2. The fixes from `topFixes`, most serious first, each with its evidence.
 3. Which checks were measured and which were judged.
 
-On **block**: fix and run the stage again before moving to the next stage. Do not continue production on a blocked stage unless the channel owner explicitly decides to.
-On **warn**: list the warnings and let the owner decide.
+On **Stop**: fix and run the stage again before moving to the next stage. Do not continue production unless the channel owner explicitly decides to.
+On **Fix first**: list what to fix and let the owner decide.
 
-Every fix must add real value (a source, a new angle, original footage, a disclosure). Never suggest rewording to evade AI detection. A pass means the draft lines up with these checks; it is not a guarantee about monetization.
+Every fix must add real value (a source, a new angle, original footage, a disclosure). Never suggest rewording to evade AI detection. "No flags" is not a guarantee about monetization.
+
+## Before you send the report
+
+Check your reply against this list and fix it if any line fails:
+
+- Every finding quotes what was counted: the videos, titles or lines, taken from the engine's output.
+- No result was changed, softened or upgraded from what the engine returned.
+- Nothing claims that AI made, or did not make, any video.
+- The words "pass", "safe" and "guaranteed" do not appear.
+- If the result is "No flags", you said so plainly and did not invent fixes to fill the page.
+- Measured lines and judgment lines are labelled as such.

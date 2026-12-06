@@ -24,13 +24,15 @@ test("the slop example draft is blocked at all three stages with fixes", () => {
     const r = runGate(stage, dir("slop-draft"));
     assert.equal(r.result, "block");
     assert.ok(r.topFixes.length > 0 && r.topFixes.length <= 3);
-    assert.match(render(r, "md"), /BLOCK/);
+    assert.equal(r.verdict, "Stop");
+    assert.match(render(r, "md"), /\*\*Stop\*\*/);
+    assert.doesNotMatch(render(r, "md"), /\bPASS\b|\bpass\b/);
   }
 });
 
-test("pitch: a recap is blocked, a question is not", () => {
+test("pitch: a recap pattern only warns, a question passes", () => {
   const base = { competitors: [{ url: "https://video.example/a" }], advantage: { type: "new-angle", statement: "We ask what the others skipped: who measured it first and how." }, swapTest: "It uses our own experiment format every time." };
-  assert.equal(status(gatePitch({ ...base, workingTitle: "7 Things You Didn't Know About Bees", idea: "Seven things about bees." }, DEFAULT_CONFIG), "pitch.recap"), "block");
+  assert.equal(status(gatePitch({ ...base, workingTitle: "7 Things You Didn't Know About Bees", idea: "Seven things about bees." }, DEFAULT_CONFIG), "pitch.recap"), "warn");
   const ok = gatePitch({ ...base, workingTitle: "Why Do Bees Dance?", idea: "How does a bee tell the hive where the flowers are?" }, DEFAULT_CONFIG);
   assert.ok(ok.every((c) => c.status === "pass"));
 });
@@ -113,4 +115,21 @@ test("cut: a cloned real voice needs recorded permission", () => {
 test("cut: a disclaimer or credit line is not a license", () => {
   const c = gateCut({ segments: [{ source: "third-party", seconds: 10, license: "No copyright intended, all rights go to the owner" }, { source: "original", seconds: 90 }] }, DEFAULT_CONFIG);
   assert.equal(status(c, "cut.rights"), "block");
+});
+
+test("false positive guard: licensed stock with your own narration over it is not reused content", () => {
+  const c = gateCut({ segments: [{ source: "stock", seconds: 540, license: "Stock site standard license", transformed: true }, { source: "original", seconds: 60 }] }, DEFAULT_CONFIG);
+  assert.equal(status(c, "cut.reuse"), "pass");
+  const raw = gateCut({ segments: [{ source: "stock", seconds: 540, license: "Stock site standard license" }, { source: "original", seconds: 60 }] }, DEFAULT_CONFIG);
+  assert.equal(status(raw, "cut.reuse"), "block");
+});
+
+test("script: bracketed edit notes are not narration", () => {
+  assert.equal(parseScript("## A\n\nSpoken line.\n[cut to map]\n", "Narration")[0]!.narration, "Spoken line.");
+});
+
+test("a reviewer's judgment can warn but never block", () => {
+  const r = runGate("pitch", dir("good-draft"), { verdicts: [{ id: "pitch-swap-test", verdict: "fail", note: "Any channel could post this." }] });
+  assert.equal(r.result, "warn");
+  assert.equal(r.topFixes[0]!.kind, "judgment");
 });

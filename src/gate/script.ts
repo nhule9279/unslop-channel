@@ -28,7 +28,8 @@ export function parseScript(markdown: string, narrationLabel: string): Section[]
       const parts = [...text.matchAll(new RegExp(`\\*\\*${label}:?\\*\\*:?([\\s\\S]*?)(?=\\n\\*\\*[^*\\n]+:?\\*\\*|$)`, "gi"))];
       narration = parts.map((m) => m[1]!.trim()).join("\n");
     }
-    return { name: first.trim(), narration: narration.replace(/^#+ .*$/gm, "").replace(/[*_`>]/g, "").trim() };
+    // Lines in [square brackets] are edit notes, not spoken text.
+    return { name: first.trim(), narration: narration.replace(/^\s*\[[^\]\n]*\]\s*$/gm, "").replace(/^#+ .*$/gm, "").replace(/[*_`>]/g, "").trim() };
   });
 }
 

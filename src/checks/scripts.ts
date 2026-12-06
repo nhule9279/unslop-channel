@@ -67,6 +67,7 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
   }
   const { pairs, nearest } = compareScripts(usable, cfg);
   const meanNearest = nearest.reduce((s, x) => s + x, 0) / nearest.length;
+  const alike = nearest.filter((x) => x >= cfg.review).length;
   const score = scoreFromRatio(meanNearest, cfg.review, cfg.fail);
   const level = levelFromScore(score);
   const label = (ref: string) => usable.find((d) => d.ref === ref)?.label ?? ref;
@@ -80,10 +81,10 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
     score,
     summary:
       level === "pass"
-        ? `Scripts differ from each other. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`
-        : `Scripts read like one outline with the subject swapped. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`,
+        ? `${alike} of ${usable.length} scripts closely match another one. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`
+        : `${alike} of ${usable.length} scripts read like another one with the subject swapped. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`,
     fix: level === "pass" ? undefined : "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
     evidence,
-    metrics: { scripts: usable.length, meanNearestSimilarity: round(meanNearest, 3), maxPairSimilarity: pairs[0]?.similarity ?? 0 },
+    metrics: { scripts: usable.length, scriptsMatchingAnother: alike, meanNearestSimilarity: round(meanNearest, 3), maxPairSimilarity: pairs[0]?.similarity ?? 0 },
   };
 }

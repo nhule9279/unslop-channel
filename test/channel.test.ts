@@ -45,12 +45,13 @@ test("without transcripts, a templated-title channel is review at worst from tit
   assert.ok(r.limits.some((l) => /No transcripts/.test(l)));
 });
 
-test("a reviewer verdict is shown as judgment and can lower the level, not the score", () => {
-  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "information-novelty", verdict: "fail", note: "Three newest videos restate the top results.", assessor: "independent reviewer" }]);
-  assert.equal(r.overall.level, "fail");
+test("a reviewer verdict is shown as judgment and can raise a review, never a fail", () => {
+  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "information-novelty", verdict: "fail", note: "Three newest videos restate the top results.", assessor: "independent reviewer", evidence: [{ ref: "orig0000007", label: "newest" }] }]);
+  assert.equal(r.overall.level, "review");
   assert.equal(r.overall.score, 100);
   assert.equal(r.topFixes[0]!.kind, "judgment");
   assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "nope", verdict: "pass", note: "" }]), /Unknown judgment id/);
+  assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "reused-content", verdict: "fail", note: "x", evidence: [{ ref: "made-up-id", label: "x" }] }]), /not one of the videos/);
 });
 
 test("false positive guard: uniform video length alone does not lower the score", () => {
@@ -74,7 +75,13 @@ test("reports render as markdown, json and html and never promise an outcome", (
   const md = render(r, "md");
   assert.match(md, /## Fix these first/);
   assert.match(md, /Not affiliated with YouTube/);
-  assert.doesNotMatch(md, /guarantee|safe from|probability/i);
+  assert.doesNotMatch(md, /safe from|probability|\bPASS\b/i);
+  assert.match(md, /\*\*Stop\*\*/);
+  assert.match(md, /12 of 12 recent titles/);
+  assert.match(md, /Unslop estimate, not YouTube data/);
+  const ok = render(auditChannel(snap("original-channel.json")), "md");
+  assert.match(ok, /\*\*No flags\*\*/);
+  assert.match(ok, /not a guarantee/);
   assert.equal(JSON.parse(render(r, "json")).overall.level, "fail");
   assert.match(render(r, "html"), /^<!DOCTYPE html>/);
 });

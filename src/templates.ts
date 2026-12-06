@@ -63,6 +63,8 @@ segments:
     # original | ai-generated | stock | third-party
     source: original
     seconds: 0
+    # For stock and third-party footage: true when it carries your own narration, commentary or substantive editing
+    transformed: false
     # A real license or permission. "No copyright intended" or a credit line is not one.
     license: ""
 # none | licensed-archival | generated

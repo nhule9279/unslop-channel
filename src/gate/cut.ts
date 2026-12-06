@@ -7,7 +7,8 @@ export interface CutManifest {
   voice?: { kind?: "human" | "directed-ai" | "stock-ai" | "cloned-real-person" | string; name?: string; permission?: string };
   look?: { followsChannelStyle?: boolean };
   /** Where the running time comes from. */
-  segments?: { source?: "original" | "ai-generated" | "stock" | "third-party" | string; seconds?: number; license?: string; label?: string }[];
+  /** transformed: true when the segment carries your own narration, commentary or substantive editing. */
+  segments?: { source?: "original" | "ai-generated" | "stock" | "third-party" | string; seconds?: number; license?: string; label?: string; transformed?: boolean }[];
   /** "none", "licensed-archival" or "generated". */
   realPersonLikeness?: string;
   /** True when generated footage could be mistaken for real people, places or events. */
@@ -28,18 +29,22 @@ export function gateCut(m: CutManifest, config: Config): GateCheck[] {
   if (total === 0) {
     checks.push({ id: "cut.reuse", title: "Share of reused footage", kind: "measured", status: "warn", message: "The manifest lists no segments, so reuse could not be measured.", fix: "List each segment with its source (original, ai-generated, stock, third-party) and length in seconds.", evidence: [] });
   } else {
-    const reused = segs.filter((s) => s.source === "stock" || s.source === "third-party");
+    // Licensed stock is not a problem by itself. What the reused content policy targets is outside footage
+    // shown without narration, commentary or substantive editing of your own.
+    const outside = segs.filter((s) => s.source === "stock" || s.source === "third-party");
+    const reused = outside.filter((s) => s.transformed !== true);
     const share = reused.reduce((s, x) => s + x.seconds!, 0) / total;
+    const outsideShare = outside.reduce((s, x) => s + x.seconds!, 0) / total;
     const cfg = config.thresholds.reuse;
     checks.push({
       id: "cut.reuse",
       title: "Share of reused footage",
       kind: "measured",
       status: share >= cfg.blockShare ? "block" : share >= cfg.warnShare ? "warn" : "pass",
-      message: `${Math.round(share * 100)}% of the running time is stock or third-party footage.`,
-      fix: share >= cfg.warnShare ? "Replace reused footage with original material, or transform it with commentary, analysis or editing that makes it yours. A license does not change this: the reused content policy applies even when you have permission." : undefined,
+      message: `${Math.round(share * 100)}% of the running time is stock or third-party footage with no narration, commentary or substantive editing of your own (${Math.round(outsideShare * 100)}% is outside footage in total).`,
+      fix: share >= cfg.warnShare ? "Put your own narration or commentary over the footage, edit it substantively, or replace it with original material, then mark those segments transformed: true. A license does not change this: the reused content policy applies even when you have permission." : undefined,
       evidence: reused.slice(0, 3).map((s) => ({ ref: s.label ?? s.source!, label: s.label ?? s.source!, detail: `${s.seconds} s, ${s.source}` })),
-      metrics: { reusedShare: round(share), totalSeconds: total },
+      metrics: { reusedShare: round(share), outsideShare: round(outsideShare), totalSeconds: total },
     });
     // Giving credit or writing "no copyright intended" is not a license.
     const noLicense = (s: (typeof segs)[number]) => !(s.license ?? "").trim() || NOT_A_LICENSE.test(s.license ?? "");

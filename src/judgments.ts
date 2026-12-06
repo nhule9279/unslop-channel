@@ -113,9 +113,11 @@ export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verd
   ],
 };
 
-export function attachVerdicts(items: Omit<JudgmentItem, "verdict">[], verdicts: JudgmentVerdict[] = []): JudgmentItem[] {
+export function attachVerdicts(items: Omit<JudgmentItem, "verdict">[], verdicts: JudgmentVerdict[] = [], validRefs?: Set<string>): JudgmentItem[] {
   const known = new Set(items.map((i) => i.id));
   for (const v of verdicts) {
+    // Evidence that points at a video the engine never saw is rejected, so a reviewer cannot cite something made up.
+    for (const e of v.evidence ?? []) if (validRefs && !validRefs.has(e.ref)) throw new Error(`Judgment "${v.id}" cites "${e.ref}", which is not one of the videos in this check.`);
     if (!known.has(v.id)) throw new Error(`Unknown judgment id "${v.id}". Valid ids: ${[...known].join(", ")}`);
     if (!["pass", "review", "fail"].includes(v.verdict)) throw new Error(`Judgment "${v.id}" needs verdict pass, review or fail.`);
   }
