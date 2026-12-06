@@ -80,6 +80,9 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
     notes.push(`${Math.round(boilerShare * 100)}% of descriptions say nothing specific to their video`);
   }
   const level = levelFromScore(score);
+  // Daily bursts, many uploads in a day and boilerplate descriptions each cap the score at 60.
+  // Two or three of them together do not lower it further, so say so instead of leaving it unexplained.
+  const capped = notes.length >= 2 && score === 60;
 
   const durations = videos.map((v) => v.durationSeconds).filter((d): d is number => typeof d === "number" && d > 0);
   const metrics: SignalResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), dayBurstShare: round(dayBurstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
@@ -92,7 +95,7 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
     ...base,
     level,
     score,
-    summary: notes.length ? `${notes.join("; ")}.` : "Upload timing and descriptions do not look batch-produced.",
+    summary: notes.length ? `${notes.join("; ")}.${capped ? " These signs do not add up: together they still count as one flag." : ""}` : "Upload timing and descriptions do not look batch-produced.",
     fix:
       level === "pass"
         ? undefined

@@ -7,6 +7,7 @@ Invented channels that reproduce detection gaps found when Unslop was run on rea
 | `suffix-after-emoji` | The same suffix on 12 of 15 titles |
 | `repeated-segment` | The same phrase at the start or after "\|" on 12 of 15 titles |
 | `hashtag-suffix` | The same hashtags on 10 of 15 titles |
+| `three-small-templates` | Three title templates of two videos each (6 of 15) |
 | `exact-duplicate-titles` | Several videos with exactly the same title |
 | `several-uploads-a-day` | Three or four uploads a day, hours apart |
 | `sales-links` | Course, book and affiliate links under every video |

@@ -33,6 +33,10 @@ export function rankFixes(signals: SignalResult[], judgments: JudgmentItem[]): F
  * Score a channel snapshot. Pure and deterministic: the same snapshot and
  * config always give the same report.
  */
+/** Wording that promises a revelation. Used only to point the reviewer at the title-promise question. */
+export const STRONG_PROMISE =
+  /\b(banned|made illegal|is now illegal|outlawed|censored|exposed|cover[- ]?up|they (don'?t|do not|didn'?t) want you to (know|see)|want(s)? this (banned|deleted|hidden)|before (it'?s|this is|they) delete[ds]?|the truth (they|about what they)|what they('re| are) hiding|doctors hate|won'?t believe|will shock you)\b/i;
+
 export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, verdicts: JudgmentVerdict[] = []): ChannelReport {
   const byDate = [...snapshot.videos].sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0));
   // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
@@ -50,8 +54,11 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
+  // A hint for the reviewer, never a score: code cannot tell whether a video keeps its promise.
+  const promises = recent.filter((v) => STRONG_PROMISE.test(v.title));
+  const promiseHint = promises.length ? `${promises.length} of ${recent.length} recent titles make a strong promise, for example "${promises[0]!.title}".` : undefined;
   const judgments = attachVerdicts(
-    CHANNEL_JUDGMENTS.map((j) => (j.id === "persona-authenticity" && personaHit ? { ...j, trigger: personaHit.summary } : j)),
+    CHANNEL_JUDGMENTS.map((j) => (j.id === "persona-authenticity" && personaHit ? { ...j, trigger: personaHit.summary } : j.id === "title-promise" && promiseHint ? { ...j, trigger: promiseHint } : j)),
     verdicts,
     new Set(recent.map((v) => v.id)),
   );

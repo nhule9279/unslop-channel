@@ -1,0 +1,74 @@
+{
+  "id": "two-part-episodes",
+  "kind": "channel",
+  "policy": "Generic or Repetitive Content",
+  "officialExample": "Similar content, like a series, in which each video has a distinct storyline, focus or concept.",
+  "source": "https://support.google.com/youtube/answer/1311392",
+  "note": "Three stories told in two parts each. Titles of a pair differ only by the part number. That is a multi-part video, not a title template, and must not be added up as small templates.",
+  "snapshot": {
+    "channel": {
+      "id": "UCgoldenTwoPartEpisodes00",
+      "title": "Harbour Histories (fictional)",
+      "about": "Local history told from the archive, written and narrated by one researcher. Sources are listed under every video."
+    },
+    "source": "file",
+    "videos": [
+      {
+        "id": "gtp00000000",
+        "title": "The Lighthouse Mystery, Part 1",
+        "publishedAt": "2026-10-05T15:00:00Z",
+        "durationSeconds": 900,
+        "description": "The Lighthouse Mystery, Part 1\n\nSources:\nhttps://archive.example/harbour/1",
+        "transcript": "A keeper's log stops mid-sentence on a calm night in March. We read the last forty pages aloud, map where each supply boat landed, and find that the final entry is in a different hand. Part one ends at the door of the lamp room, with the question of who wrote that last line."
+      },
+      {
+        "id": "gtp00000010",
+        "title": "The Lighthouse Mystery, Part 2",
+        "publishedAt": "2026-10-12T15:00:00Z",
+        "durationSeconds": 931,
+        "description": "The Lighthouse Mystery, Part 2\n\nSources:\nhttps://archive.example/harbour/2",
+        "transcript": "We compare the handwriting with three letters in the parish archive and get a match nobody expected: the keeper's daughter, aged eleven. Her own diary explains the rest. Her father was ill for a week, and she kept the light and the log so the inspector would never know."
+      },
+      {
+        "id": "gtp00000020",
+        "title": "The Harbour Fire of 1911, Part 1",
+        "publishedAt": "2026-10-19T15:00:00Z",
+        "durationSeconds": 962,
+        "description": "The Harbour Fire of 1911, Part 1\n\nSources:\nhttps://archive.example/harbour/3",
+        "transcript": "The fire began in a sail loft at two in the morning. Insurance maps show which buildings were timber and which were brick, and that decides everything that follows. We walk the route of the first hose cart and time it against the tide, because the pumps drew from the sea."
+      },
+      {
+        "id": "gtp00000030",
+        "title": "The Harbour Fire of 1911, Part 2",
+        "publishedAt": "2026-10-26T15:00:00Z",
+        "durationSeconds": 993,
+        "description": "The Harbour Fire of 1911, Part 2\n\nSources:\nhttps://archive.example/harbour/4",
+        "transcript": "By dawn the wind turned, and the fire crossed the street it should never have crossed. We follow one family through the claims ledger: what they listed, what was refused, and the single item paid in full. It was a piano, and it had not burned at all."
+      },
+      {
+        "id": "gtp00000040",
+        "title": "The Ferry That Ran on Sundays, Part 1",
+        "publishedAt": "2026-11-02T15:00:00Z",
+        "durationSeconds": 1024,
+        "description": "The Ferry That Ran on Sundays, Part 1\n\nSources:\nhttps://archive.example/harbour/5",
+        "transcript": "A village voted to ban Sunday sailings, and one ferryman ignored the vote for nine years. Court records list every fine. We add them up and compare the total with his takings, which the harbour board also recorded, and the sums explain why he never stopped."
+      },
+      {
+        "id": "gtp00000050",
+        "title": "The Ferry That Ran on Sundays, Part 2",
+        "publishedAt": "2026-11-09T15:00:00Z",
+        "durationSeconds": 1055,
+        "description": "The Ferry That Ran on Sundays, Part 2\n\nSources:\nhttps://archive.example/harbour/6",
+        "transcript": "The ban ended the day the minister needed a doctor from the far shore. We read the sermon he gave the following week, find the ferryman's name in the collection book, and trace the boat itself to a boatyard where its keel is still used as a bench."
+      },
+      {
+        "id": "gtp00000060",
+        "title": "How We Research an Episode",
+        "publishedAt": "2026-11-16T15:00:00Z",
+        "durationSeconds": 1086,
+        "description": "How We Research an Episode\n\nSources:\nhttps://archive.example/harbour/7",
+        "transcript": "Every story starts in a county archive. I show the request slips, the reading room rules, and the spreadsheet where each claim gets a source and a page number. Then I show two stories we dropped because the evidence was not there, and how we decided."
+      }
+    ]
+  }
+}
