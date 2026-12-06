@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+.env
+.env.*
+.unslop-cache/
+.DS_Store
