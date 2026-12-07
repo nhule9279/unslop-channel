@@ -50,8 +50,26 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const recent = [...newest, ...mostViewed];
   const scoped: ChannelSnapshot = { ...snapshot, videos: recent };
 
-  const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
+  // Scripts are compared across every video that has a transcript, not only the sample: a reused outline shows between old and new uploads too.
+  const withScript = snapshot.videos.filter((v) => v.transcript?.trim());
+  const docs = withScript.map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
+  // Captions read from YouTube can be automatic: words misheard, names not always capitalised, so names are masked less reliably than in a script file.
+  // Until the thresholds are checked against such text, a result built on it can ask for a fix but cannot say Stop.
+  const fetched = withScript.filter((v) => v.transcriptSource && v.transcriptSource !== "file").length;
+  if (fetched && scripts.level === "fail") {
+    scripts.level = "review";
+    scripts.score = Math.max(scripts.score ?? 0, 41);
+    scripts.summary += " This was measured on captions read from YouTube, so it is shown as Fix first, not Stop: pass your own scripts with --transcripts for a firm result.";
+  }
+  const lookedFor = snapshot.videos.filter((v) => v.transcriptStatus);
+  const notMeasured =
+    scripts.level !== "skipped"
+      ? undefined
+      : lookedFor.length
+        ? `Script repetition was not measured: ${docs.length} usable transcript(s) were found and at least 2 are needed. ${lookedFor.filter((v) => v.transcriptStatus === "no-captions").length} of the videos tried have no captions and ${lookedFor.filter((v) => v.transcriptStatus === "could-not-fetch").length} could not be read. This is not a "No flags" for scripts.`
+        : undefined;
+  if (notMeasured) scripts.summary = `${notMeasured} Pass transcripts with --transcripts to measure it.`;
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
   const signals: SignalResult[] = [titles, thumbnails, checkFootage(recent, config), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
@@ -94,7 +112,8 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   if (snapshot.source === "rss") limits.push("Only the newest videos from the public feed were read (about 15), without durations or the About page.");
   if (snapshot.source === "public-pages") limits.push(`No API key was used. ${snapshot.videos.length} videos were listed from the channel's public pages; exact dates, frames and comments were read for the sampled videos only, and the About page was not read.`);
   for (const note of snapshot.notes ?? []) limits.push(note);
-  if (scripts.level === "skipped") limits.push("No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
+  if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} Title templating can only be a flag.` : "No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
+  else if (fetched) limits.push(`Script repetition compared ${docs.length} transcripts, ${fetched} of them captions read from YouTube for videos spread over the channel's history. Captions can be automatic, with words misheard and names left uncapitalised, so swapped names are masked less well than in a script file, and a result built on them stops at Fix first.`);
   if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
 

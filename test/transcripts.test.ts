@@ -1,0 +1,169 @@
+// Pages and scripts are invented. No real channel or video is named.
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { auditChannel } from "../src/channel.ts";
+import { attachFetchedTranscripts, openBrowser, parseJson3, parseTranscriptPanel, pickSpread, type BrowserReader } from "../src/ingest/transcripts.ts";
+import type { ChannelSnapshot, Video } from "../src/types.ts";
+
+const TOPICS = ["harbour", "lighthouse", "tidepool", "estuary", "saltmarsh", "breakwater", "ferry", "shipyard", "seawall", "lagoon", "reef", "delta", "fjord", "inlet"];
+// Each script has its own words in its own order, so no two share phrasing.
+const script = (i: number) => Array.from({ length: 90 }, (_, k) => `${TOPICS[(i * 3 + k * (i + 2)) % TOPICS.length]}${(k * (i + 5)) % 17}`).join(" ");
+// One outline for every video: the same 240 words in the same order, with only the subject swapped in every twentieth place.
+const templated = (i: number) => Array.from({ length: 240 }, (_, k) => (k % 20 === 7 ? TOPICS[i]! : `word${k}`)).join(" ");
+const videos = (n: number): Video[] => Array.from({ length: n }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`, title: `A different story ${TOPICS[i % TOPICS.length]} ${i}`, publishedAt: new Date(Date.UTC(2026, 0, 1 + i * 9)).toISOString(), description: `What video ${i} covers, in its own words, with enough detail.` }));
+const snapshot = (n: number, over: Partial<Video> = {}): ChannelSnapshot => ({ channel: { id: "UCfictional0000000000000", title: "Tidepool Atlas" }, source: "public-pages", videos: videos(n).map((v) => ({ ...v, ...over })) });
+const noPages = async () => ({ ok: false, status: 404, text: async () => "" });
+const reader = (text: (id: string) => { text?: string; reason?: string }, log: string[] = []): (() => Promise<BrowserReader>) => async () => ({
+  read: async (id) => (log.push(id), text(id)),
+  close: async () => void log.push("closed"),
+});
+const withCache = async (fn: () => Promise<void>) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-cache-"));
+  process.env.UNSLOP_CACHE_DIR = dir;
+  try {
+    await fn();
+  } finally {
+    delete process.env.UNSLOP_CACHE_DIR;
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const base = { sample: 6, cache: false, direct: true, browser: true };
+
+test("caption formats and the spread of the sample", () => {
+  assert.equal(parseJson3(JSON.stringify({ events: [{ segs: [{ utf8: "hello " }, { utf8: "there" }] }, { tStartMs: 5 }, { segs: [{ utf8: "\nfriend" }] }] })), "hello there friend");
+  assert.equal(parseJson3(""), "");
+  // The shape seen live: the line is simpleText, beside a style name that must never be read as speech.
+  assert.equal(parseTranscriptPanel({ x: [{ transcriptSegmentViewModel: { simpleText: "so [music] plants", style: "TIMELINE_VIEW_STYLE_MODERN_INLINE_TIMESTAMPS", timestamp: "0:07", timestampA11yLabel: "7 seconds" } }, { transcriptSegmentViewModel: { simpleText: "grow", style: "TIMELINE_VIEW_STYLE_MODERN_INLINE_TIMESTAMPS", timestamp: "0:09" } }] }), "so plants grow");
+  assert.equal(parseTranscriptPanel({ actions: [{ x: { transcriptSegmentRenderer: { snippet: { runs: [{ text: "first" }, { text: " line" }] } } } }, { transcriptSegmentRenderer: { snippet: { simpleText: "second line" } } }] }), "first line second line");
+  assert.equal(parseTranscriptPanel({ error: { code: 400 } }), "");
+  // The newer panel: the spoken line sits beside a time and the same time in words, under field names that may change.
+  const seg = (at: string, words: string, line: string) => ({ timelineItemViewModel: { contentItems: [{ transcriptSegmentViewModel: { startTimeText: { content: at }, accessibilityLabel: `${words} ${line}`, simpleTimestampA11y: words, body: { content: line }, onTap: { innertubeCommand: { watchEndpoint: { videoId: "a-long-identifier-that-is-not-speech-at-all" } } } } }] } });
+  assert.equal(parseTranscriptPanel({ content: [seg("0:00", "0 seconds", "the tide comes in"), seg("1:07", "1 minute, 7 seconds", "and goes out again")] }), "the tide comes in and goes out again");
+  assert.deepEqual(pickSpread([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3), [0, 5, 10]);
+  assert.deepEqual(pickSpread([1, 2], 5), [1, 2]);
+});
+
+test("locked captions are read through the browser, spread over the history, and distinct scripts give No flags", async () => {
+  const log: string[] = [];
+  const snap = await attachFetchedTranscripts(snapshot(30, { captions: "locked" }), noPages, { ...base, openBrowser: reader((id) => ({ text: script(Number(id.slice(3))) }), log) });
+  const got = snap.videos.filter((v) => v.transcript);
+  assert.equal(got.length, 6);
+  assert.ok(got.every((v) => v.transcriptSource === "browser"));
+  assert.ok(snap.videos[0]!.transcript && snap.videos[29]!.transcript, "oldest and newest are both in the sample");
+  assert.equal(log.at(-1), "closed");
+  assert.match(snap.notes!.at(-1)!, /Transcripts for 6 videos spread over the channel's history: 6 read from the video page in a hidden Chrome window\./);
+  const report = auditChannel(snap);
+  const scripts = report.signals.find((s) => s.id === "script-repetition")!;
+  assert.equal(scripts.level, "pass");
+  assert.equal(report.transcriptsAnalyzed, 6);
+  assert.ok(report.limits.some((l) => /6 of them captions read from YouTube/.test(l)));
+});
+
+test("a reused outline in fetched captions is Fix first, never Stop; the same text from the owner's files can be Stop", async () => {
+  const snap = await attachFetchedTranscripts(snapshot(12, { captions: "locked" }), noPages, { ...base, openBrowser: reader((id) => ({ text: templated(Number(id.slice(3))) })) });
+  const fetched = auditChannel(snap).signals.find((s) => s.id === "script-repetition")!;
+  assert.equal(fetched.level, "review");
+  assert.ok(fetched.score! > 40);
+  assert.match(fetched.summary, /shown as Fix first, not Stop/);
+  const own = auditChannel({ ...snap, videos: snap.videos.map((v) => ({ ...v, transcriptSource: v.transcript ? ("file" as const) : undefined })) }).signals.find((s) => s.id === "script-repetition")!;
+  assert.equal(own.level, "fail");
+});
+
+test("when nothing can be read the script check says not measured, with the reason, and is never No flags", async () => {
+  const noChrome = await attachFetchedTranscripts(snapshot(10, { captions: "locked" }), noPages, { ...base, openBrowser: async () => ({ reason: "Google Chrome was not found on this machine" }) });
+  assert.ok(noChrome.videos.filter((v) => v.transcriptStatus === "could-not-fetch").length === 6 && !noChrome.videos.some((v) => v.transcript));
+  assert.match(noChrome.notes!.at(-1)!, /6 could not be read \(6: Google Chrome was not found on this machine\)\. Bring those as files with --transcripts/);
+  const report = auditChannel(noChrome);
+  const scripts = report.signals.find((s) => s.id === "script-repetition")!;
+  assert.equal(scripts.verdict, "Not measured");
+  assert.match(scripts.summary, /not measured: 0 usable transcript\(s\) were found.*6 could not be read.*not a "No flags"/);
+  assert.ok(report.limits.some((l) => /Script repetition was not measured/.test(l)));
+
+  // The browser route turned off: nothing is started.
+  let started = false;
+  const off = await attachFetchedTranscripts(snapshot(10, { captions: "locked" }), noPages, { ...base, browser: false, openBrowser: async () => ((started = true), { reason: "x" }) });
+  assert.equal(started, false);
+  assert.match(off.notes!.at(-1)!, /browser route is turned off/);
+
+  // Three failures in a row with no success: the rest are not asked.
+  const log: string[] = [];
+  const stuck = await attachFetchedTranscripts(snapshot(20, { captions: "locked" }), noPages, { ...base, sample: 12, show: true, openBrowser: reader(() => ({ reason: "the page has no transcript button" }), log) });
+  assert.equal(log.filter((x) => x !== "closed").length, 3);
+  assert.equal(stuck.videos.filter((v) => v.transcriptStatus === "could-not-fetch").length, 12);
+
+  // Videos without captions are not sent to the browser at all.
+  const silent = await attachFetchedTranscripts(snapshot(10, { captions: "none" }), noPages, { ...base, openBrowser: async () => ((started = true), { reason: "x" }) });
+  assert.equal(started, false);
+  assert.ok(silent.videos.filter((v) => v.transcriptStatus === "no-captions").length === 6);
+});
+
+test("the owner's files win and count toward the sample; an open caption track is read without a browser", async () => {
+  const mine = snapshot(10, { captions: "locked" });
+  mine.videos[2]!.transcript = script(2);
+  mine.videos[3]!.transcript = script(3);
+  const log: string[] = [];
+  const snap = await attachFetchedTranscripts(mine, noPages, { ...base, sample: 5, openBrowser: reader((id) => ({ text: script(Number(id.slice(3))) }), log) });
+  assert.equal(snap.videos[2]!.transcriptSource, "file");
+  assert.equal(log.filter((x) => x !== "closed").length, 3);
+  assert.match(snap.notes!.at(-1)!, /2 from your files, 3 read from the video page/);
+
+  const track = "https://www.youtube.com/api/timedtext?v=x&lang=en";
+  const page = `<html><script>var ytInitialPlayerResponse = ${JSON.stringify({ videoDetails: { videoId: "x", lengthSeconds: "60" }, captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: "en", baseUrl: track }] } } })};</script></html>`;
+  const asked: string[] = [];
+  const pages = async (url: string) => {
+    asked.push(url);
+    return { ok: true, status: 200, text: async () => (url.startsWith(track) ? JSON.stringify({ events: [{ segs: [{ utf8: script(asked.length) }] }] }) : page) };
+  };
+  const open = await attachFetchedTranscripts(snapshot(4), pages, { ...base, openBrowser: async () => assert.fail("no browser needed") });
+  assert.ok(open.videos.every((v) => v.transcriptSource === "captions"));
+  assert.ok(asked.some((u) => u.endsWith("&fmt=json3")));
+});
+
+test("the cache makes a second run read nothing again", async () => {
+  await withCache(async () => {
+    const log: string[] = [];
+    const opts = { ...base, cache: true, openBrowser: reader((id) => ({ text: script(Number(id.slice(3))) }), log) };
+    await attachFetchedTranscripts(snapshot(10, { captions: "locked" }), noPages, opts);
+    assert.equal(readdirSync(join(process.env.UNSLOP_CACHE_DIR!, "transcripts")).length, 6);
+    const before = log.length;
+    const again = await attachFetchedTranscripts(snapshot(10, { captions: "locked" }), noPages, opts);
+    assert.equal(log.length, before);
+    assert.ok(again.videos.filter((v) => v.transcriptSource === "cache").length === 6);
+    assert.match(again.notes!.at(-1)!, /6 from this machine's cache/);
+  });
+});
+
+test("the installed Chrome reads a transcript panel from a page, hidden, and leaves nothing behind", async (t) => {
+  const panel = { actions: [{ updateEngagementPanelAction: { content: { transcriptRenderer: { body: { transcriptSegmentListRenderer: { initialSegments: [{ transcriptSegmentRenderer: { snippet: { runs: [{ text: "the tide comes in" }] } } }, { transcriptSegmentRenderer: { snippet: { runs: [{ text: "and goes out again" }] } } }] } } } } } }] };
+  const html = (kind: string) =>
+    kind === "none"
+      ? "<html><body><p>No captions here</p></body></html>"
+      : kind === "modern"
+        ? `<html><body><ytd-video-description-transcript-section-renderer><button onclick="fetch('/youtubei/v1/get_panel',{method:'POST'}).then(()=>{document.getElementById('p').hidden=false})">Show transcript</button></ytd-video-description-transcript-section-renderer>
+           <div id="p" hidden><transcript-segment-view-model><div>0:00</div><div>0 seconds</div><span>a newer panel</span></transcript-segment-view-model><transcript-segment-view-model><div>0:07</div><div>7 seconds</div><span>read from the screen</span></transcript-segment-view-model></div></body></html>`
+      : `<html><body><div id="description-inline-expander"><button id="expand" onclick="document.getElementById('more').hidden=false">more</button></div>
+         <div id="more" hidden><button aria-label="Show transcript" onclick="${kind === "dom" ? "document.getElementById('panel').hidden=false" : "fetch('/youtubei/v1/get_transcript',{method:'POST'})"}">Show transcript</button></div>
+         <div id="panel" hidden><ytd-transcript-segment-renderer><div class="segment-text">read from</div></ytd-transcript-segment-renderer><ytd-transcript-segment-renderer><div class="segment-text">the panel itself</div></ytd-transcript-segment-renderer></div></body></html>`;
+  const server = createServer((req, res) => {
+    if (req.url?.includes("get_panel")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ responseContext: { visitorData: "x" } }));
+    else if (req.url?.includes("get_transcript")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(panel));
+    else res.writeHead(200, { "content-type": "text/html" }).end(html(req.url!.slice(1)));
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const port = (server.address() as { port: number }).port;
+  const browser = await openBrowser({ watchUrl: (id) => `http://127.0.0.1:${port}/${id}`, timeoutMs: 3_000 });
+  try {
+    if ("reason" in browser) return t.skip(browser.reason);
+    assert.deepEqual(await browser.read("answer"), { text: "the tide comes in and goes out again" });
+    assert.deepEqual(await browser.read("dom"), { text: "read from the panel itself" });
+    assert.deepEqual(await browser.read("modern"), { text: "a newer panel read from the screen" });
+    assert.deepEqual(await browser.read("none"), { reason: "the page has no transcript button" });
+  } finally {
+    if (!("reason" in browser)) await browser.close();
+    server.close();
+  }
+});

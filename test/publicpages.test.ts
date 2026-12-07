@@ -102,7 +102,7 @@ test("watch page: date, length, captions that need a verified browser, storyboar
   assert.equal(w.publishedAt, "2026-04-13T15:47:33.000Z");
   assert.equal(w.durationSeconds, 798);
   assert.equal(w.views, 1443);
-  assert.deepEqual(w.captionTracks, [{ language: "en", auto: true, needsToken: true }]);
+  assert.deepEqual(w.captionTracks, [{ language: "en", auto: true, needsToken: true, url: "https://www.youtube.com/api/timedtext?v=x&exp=xpe&lang=en" }]);
   assert.equal(w.storyboardSpec, SPEC);
   assert.equal(w.commentsToken, "comments-3");
   assert.equal(parseWatchPage("x", "<html>consent</html>"), undefined);
@@ -127,7 +127,7 @@ test("a channel is read without a key: history, dates, frames and comments, for 
   // The two most viewed older videos are the ones with the highest listed views.
   assert.ok(snap.videos[24]!.frames && snap.videos[23]!.frames && !snap.videos[22]!.frames);
   assert.equal(sheets.length, 24);
-  assert.match(snap.notes!.join(" "), /8 of 8 sampled videos have captions on YouTube, but YouTube only serves caption text to a verified browser/);
+  assert.ok(read.every((v) => v.captions === "locked"));
   const report = auditChannel(snap);
   assert.equal(report.signals.find((s) => s.id === "visual-reuse")!.level, "pass");
   assert.equal(report.signals.find((s) => s.id === "viewer-complaints")!.level, "pass");

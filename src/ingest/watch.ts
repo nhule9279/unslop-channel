@@ -9,7 +9,7 @@ export interface WatchPage {
   durationSeconds?: number;
   views?: number;
   /** Caption tracks the page lists. needsToken: YouTube only serves this track to a verified browser. */
-  captionTracks: { language: string; auto: boolean; needsToken: boolean }[];
+  captionTracks: { language: string; auto: boolean; needsToken: boolean; url?: string }[];
   storyboardSpec?: string;
   /** Token for the first page of comments, when comments are open. */
   commentsToken?: string;
@@ -39,7 +39,7 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
     views: num(details.viewCount),
     captionTracks: (Array.isArray(tracks) ? tracks : []).map((t) => {
       const track = obj(t);
-      return { language: text(track.languageCode) ?? "", auto: track.kind === "asr", needsToken: /[?&]exp=xpe/.test(text(track.baseUrl) ?? "") };
+      return { language: text(track.languageCode) ?? "", auto: track.kind === "asr", needsToken: /[?&]exp=xpe/.test(text(track.baseUrl) ?? ""), url: /^https:\/\/www\.youtube\.com\/api\/timedtext\?/.test(text(track.baseUrl) ?? "") ? text(track.baseUrl) : undefined };
     }),
     storyboardSpec: text(obj(obj(player.storyboards).playerStoryboardSpecRenderer).spec),
     commentsToken: section ? tokensIn(section)[0] : undefined,

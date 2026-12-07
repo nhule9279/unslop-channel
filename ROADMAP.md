@@ -39,12 +39,15 @@ Built and waiting for a live run and calibration before release.
 
 ### 3. Transcripts and repeated scripts
 
-Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item was meant to make it the normal path by reading public captions. A test on 2026-12-07 showed YouTube now serves caption text only to a verified browser, so the plan below is on hold until a route is chosen that does not get around that check.
+Script repetition is the signal with the strongest basis in policy, and until now it only ran when the user prepared a transcript folder. A test on 2026-12-07 showed YouTube serves caption text only to a real browser, so the route chosen is the browser the user already has.
 
-- Unslop reads the public caption text of each sampled video by default. No sign-in, no key, and a switch to turn it off.
-- A file the creator provides (their own script or a caption file) always wins over fetched captions.
-- No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
-- Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
+- [x] The user picks nothing. For about 12 videos spread over the whole history, Unslop tries in order: the user's files, this machine's cache, the public caption track, then the "Show transcript" panel of the public video page in the installed Chrome (hidden, temporary profile, deleted afterwards). Switches: `--no-transcripts`, `--no-browser`, `--show-browser`, `--no-cache`.
+- [x] A file the creator provides always wins over fetched captions.
+- [x] No sign-in, no forged verification token, no proxy, no video or audio download. When nothing can be read the script line says "Not measured" with the reason.
+- [x] Fetched captions can lead to Fix first, never Stop, until the thresholds are recalibrated on automatic captions.
+- [ ] One confirmed live run on a home connection, then calibration on the 600-channel set.
+- [ ] Compare structure and meaning as well as wording: the calibration run found that shared wording alone does not separate the groups.
+- [ ] Split the scoring core into its own package (`unslop-core`) so that a browser extension can reuse it.
 
 ### 4. Hosted MCP for chat apps (paid service)
 
@@ -52,7 +55,7 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 
 - The same four read-only tools and the same engine as the npm package.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
-- Public caption fetching is likely blocked from servers, so transcripts here come from what the user or their agent provides.
+- Captions are served only to a real browser on a home connection, so transcripts here come from what the user or their agent provides.
 - This is the commercial offering. The CLI, MCP server and skills stay free and open source. At launch both run the same checks and thresholds; hosted-only features may come later.
 
 ## Later

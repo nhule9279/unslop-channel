@@ -2,11 +2,10 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { channelCheck, compare, gate } from "./actions.ts";
+import { channelCheck, compare, gate, readChannel } from "./actions.ts";
 import { loadConfig } from "./config.ts";
 import { findExplanations } from "./explain.ts";
 import { STAGES } from "./gate/index.ts";
-import { fetchChannel } from "./ingest/youtube.ts";
 import { render } from "./report.ts";
 import { TEMPLATES } from "./templates.ts";
 import type { Stage } from "./types.ts";
@@ -41,7 +40,12 @@ Options
   --no-history            Do not read the upload history page; newest ~15 videos only
   --no-frames             Do not read preview frames of the sampled videos
   --no-comments           Do not read viewer comments of the sampled videos
-  --feed-only             All three of the above: only the public feed and thumbnails
+  --no-transcripts        Do not look for transcripts beyond the files you pass
+  --no-browser            Never start Chrome to read a video's transcript panel
+  --show-browser          Start that Chrome with a visible window, to watch it or to
+                          answer a check from YouTube by hand
+  --no-cache              Do not read or write the transcript cache on this machine
+  --feed-only             Only the public feed and thumbnails: none of the reads above
 
 Environment
   YOUTUBE_API_KEY         Optional. With it the video list comes from the official API.
@@ -59,7 +63,7 @@ const SETUP = `A YouTube Data API key is free and optional.
 Without a key   unslop-channel lists the channel's videos from its public pages
                 (feed and uploads playlist).
 With a key      the list, the video lengths and the About page come from the official API.
-Either way, preview frames and comments of the sampled videos come from public video pages.
+Either way, preview frames, comments and transcripts come from public video pages.
 
 1. Open https://console.cloud.google.com/ and create a project.
 2. In "APIs & Services" > "Library", enable "YouTube Data API v3".
@@ -98,6 +102,10 @@ async function main(argv: string[]): Promise<number> {
       "no-frames": { type: "boolean" },
       "no-comments": { type: "boolean" },
       "feed-only": { type: "boolean" },
+      "no-transcripts": { type: "boolean" },
+      "no-browser": { type: "boolean" },
+      "show-browser": { type: "boolean" },
+      "no-cache": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -108,6 +116,10 @@ async function main(argv: string[]): Promise<number> {
     noHistory: values["no-history"] || values["feed-only"],
     noFrames: values["no-frames"] || values["feed-only"],
     noComments: values["no-comments"] || values["feed-only"],
+    noTranscripts: values["no-transcripts"] || values["feed-only"],
+    noBrowser: values["no-browser"],
+    showBrowser: values["show-browser"],
+    noCache: values["no-cache"],
     // Progress goes to stderr so that a report piped from stdout stays clean.
     onProgress: process.stderr.isTTY ? (m: string) => process.stderr.write(`\r\x1b[K${m}`) : undefined,
   };
@@ -153,17 +165,7 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "snapshot") {
     if (!rest[0]) throw new Error("Usage: unslop-channel snapshot <channel> [--out file.json]");
     const { config } = loadConfig(values.config);
-    const snap = await fetchChannel(rest[0], {
-      apiKey: process.env.YOUTUBE_API_KEY,
-      maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
-      history: config.fetch.history && !reads.noHistory,
-      frames: config.fetch.frames && !reads.noFrames,
-      comments: config.fetch.comments && !reads.noComments,
-      maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
-      recentVideos: config.recentVideos,
-      mostViewedVideos: config.mostViewedVideos,
-      onProgress: reads.onProgress,
-    });
+    const snap = await readChannel({ channel: rest[0], transcriptsDir: values.transcripts, maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined, ...reads }, config);
     if (reads.onProgress) process.stderr.write("\r\x1b[K");
     emit(JSON.stringify(snap, null, 2) + "\n", values.out);
     return 0;
