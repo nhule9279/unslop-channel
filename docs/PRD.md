@@ -95,7 +95,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
 | Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Fix first at most, with another weak signal | Weak, lowest weight |
-| Signs of real human work: outside sources per video, corrections, About page | Bonus | measured | Never scored down | Medium |
+| Signs of real human work: outside sources per video, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources. See R5b | Bonus | measured | Never scored down. A factual channel without sources gets a note that does not change the result | Medium |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment | Warning only | n/a |
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
@@ -240,6 +240,19 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
 | Trust and listings | A policy-compliance tool that reads YouTube outside the API may be questioned by directories or by users. The README must describe it plainly |
 
 Done when: a creator can run one command on a channel handle and get a script repetition result, or a clear line saying why not.
+
+### R5b. Sources check that knows the channel's genre (built, not released)
+
+Goal: stop asking story and music channels for sources, and point out missing sources on factual channels.
+
+- **Genre.** From the YouTube category the creator picked for each video (watch page or API). Education, Science & Technology and News & Politics are factual. Film & Animation, Entertainment, Comedy and Gaming are story. Music is music. At least 3 videos, and more than half of the videos with a category, must point to the same genre. Without categories, fixed genre words in titles and descriptions are used (story, tale, bedtime, fairy tale and similar). Otherwise the genre is "not clear".
+- **User override.** `--genre` or `channel.genre` in the config wins over detection. The report always states the genre and the reason.
+- **Factual channels** with 5 or more videos and sources on fewer than 20% of them get a fix ("add 2 to 3 source links under each video") with the most-viewed videos that lack sources. It is shown as a note and never changes the result or the score.
+- **Story and music channels:** the report says sources are not expected for this genre and are not counted against the channel.
+- **Genre not clear and few sources:** the report suggests `--genre factual` if the channel explains real events.
+- **Reused footage** on factual or unclear channels adds a hint to credit outside footage (source and license) in the description.
+- **Known false positive.** A commentary or news channel filed under Entertainment is read as story. Override: `--genre factual`.
+- **Open.** Not yet calibrated on real channels. The 40-channel rerun must count factual notes on monetized and non-monetized channels before this note may ever count toward the result.
 
 ### R4. Hosted MCP for chat apps (paid service)
 
