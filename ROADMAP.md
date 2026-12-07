@@ -34,6 +34,7 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.
 - [x] No score anywhere; every rule says how far calibration backs it; channel judgment items leave the local product; still frames reported as Info; a compact summary for agents (#74)
 - [x] New HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript (#75)
 - [x] The report inline in Claude, ChatGPT and editors through MCP Apps; the channel-check skill presents it (#76)
+- [ ] Draft report: the script with times and marks on the first run, a before and after on a rerun, the 10 reviewer questions answered by the agent and never changing the result (#92, [spec](design/specs/2026-12-07-draft-report.md))
 
 ### 2b. Full history, frames and comments without a key
 
@@ -74,6 +75,7 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 Not ordered yet. Each needs written requirements first.
 
 - Evidence pack export for Partner Program applications and appeals
+- Sharing a draft's before and after as a picture (deferred from #92: secondary to the report itself)
 - `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - Policy change watch
 - Open dataset of results and outcomes, opt-in only
