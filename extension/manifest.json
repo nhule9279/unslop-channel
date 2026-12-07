@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Unslop Channel Check",
+  "version": "0.3.0",
+  "description": "Check your YouTube channel against published monetization policies",
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://i.ytimg.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "action": {
+    "default_title": "Check this channel"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "icons": {
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
+}
