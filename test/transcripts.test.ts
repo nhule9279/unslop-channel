@@ -6,7 +6,9 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { deepIds } from "../src/actions.ts";
 import { auditChannel, auditChannelInternal } from "../src/channel.ts";
+import { resolveConfig } from "../src/config.ts";
 import { channelReportMarkdown } from "../src/report.ts";
 import { attachFetchedTranscripts, openBrowser, parseJson3, parseTranscriptPanel, pickSpread, type BrowserReader } from "../src/ingest/transcripts.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
@@ -168,6 +170,17 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
     if (!("reason" in browser)) await browser.close();
     server.close();
   }
+});
+
+test("--deep reads a transcript for every closely checked video, not a spread sample", async () => {
+  const log: string[] = [];
+  const full = snapshot(40, { captions: "locked" });
+  const only = deepIds(full, resolveConfig({ recentVideos: 20, mostViewedVideos: 10 }));
+  assert.equal(only.length, 20);
+  const snap = await attachFetchedTranscripts(full, noPages, { ...base, sample: 12, only, openBrowser: reader((id) => ({ text: script(Number(id.slice(3))) }), log) });
+  const got = snap.videos.filter((v) => v.transcript).map((v) => v.id).sort();
+  assert.deepEqual(got, [...only].sort());
+  assert.equal(log.filter((x) => x !== "closed").length, 20);
 });
 
 test("a partial snapshot never gets No flags: the report says it could not check everything and to run again (#44)", () => {

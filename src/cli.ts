@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 import "./platform-node.ts";
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { autoHtml, reportPath } from "./cli-output.ts";
 import { parseArgs } from "node:util";
-import { channelCheck, compare, gate, readChannel } from "./actions.ts";
+import { channelCheck, compare, gate, readChannel, reportThumbnails } from "./actions.ts";
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { STAGES } from "./gate/index.ts";
 import { render } from "./report.ts";
+import { renderChannelHtml, verdictLine } from "./report-html.ts";
 import { TEMPLATES } from "./templates.ts";
 import type { Stage } from "./types.ts";
 import { VERSION } from "./version.ts";
@@ -30,8 +33,12 @@ Usage
   unslop-channel mcp                        Run as an MCP server (stdio)
 
 Options
-  --format md|json|html   Output format (default: md)
+  --format md|json|html   Output format. In a terminal with neither --format nor --out, a
+                          channel check writes an HTML report here and opens it; otherwise md
   --out <file>            Write the report to a file instead of the terminal
+  --no-open               Do not open the HTML report in the browser
+  --deep                  Read the transcript of every closely checked video (about 30),
+                          not a spread sample of about 12. Takes about a minute more
   --transcripts <folder>  Transcripts named <videoId>.txt|.md|.srt|.vtt (channel check)
   --previous <folder>     Earlier scripts of the channel (script stage)
   --judgments <file>      Reviewer verdicts to include (video gate only): [{ "id", "verdict", "note" }]
@@ -81,6 +88,17 @@ A channel check costs about 3 quota units per 50 videos, out of 10,000 free unit
 The key stays on your machine and is only sent to googleapis.com.
 `;
 
+function openFile(file: string): void {
+  const [cmd, args] = process.platform === "darwin" ? ["open", [file]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", file]] : ["xdg-open", [file]];
+  try {
+    const child = spawn(cmd, args as string[], { stdio: "ignore", detached: true });
+    child.on("error", () => process.stderr.write(`Open ${file} in your browser to see the report.\n`));
+    child.unref();
+  } catch {
+    process.stderr.write(`Open ${file} in your browser to see the report.\n`);
+  }
+}
+
 function emit(text: string, out?: string) {
   if (out) {
     writeFileSync(out, text);
@@ -93,7 +111,9 @@ async function main(argv: string[]): Promise<number> {
     args: argv,
     allowPositionals: true,
     options: {
-      format: { type: "string", default: "md" },
+      format: { type: "string" },
+      "no-open": { type: "boolean" },
+      deep: { type: "boolean" },
       out: { type: "string" },
       from: { type: "string" },
       transcripts: { type: "string" },
@@ -131,7 +151,7 @@ async function main(argv: string[]): Promise<number> {
   const resultCode = (code: 0 | 1 | 2): number => (values["exit-code"] ? code : 0);
   if (values.version) return emit(`${VERSION}\n`), 0;
   if (values.help || !cmd || cmd === "help") return emit(HELP), 0;
-  const format = values.format as "md" | "json" | "html";
+  const format = (values.format ?? "md") as "md" | "json" | "html";
   if (!["md", "json", "html"].includes(format)) throw new Error("--format must be md, json or html.");
 
   if (cmd === "check" || cmd === "gate") {
@@ -150,10 +170,21 @@ async function main(argv: string[]): Promise<number> {
       configPath: values.config,
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
       genre: values.genre,
+      deep: values.deep,
       ...reads,
     });
     if (reads.onProgress) process.stderr.write("\r\x1b[K");
-    emit(render(report, format), values.out);
+    const thumbnails = values.from || !(format === "html" || autoHtml(values, process.stdout.isTTY)) ? {} : await reportThumbnails(report);
+    if (autoHtml(values, process.stdout.isTTY)) {
+      const file = reportPath(report.channel.title);
+      writeFileSync(file, renderChannelHtml(report, { thumbnails }));
+      process.stdout.write(`${verdictLine(report)}. Report: ${file}\n`);
+      if (!values["no-open"]) openFile(file);
+    } else {
+      emit(format === "html" ? renderChannelHtml(report, { thumbnails }) : render(report, format), values.out);
+      if (process.stderr.isTTY) process.stderr.write(`${verdictLine(report)}.${values.out ? ` Report: ${values.out}` : ""}\n`);
+      if (format === "html" && values.out && process.stdout.isTTY && !values["no-open"]) openFile(values.out);
+    }
     return resultCode(report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0);
   }
 

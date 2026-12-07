@@ -34,14 +34,13 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## README hero image
 
-`assets/hero.png` is rendered from `assets/hero.html`, whose text is copied from the output of `node dist/cli.js check --from examples/channels/templated-channel.json`. If that output changes, update the HTML and render it again:
+`assets/hero.png` is a real run of the HTML report on the fictional `examples/channels/templated-channel.json`: the top of the report, its first fix and the share card it draws. Only the thumbnails are drawn by the script, because the fictional channel has none. When the report changes, render it again:
 
 ```bash
-cd assets && google-chrome --headless=new --hide-scrollbars --default-background-color=00000000 \
-  --force-device-scale-factor=2 --window-size=1000,516 --screenshot=hero.png "file://$PWD/hero.html"
+npx -p playwright-core node scripts/hero.ts /path/to/chrome
 ```
 
-Use fictional channels only. The image needs the Inter and JetBrains Mono fonts installed.
+Use fictional channels only.
 
 ## Releasing (maintainers)
 
