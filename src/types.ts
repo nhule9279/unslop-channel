@@ -64,6 +64,8 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
+  /** The transcript as timed lines, when the captions carried times. */
+  transcriptCues?: { t: number; text: string }[];
   /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
   transcriptSource?: "file" | "cache" | "captions" | "browser";
   /** Why there is no transcript, when one was looked for. */

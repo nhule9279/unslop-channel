@@ -12,6 +12,34 @@ export function captionsToText(raw: string): string {
     .join(" ");
 }
 
+/** A caption line and when it starts, in seconds. */
+export interface Cue {
+  t: number;
+  text: string;
+}
+
+const TIME = /^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->/;
+
+/** .srt / .vtt captions as timed lines, with cue numbers and tags removed. */
+export function captionsToCues(raw: string): Cue[] {
+  const out: Cue[] = [];
+  let current: Cue | undefined;
+  for (const line of raw.split(/\r?\n/)) {
+    const m = line.match(TIME);
+    if (m) {
+      current = { t: Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]!.padEnd(3, "0")) / 1000, text: "" };
+      out.push(current);
+      continue;
+    }
+    if (!line.trim()) {
+      current = undefined;
+      continue;
+    }
+    if (current) current.text = `${current.text} ${line.replace(/<[^>]+>/g, "").trim()}`.trim();
+  }
+  return out.filter((c) => c.text);
+}
+
 export function readTextFile(path: string): string {
   const raw = readFileSync(path, "utf8");
   return [".srt", ".vtt"].includes(extname(path).toLowerCase()) ? captionsToText(raw) : raw;
