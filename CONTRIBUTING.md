@@ -2,6 +2,8 @@
 
 Thanks for helping. Unslop is only useful if creators can trust the number, so most rules here protect that.
 
+Coding agents and contributors: the workflow (issues, specs, tests first, calibration, review) is in [AGENTS.md](AGENTS.md).
+
 ## Ground rules
 
 1. **Scores are computed by code.** A check is a pure function: data in, score and evidence out. No network and no model calls inside `src/checks/` or `src/gate/`.
