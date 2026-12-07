@@ -76,6 +76,11 @@ export interface ChannelSnapshot {
   fetchedAt?: string;
   /** What the reader could not get, in plain words. Shown under the report's limits. */
   notes?: string[];
+  /**
+   * Reads YouTube refused or that failed in bulk (a block, a verification page, most transcripts lost),
+   * in plain words. When set, the report is partial: a clean result is never given on it.
+   */
+  incomplete?: string[];
   videos: Video[];
 }
 
@@ -122,6 +127,10 @@ export interface ChannelReport {
   signals: SignalResult[];
   judgments: JudgmentItem[];
   topFixes: Fix[];
+  /** True when YouTube blocked or lost part of the reads. A partial report never says "No flags". */
+  partial?: boolean;
+  /** What was missing, in plain words, when partial. */
+  partialReasons?: string[];
   /** The channel's genre as far as sources are concerned, and why. */
   genre?: { genre: "factual" | "story" | "music" | "unknown"; by: "category" | "text" | "setting" | "none"; reason: string };
   limits: string[];

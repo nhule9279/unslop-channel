@@ -111,11 +111,17 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   // A reviewer's judgment can move the result to "Fix first", never to "Stop": only code-checked signals can do that.
   if (level === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) level = "review";
   const pending = judgments.filter((j) => !j.verdict).length;
+  // When YouTube blocked or lost part of the reads, what was skipped could have been flagged: a clean result is never given on it.
+  // A problem found in what was read still stands.
+  const partialReasons = snapshot.incomplete?.length ? snapshot.incomplete : undefined;
+  const partialClean = !!partialReasons && level === "pass";
+  if (partialClean) level = "skipped";
 
   const limits = [
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
     "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, viewer complaints) is shown as a note and does not set the score.",
   ];
+  if (partialReasons) limits.unshift(`Partial check: YouTube blocked or lost part of the reads (${partialReasons.join(" ")}) ${partialClean ? "No result is given on part of the data." : "The problems below were found in what was read; more may be in the rest."} Run again later.`);
   if (!enough) limits.unshift(`Not enough data: ${snapshot.videos.length} public video(s) were found and at least ${config.minVideos} are needed. No verdict or score is given.`);
   if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
   limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
@@ -130,6 +136,8 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const notes = signals.filter((s) => (WEAK_BASIS.has(s.id) || s.id === "human-signals") && s.level === "info" && /On its own this is a note/.test(s.summary));
   const summary = !enough
     ? `Not enough data: ${snapshot.videos.length} video(s) found, at least ${config.minVideos} needed. This is not a "No flags" result.`
+    : partialClean
+    ? `This channel could not be checked fully because YouTube blocked or lost part of the reads. Nothing was flagged in what was read, but that is not a "No flags" result. Run again later.`
     : !worst
     ? "Not enough data to score. See the limits below."
     : level === "pass"
@@ -145,10 +153,11 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     dataSource: snapshot.source,
     videosAnalyzed: recent.length,
     transcriptsAnalyzed: docs.length,
-    overall: { verdict: verdictOf(level), score: worst?.score ?? null, scoreLabel: "Unslop estimate, not YouTube data", level, worstSignal: worst?.id ?? null, summary },
+    overall: { verdict: verdictOf(level), score: partialClean ? null : (worst?.score ?? null), scoreLabel: "Unslop estimate, not YouTube data", level, worstSignal: worst?.id ?? null, summary },
     signals,
     judgments,
     topFixes: rankFixes(signals, judgments),
+    ...(partialReasons ? { partial: true, partialReasons } : {}),
     genre,
     limits,
   };

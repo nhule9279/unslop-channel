@@ -149,6 +149,9 @@ test("when YouTube refuses, reading stops there, nothing is retried and the repo
   assert.equal(blocked.source, "rss");
   assert.equal(blocked.videos.length, 3);
   assert.match(blocked.notes![0]!, /upload history could not be read/);
+  // Both blocks mark the snapshot incomplete, so the report cannot give a clean result on it (#44).
+  assert.match(snap.incomplete!.join(" "), /sampled videos: YouTube stopped answering after 2 of 6/);
+  assert.match(blocked.incomplete!.join(" "), /upload history/);
 });
 
 test("the readers can be turned off, and requests are spaced out", async () => {
