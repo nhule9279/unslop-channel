@@ -236,6 +236,8 @@ npm run build
 
 ## Roadmap
 
+The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it are in [docs/PRD.md](docs/PRD.md).
+
 - [x] v0.1: engine, CLI, MCP server, `channel-check` and `video-gate` skills
 - [x] Golden set built from YouTube's published allowed and not-allowed examples
 - [x] AI avatar presenters in the cut gate
