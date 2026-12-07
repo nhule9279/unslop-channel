@@ -3,6 +3,7 @@ import { sharedIntroOutro } from "../checks/scripts.ts";
 import type { Cue } from "../ingest/files.ts";
 import { maskedTokenSpans, maskedTokens, words } from "../text.ts";
 import { figureSourcedIn } from "./script.ts";
+import type { Mark, ScriptMeasures, Segment, Strength } from "../types.ts";
 import type { SourceRow } from "./sources.ts";
 
 /**
@@ -17,52 +18,11 @@ export const MIN_SHARED_WORDS = 12;
 /** Words at the start of a script compared as its opening. */
 export const OPENING_WORDS = 40;
 
-export interface Segment {
-  /** Seconds from the start of the video. */
-  start: number;
-  text: string;
-  /** True when the time is estimated from the word count, not read from captions. */
-  estimated: boolean;
-}
+export type { Mark, MarkKind, Segment, Strength, StrengthId } from "../types.ts";
 
-export type MarkKind = "shared" | "figure" | "stock" | "opening";
-
-export interface Mark {
-  /** Index of the segment the mark sits in. */
-  seg: number;
-  /** Character range inside that segment's text, end exclusive. */
-  from: number;
-  to: number;
-  kind: MarkKind;
-  /** For a shared passage: the earlier script it is also in, and where. */
-  ref?: string;
-  label?: string;
-  at?: number;
-  atEstimated?: boolean;
-  /** For a figure or a stock phrase: the text found. */
-  text?: string;
-}
-
-export type StrengthId = "new-phrasing" | "new-opening" | "own-title" | "own-thumbnail";
-
-export interface Strength {
-  id: StrengthId;
-  text: string;
-}
-
-export interface Annotation {
+export interface Annotation extends ScriptMeasures {
   segments: Segment[];
   marks: Mark[];
-  /** Share of the script's words that sit in marked shared passages; null without earlier scripts. */
-  sharedShare: number | null;
-  /** The earlier script with the most shared words, when there is one. */
-  sharedWith?: { ref: string; label: string };
-  /** How many earlier scripts were compared. */
-  compared: number;
-  figures: { total: number; sourced: number };
-  stockPhrases: number;
-  /** True when the opening shares no phrasing with any earlier opening; null without earlier scripts. */
-  newOpening: boolean | null;
 }
 
 export interface EarlierScript {
@@ -81,16 +41,17 @@ export function segmentsFromCues(cues: Cue[]): Segment[] {
   let cur: Segment | undefined;
   for (const c of cues) {
     if (!cur) {
-      cur = { start: c.t, text: c.text, estimated: false };
+      cur = { start: c.t, end: c.t, text: c.text, estimated: false };
       continue;
     }
     const span = c.t - cur.start;
     if ((span >= 15 && endsSentence(cur.text)) || span >= 30) {
-      out.push(cur);
-      cur = { start: c.t, text: c.text, estimated: false };
+      out.push({ ...cur, end: c.t });
+      cur = { start: c.t, end: c.t, text: c.text, estimated: false };
     } else cur.text = `${cur.text} ${c.text}`;
   }
-  if (cur) out.push(cur);
+  // The last caption has no next start: its length is estimated from its words.
+  if (cur) out.push({ ...cur, end: Math.round(cur.start + minutes(words(cur.text).length)) });
   return out;
 }
 
@@ -120,9 +81,9 @@ export function segmentsFromText(text: string): Segment[] {
   }
   let spoken = 0;
   return parts.map((p) => {
-    const seg = { start: Math.round(minutes(spoken)), text: p, estimated: true };
+    const start = Math.round(minutes(spoken));
     spoken += words(p).length;
-    return seg;
+    return { start, end: Math.round(minutes(spoken)), text: p, estimated: true };
   });
 }
 
@@ -286,7 +247,7 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
 }
 
 /** What is the creator's own in this draft, measured: only the items that are true are returned. */
-export function strengthsOf(a: Annotation, checks: { id: string; status: string; metrics?: Record<string, number> }[]): Strength[] {
+export function strengthsOf(a: Annotation, checks: { id: string; status: string; metrics?: Record<string, number | string | boolean> }[]): Strength[] {
   const out: Strength[] = [];
   if (a.sharedShare !== null && a.compared) {
     const pct = Math.round((1 - a.sharedShare) * 100);

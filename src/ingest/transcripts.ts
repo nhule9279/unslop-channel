@@ -91,7 +91,11 @@ export function parseTranscriptPanelCues(json: unknown): Cue[] {
 const usable = (text: string | undefined): text is string => !!text && text.split(/\s+/).length >= 20;
 
 export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): Promise<string | undefined> {
-  const cues = await readCaptionCues(fetcher, page);
+  return cuesToText(await readCaptionCues(fetcher, page));
+}
+
+/** Caption cues as one text, the way the transcript is kept. */
+export function cuesToText(cues: Cue[] | undefined): string | undefined {
   const text = cues ? clean(cues.map((c) => c.text).join(" ")) : "";
   return text || undefined;
 }

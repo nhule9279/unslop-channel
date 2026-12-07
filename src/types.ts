@@ -129,6 +129,87 @@ export interface Fix {
   level: Level;
   fix: string;
   evidence: Evidence[];
+  /** In a draft check: where in the script the fix applies, and the earlier script it matches. */
+  where?: { seg: number; at: number; estimated: boolean; match?: { ref: string; label: string; at?: number; estimated?: boolean } };
+}
+
+/** A stretch of the draft's script, with its time in the video. */
+export interface Segment {
+  /** Seconds from the start of the video. */
+  start: number;
+  end: number;
+  text: string;
+  /** True when the time is estimated from the word count, not read from captions. */
+  estimated: boolean;
+}
+
+export type MarkKind = "shared" | "figure" | "stock" | "opening";
+
+/** Where a finding sits in the script: a character range inside one segment. */
+export interface Mark {
+  seg: number;
+  from: number;
+  /** End exclusive. */
+  to: number;
+  kind: MarkKind;
+  /** For a shared passage: the earlier script it is also in, and where. */
+  ref?: string;
+  label?: string;
+  at?: number;
+  atEstimated?: boolean;
+  /** For a figure or a stock phrase: the text found. */
+  text?: string;
+}
+
+export type StrengthId = "new-phrasing" | "new-opening" | "own-title" | "own-thumbnail";
+
+export interface Strength {
+  id: StrengthId;
+  text: string;
+}
+
+/** What the draft's script measures, as the report shows it. Counts and shares, never a score. */
+export interface ScriptMeasures {
+  /** How many earlier scripts were compared. */
+  compared: number;
+  /** Share of the script's words in marked shared passages; null without earlier scripts. */
+  sharedShare: number | null;
+  sharedWith?: { ref: string; label: string };
+  figures: { total: number; sourced: number };
+  stockPhrases: number;
+  /** True when the opening shares no phrasing with any earlier opening; null without earlier scripts. */
+  newOpening: boolean | null;
+}
+
+/** The metrics a rerun compares, all counts or shares. */
+export interface DraftMetrics {
+  sharedShare?: number;
+  titleSameTemplate?: number;
+  thumbnailsAlike?: number;
+  figuresSourced?: number;
+  figuresTotal?: number;
+  stockPhrases?: number;
+}
+
+export interface HistoryFix {
+  id: string;
+  title: string;
+  at?: number;
+  estimated?: boolean;
+}
+
+/** Since the first run of this draft's history. Present only from the second run on. */
+export interface DraftHistory {
+  run: number;
+  firstRun: string;
+  lastRun: string;
+  before: DraftMetrics;
+  after: DraftMetrics;
+  /** Fixes from the last run that are gone now, still there, and new. */
+  fixed: HistoryFix[];
+  open: HistoryFix[];
+  new: HistoryFix[];
+  firstVerdict: Verdict;
 }
 
 export interface ChannelReport {
@@ -194,6 +275,14 @@ export interface GateReport {
   judgments: JudgmentItem[];
   topFixes: Fix[];
   limits: string[];
+  /** The script as the report shows it: segments with times, and where each finding sits. */
+  segments?: Segment[];
+  marks?: Mark[];
+  measures?: ScriptMeasures;
+  /** What is the creator's own in this draft, measured. Only true items are listed. */
+  strengths?: Strength[];
+  /** Before and after, on a rerun of the same draft on this machine. */
+  history?: DraftHistory;
 }
 
 /** What the user said about the draft, when they chose to. Never asked for. */
@@ -240,4 +329,12 @@ export interface DraftReport {
   judgments: JudgmentItem[];
   topFixes: Fix[];
   limits: string[];
+  /** The script as the report shows it: segments with times, and where each finding sits. */
+  segments?: Segment[];
+  marks?: Mark[];
+  measures?: ScriptMeasures;
+  /** What is the creator's own in this draft, measured. Only true items are listed. */
+  strengths?: Strength[];
+  /** Before and after, on a rerun of the same draft on this machine. */
+  history?: DraftHistory;
 }

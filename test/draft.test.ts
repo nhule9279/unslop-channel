@@ -289,6 +289,9 @@ test("an unlisted link whose captions repeat a published script is a Stop; a ref
   assert.equal(check(r, "script.repetition")!.evidence[0]!.ref, pid(0));
   assert.equal(r.verdict, "Stop");
   assert.match(r.limits.join(" "), /read from its public page on this machine/);
+  // Caption times come through (#92): the draft's segments are not estimated, and the fix names the published video.
+  assert.ok(r.segments!.length && r.segments!.every((s) => !s.estimated));
+  assert.equal(r.topFixes.find((f) => f.signalId === "script.repetition")!.where!.match!.ref, pid(0));
 
   const refused = linkStub({ draftStatus: 429 });
   await assert.rejects(detectTarget(link, undefined, refused.fetcher), /is not readable: YouTube answered HTTP 429\. Nothing else was tried\./);
@@ -310,4 +313,43 @@ test("an unlisted link with captions served only to a browser is read through th
   const none = linkStub({ draftTracks: "none" });
   const fresh = await draftCheck({ target: link, page: (await detectTarget(link, undefined, none.fetcher)).page, fetcher: none.fetcher, images: async () => null, channel: offline });
   assert.match(fresh.stages[1]!.reason!, /no captions yet/);
+});
+
+test("the script is kept in segments: .srt with its times, .md with ~ times; the title line is not narration (#92)", () => {
+  const fromSrt = run(folderWith({ "script.srt": srt(PARAS) }), { title: TITLE });
+  assert.ok(fromSrt.segments!.length >= 1 && fromSrt.segments!.every((s) => !s.estimated));
+  assert.equal(fromSrt.segments![0]!.start, 0);
+  const fromMd = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }));
+  assert.equal(fromMd.segments!.length, PARAS.length);
+  assert.ok(fromMd.segments!.every((s) => s.estimated));
+  assert.ok(!fromMd.segments!.some((s) => s.text.includes(TITLE)));
+  assert.equal(fromMd.measures!.compared, 0);
+  assert.equal(fromMd.measures!.sharedShare, null);
+  assert.deepEqual(fromMd.strengths, []);
+  // No script: no segments.
+  assert.equal(run(folderWith({ "draft.yaml": "idea: Why the keeper kept two clocks.\n" })).segments, undefined);
+});
+
+test("a repeated script: the fix points at the first shared passage and the earlier script it matches (#92)", () => {
+  const prev = tmp();
+  writeFileSync(join(prev, "old-episode.srt"), srt(PARAS));
+  const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }), { previousDir: prev });
+  const fix = r.topFixes.find((f) => f.signalId === "script.repetition")!;
+  assert.equal(fix.where!.seg, 0);
+  assert.equal(fix.where!.estimated, true);
+  assert.equal(fix.where!.match!.ref, "old-episode");
+  assert.ok(r.marks!.filter((m) => m.kind === "shared").length >= 1);
+  assert.ok(r.measures!.sharedShare! > 0.8);
+  assert.ok(!r.strengths!.some((s) => s.id === "new-phrasing"));
+});
+
+test("answers to the reviewer questions are shown but never change the verdict or add fixes (#92 decision 1)", () => {
+  const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
+  const plain = run(dir);
+  assert.equal(plain.verdict, "No flags");
+  const id = plain.judgments[0]!.id;
+  const answered = checkDraft(loadDraftFiles(dir), DEFAULT_CONFIG, [{ id, verdict: "fail", note: "Any channel could post this.", assessor: "agent" }]);
+  assert.equal(answered.verdict, "No flags");
+  assert.deepEqual(answered.topFixes, plain.topFixes);
+  assert.equal(answered.judgments[0]!.verdict!.note, "Any channel could post this.");
 });

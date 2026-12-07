@@ -1,15 +1,16 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { parse as parseYaml } from "yaml";
-import type { Config } from "../config.ts";
+import { bannedPhrases, type Config } from "../config.ts";
 import type { Doc } from "../checks/scripts.ts";
 import { docxToText } from "../ingest/docx.ts";
-import { captionsToText, readTextDir } from "../ingest/files.ts";
+import { captionsToCues, captionsToText, readTextDir, type Cue } from "../ingest/files.ts";
 import { GATE_JUDGMENTS, attachVerdicts } from "../judgments.ts";
 import { domainOf, words } from "../text.ts";
 import { verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
+import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "./annotate.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
 import { draftNotes } from "./notes.ts";
 import { gatePitch, type Pitch } from "./pitch.ts";
@@ -25,6 +26,8 @@ export interface ScriptFile {
   text: string;
   /** Captions carry no title line and no headings. */
   captions: boolean;
+  /** Caption times, when the captions had them. */
+  cues?: Cue[];
 }
 
 export function readScriptFile(path: string): ScriptFile {
@@ -32,7 +35,10 @@ export function readScriptFile(path: string): ScriptFile {
   if (!SCRIPT_EXT.includes(ext)) throw new Error(`Cannot read ${basename(path)} as a script. Use ${SCRIPT_EXT.join(", ")}.`);
   if (ext === ".docx") return { name: basename(path), text: docxToText(readFileSync(path)), captions: false };
   const raw = readFileSync(path, "utf8").replace(/^﻿/, "");
-  if (ext === ".srt" || ext === ".vtt") return { name: basename(path), text: captionsToText(raw), captions: true };
+  if (ext === ".srt" || ext === ".vtt") {
+    const cues = captionsToCues(raw);
+    return { name: basename(path), text: captionsToText(raw), captions: true, ...(cues.length ? { cues } : {}) };
+  }
   return { name: basename(path), text: raw.replace(/\r\n?/g, "\n"), captions: false };
 }
 
@@ -238,9 +244,9 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   const checks = (["pitch", "script", "cut"] as Stage[]).flatMap((s) => stageChecks[s] ?? []).map((c) => ({ ...c, verdict: verdictText(c.status) }));
 
   const judgments = attachVerdicts([...GATE_JUDGMENTS.pitch!, ...GATE_JUDGMENTS.script!, ...GATE_JUDGMENTS.cut!], verdicts);
-  let result: DraftReport["result"] = worst(checks);
-  // A reviewer's judgment can turn No flags into Fix first, never into Stop: only code-checked rules stop.
-  if (result === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) result = "warn";
+  // Answers to the reviewer questions are shown beside the result and never change it: only code-checked rules set it.
+  const result: DraftReport["result"] = worst(checks);
+  const annotation = script ? annotateScript(script, narration, input.sources ?? inferred, input.previous, config) : undefined;
 
   const m = input.manifest;
   const notes = draftNotes({
@@ -253,13 +259,13 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     figures: figuresIn(narration).length,
   });
 
-  const fixes: Omit<Fix, "rank">[] = [
-    ...checks
-      .filter((c) => c.fix && (c.status === "block" || c.status === "warn"))
-      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
-      .map((c) => ({ signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), fix: c.fix!, evidence: c.evidence.slice(0, 3) })),
-    ...judgments.filter((j) => j.verdict && j.verdict.verdict !== "pass").map((j) => ({ signalId: j.id, title: j.title, kind: "judgment" as const, level: j.verdict!.verdict, fix: j.verdict!.note, evidence: j.verdict!.evidence ?? [] })),
-  ].sort((a, b) => (a.level === b.level ? 0 : a.level === "fail" ? -1 : 1));
+  const fixes: Omit<Fix, "rank">[] = checks
+    .filter((c) => c.fix && (c.status === "block" || c.status === "warn"))
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+    .map((c) => {
+      const where = annotation ? whereIs(c.id, annotation) : undefined;
+      return { signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), fix: c.fix!, evidence: c.evidence.slice(0, 3), ...(where ? { where } : {}) };
+    });
 
   const limits = ['"No flags" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.', "Notes are what the tool could not determine. They never change the result."];
   const pending = judgments.filter((j) => !j.verdict).length;
@@ -281,7 +287,34 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     judgments,
     topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })),
     limits,
+    ...(annotation
+      ? {
+          segments: annotation.segments,
+          marks: annotation.marks,
+          measures: { compared: annotation.compared, sharedShare: annotation.sharedShare, ...(annotation.sharedWith ? { sharedWith: annotation.sharedWith } : {}), figures: annotation.figures, stockPhrases: annotation.stockPhrases, newOpening: annotation.newOpening },
+          strengths: strengthsOf(annotation, checks),
+        }
+      : {}),
   };
+}
+
+/** The script in segments with times, and where the findings sit. Captions keep their times; a written script gets estimated ones. */
+function annotateScript(script: ScriptFile, narration: string, sources: SourceRow[] | null, previous: Doc[] | undefined, config: Config): Annotation {
+  const segments = script.cues?.length
+    ? segmentsFromCues(script.cues)
+    : segmentsFromText(script.captions ? script.text : parseScript(narration, config.script.narrationLabel).map((s) => s.narration).filter(Boolean).join("\n\n"));
+  return annotate(segments, { previous, sources, stockPhrases: bannedPhrases(config), cfg: config.thresholds.scriptRepetition });
+}
+
+const MARK_FOR: Record<string, Annotation["marks"][number]["kind"]> = { "script.repetition": "shared", "script.stock-phrases": "stock", "script.figures": "figure" };
+
+/** The first place in the script a fix applies to, for the fixes that point at a passage. */
+function whereIs(checkId: string, a: Annotation): Fix["where"] {
+  const kind = MARK_FOR[checkId];
+  const m = kind && a.marks.find((x) => x.kind === kind);
+  if (!m) return undefined;
+  const seg = a.segments[m.seg]!;
+  return { seg: m.seg, at: seg.start, estimated: seg.estimated, ...(m.ref ? { match: { ref: m.ref, label: m.label ?? m.ref, ...(m.at !== undefined ? { at: m.at, estimated: !!m.atEstimated } : {}) } } : {}) };
 }
 
 function findFile(dir: string, names: string[]): string | undefined {

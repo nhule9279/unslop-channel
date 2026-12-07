@@ -8,6 +8,8 @@ export interface Doc {
   ref: string;
   label: string;
   text: string;
+  /** Caption times, when the text came from captions: used only to say where a shared passage sits. */
+  cues?: { t: number; text: string }[];
 }
 
 export interface Pair {

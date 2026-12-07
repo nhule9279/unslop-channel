@@ -10,12 +10,12 @@ import { sampleVideos } from "./sample.ts";
 import { checkDraft, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
 import { isTemplatePair } from "./checks/titles.ts";
 import { hashDistance } from "./phash.ts";
-import { attachTranscripts, loadSnapshot, readTextDir, readTextFile } from "./ingest/files.ts";
+import { attachTranscripts, loadSnapshot, readTextDir, readTextFile, type Cue } from "./ingest/files.ts";
 import { fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
 import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
 
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
-import { attachFetchedTranscripts, readCaptionTrack, type TranscriptOptions } from "./ingest/transcripts.ts";
+import { attachFetchedTranscripts, cuesToText, readCaptionCues, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
 import type { ChannelReport, ChannelSnapshot, Declarations, DraftReport, GateCheck, GateReport, JudgmentVerdict, Stage, Video } from "./types.ts";
 
@@ -213,9 +213,12 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
   const pages = input.fetcher ?? defaultPages();
   const reads = input.channel ?? {};
   let captions: string | undefined;
+  let cues: Cue[] | undefined;
   let refused: string | undefined;
   try {
-    captions = await readCaptionTrack(pages, page);
+    cues = await readCaptionCues(pages, page);
+    captions = cuesToText(cues);
+    if (!captions) cues = undefined;
     // Captions YouTube serves only to a browser are read the way a channel check reads them.
     if (!captions && page.captionTracks.length) {
       const one = await attachFetchedTranscripts({ channel: { id: page.channelId ?? "", title: "" }, source: "public-pages", videos: [{ id: page.id, title: page.title ?? page.id }] } as ChannelSnapshot, pages, {
@@ -228,6 +231,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
         onProgress: reads.onProgress,
       });
       captions = one.videos[0]?.transcript;
+      cues = one.videos[0]?.transcriptCues;
     }
   } catch (e) {
     refused = e instanceof Error ? e.message : String(e);
@@ -244,7 +248,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
   if (page.channelId && !refused) {
     const snapshot = await readChannel({ ...(input.channel ?? {}), channel: page.channelId, ...(input.fetcher ? { fetcher: input.fetcher } : {}) }, config);
     const published = snapshot.videos.filter((v) => v.id !== page.id);
-    previous = published.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
+    previous = published.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript!, ...(v.transcriptCues?.length ? { cues: v.transcriptCues } : {}) }));
     const { newest } = sampleVideos(published, config);
     extra.push(...compareWithChannel(page, newest, config, await draftThumbnail(page.id, input.images)));
   }
@@ -253,7 +257,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     name: page.title ?? page.id,
     reason: `${input.target} is an unlisted video`,
     link: `https://youtu.be/${page.id}`,
-    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true } : undefined,
+    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true, ...(cues?.length ? { cues } : {}) } : undefined,
     ...(captions ? {} : { noScriptReason: noScript }),
     title: input.title,
     ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
