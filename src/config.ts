@@ -31,7 +31,7 @@ export interface Config {
     transcriptSample: number;
     /** May the Chrome installed on this machine be started, hidden and with a temporary profile, to read the transcript panel of public video pages. */
     browser: boolean;
-    /** Keep fetched transcripts in this machine's cache folder so that the next run only reads new videos. */
+    /** Keep fetched transcripts and preview-frame hashes in this machine's cache folder so that the next run only reads new videos. */
     cache: boolean;
   };
   thresholds: {
