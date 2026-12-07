@@ -12,6 +12,8 @@ export interface Config {
     hostIsCredentialedHuman: boolean;
     /** What kind of channel this is, when detection from the YouTube categories and the videos' words gets it wrong. */
     genre?: "factual" | "story" | "music";
+    /** The channel's @handle, channel ID or URL, so a draft check can compare drafts with what the channel published. */
+    handle?: string;
   };
   /** How many of the newest videos the repetition checks look at. */
   recentVideos: number;
@@ -56,6 +58,12 @@ export interface Config {
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
     sensitivePersona: { failShare: number };
     reuse: { warnShare: number; blockShare: number };
+    /**
+     * Same outline as the channel's recent videos (#90). Each sentence's first skeletonTokens tokens after masking names, numbers
+     * and subject words; review: share of the draft's sentences in the same order as one recent video; minVideos: how many recent
+     * videos must reach it. scored: false keeps it at Fix first until calibration backs it; failShare is the share of recent videos for Stop then.
+     */
+    outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
   };
   script: {
@@ -93,6 +101,7 @@ export const DEFAULT_CONFIG: Config = {
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },
     sensitivePersona: { failShare: 0.3 },
     reuse: { warnShare: 0.5, blockShare: 0.8 },
+    outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false },
     verbatim: { runWords: 12, warnShare: 0.05, blockShare: 0.2 },
   },
   script: {
@@ -136,7 +145,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /** Keys that have no default, so they are absent from DEFAULT_CONFIG but still valid. */
-const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre", "draft.voice", "draft.presenter", "draft.footage", "draft.aiLabel"]);
+const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre", "channel.handle", "draft.voice", "draft.presenter", "draft.footage", "draft.aiLabel"]);
 
 function merge<T>(base: T, over: unknown, path: string): T {
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T;

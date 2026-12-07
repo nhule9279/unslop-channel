@@ -38,6 +38,8 @@ Usage
 
 Draft check (all optional; the check never asks anything)
   --draft | --channel     Force the kind of check when the target is ambiguous
+  --channel <@handle>     The channel a local draft belongs to: the draft is compared with
+                          its recent videos (or set channel.handle in unslop.config.yaml)
   --title <text>          The video's title (default: the script's first heading or line)
   --idea <sentence>       The video's question or point of view, to check the idea
   --vs <link>             A competing video, to check the idea against (repeatable)
@@ -126,9 +128,14 @@ function emit(text: string, out?: string) {
   } else process.stdout.write(text);
 }
 
+/** "--channel" alone forces a channel check; "--channel @handle" names a draft's channel. */
+function splitChannelFlag(argv: string[]): string[] {
+  return argv.map((a, i) => (a === "--channel" && (i === argv.length - 1 || argv[i + 1]!.startsWith("--")) ? "--channel-check" : a));
+}
+
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
-    args: argv,
+    args: splitChannelFlag(argv),
     allowPositionals: true,
     options: {
       format: { type: "string" },
@@ -152,7 +159,8 @@ async function main(argv: string[]): Promise<number> {
       "no-cache": { type: "boolean" },
       genre: { type: "string" },
       draft: { type: "boolean" },
-      channel: { type: "boolean" },
+      channel: { type: "string" },
+      "channel-check": { type: "boolean" },
       title: { type: "string" },
       idea: { type: "string" },
       vs: { type: "string", multiple: true },
@@ -191,14 +199,15 @@ async function main(argv: string[]): Promise<number> {
       emit(render(report, format), values.out);
       return resultCode(report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2);
     }
-    if (values.draft && values.channel) throw new Error("Use --draft or --channel, not both.");
-    const channelTarget = rest[0];
+    if (values.draft && values["channel-check"]) throw new Error("Use --draft or --channel, not both.");
+    const channelTarget = rest[0] ?? values.channel;
     if (!values.from && rest[0]) {
-      const detected = await detectTarget(rest[0], values.draft ? "draft" : values.channel ? "channel" : undefined);
+      const detected = await detectTarget(rest[0], values.draft ? "draft" : values["channel-check"] ? "channel" : undefined);
       if (detected.check === "draft") {
         const report = await draftCheck({
           target: rest[0],
           page: detected.page,
+          channelRef: values.channel,
           configPath: values.config,
           judgmentsPath: values.judgments,
           previousDir: values.previous,

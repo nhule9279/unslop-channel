@@ -184,6 +184,8 @@ export interface DraftCheckInput extends DraftFileOptions {
   target: string;
   configPath?: string;
   judgmentsPath?: string;
+  /** The channel a local draft belongs to (--channel @handle), to compare it with what the channel published. */
+  channelRef?: string;
   /** Set by detectTarget for a video link. */
   page?: WatchPage;
   /** For tests: stand-ins for the network. */
@@ -200,7 +202,18 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const { config } = loadConfig(input.configPath, dirs);
   const verdicts = loadVerdicts(input.judgmentsPath);
   const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
-  if (local) return checkDraft(loadDraftFiles(input.target, { ...input, declared }), config, verdicts);
+  if (local) {
+    const files = loadDraftFiles(input.target, { ...input, declared });
+    // The draft's channel: --channel <handle>, else channel.handle in the config. Never asked (#90).
+    const channel = input.channelRef ?? config.channel.handle;
+    if (channel && files.script) {
+      const ctx = await channelContext(channel, input, config);
+      files.previous = [...ctx.previous, ...(files.previous ?? [])];
+      files.channelName = ctx.name;
+      files.channelSeconds = ctx.seconds;
+    }
+    return checkDraft(files, config, verdicts);
+  }
   return checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
 }
 
@@ -245,13 +258,10 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
         ? `the video's captions could not be read${browserFailed ? ` (${browserFailed})` : ""}`
         : "YouTube serves this video's captions only to a browser, and the browser route is off (--no-browser)";
   const extra: GateCheck[] = [];
-  let previous: Doc[] | undefined;
+  let ctx: ChannelContext | undefined;
   if (page.channelId && !refused) {
-    const snapshot = await readChannel({ ...(input.channel ?? {}), channel: page.channelId, ...(input.fetcher ? { fetcher: input.fetcher } : {}) }, config);
-    const published = snapshot.videos.filter((v) => v.id !== page.id);
-    previous = published.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
-    const { newest } = sampleVideos(published, config);
-    extra.push(...compareWithChannel(page, newest, config, await draftThumbnail(page.id, input.images)));
+    ctx = await channelContext(page.channelId, input, config, page.id);
+    extra.push(...compareWithChannel(page, ctx.newest, config, await draftThumbnail(page.id, input.images)));
   }
   const vs = input.vs ?? [];
   return {
@@ -265,8 +275,32 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     idea: input.idea,
     vs,
     declared,
-    previous: [...(previous ?? []), ...(input.previousDir ? [...readTextDir(input.previousDir)].map(([n, text]) => ({ ref: n, label: n, text })) : [])],
+    description: page.description,
+    ...(ctx ? { channelName: ctx.name, channelSeconds: ctx.seconds } : {}),
+    previous: [...(ctx?.previous ?? []), ...(input.previousDir ? [...readTextDir(input.previousDir)].map(([n, text]) => ({ ref: n, label: n, text })) : [])],
     extraChecks: extra,
+  };
+}
+
+interface ChannelContext {
+  name: string;
+  /** Transcripts of the channel's published videos, newest first. */
+  previous: Doc[];
+  newest: Video[];
+  seconds: number[];
+}
+
+/** What a draft is compared with: the channel's published videos, read as a channel check reads them. */
+async function channelContext(channel: string, input: DraftCheckInput, config: Config, excludeId?: string): Promise<ChannelContext> {
+  const snapshot = await readChannel({ ...(input.channel ?? {}), channel, ...(input.fetcher ? { fetcher: input.fetcher } : {}) }, config);
+  const published = snapshot.videos.filter((v) => v.id !== excludeId);
+  const byDate = [...published].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  const { newest } = sampleVideos(published, config);
+  return {
+    name: snapshot.channel.title,
+    previous: byDate.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! })),
+    newest,
+    seconds: newest.map((v) => v.durationSeconds ?? 0).filter((x) => x > 60).slice(0, 12),
   };
 }
 
