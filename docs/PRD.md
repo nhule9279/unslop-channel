@@ -181,10 +181,14 @@ Done when: released, with the calibration run on the real channels showing no ne
 Goal: close gap 2. Make the strongest signal run for most users instead of the few who prepare a transcript folder.
 
 - A documented, low-effort way for an owner to bring their own transcripts: common caption formats (`.srt`, `.vtt`, plain text), and file names matched to videos by ID or title.
-- The report states how many of the sampled videos had a transcript, and treats a low share as "not enough to judge", not as "No flags".
+- The report separates three cases that look alike today, and never treats any of them as "No flags":
+  - **Not provided.** The video has speech, but Unslop was not given a transcript for it. This is the normal case today, because Unslop does not fetch transcripts.
+  - **Could not be read.** A file was provided but could not be parsed or matched to a video.
+  - **No speech.** The video has no narration to compare (music, ambience, silent footage). Script repetition does not apply.
+- When too few of the sampled videos have a transcript, the script repetition line reads "not enough to judge".
 - When transcripts are present, repeated titles are confirmed or cleared by the scripts, as today.
-- Unchanged constraint: no downloading captions from channels the user does not own.
-- Open question: whether to support fetching the owner's own captions through the official API with the owner's sign-in. It is convenient, but it adds an authorization flow to a tool that today needs no account. Decide before starting.
+- **Decided: no sign-in.** Unslop will not ask a creator to sign in to their YouTube account, even for their own captions. A sign-in prompt would cost more trust than the convenience is worth. The official API offers no other way to download captions: it requires the owner's authorization.
+- Open question: how transcripts reach Unslop without sign-in. Candidates are the creator's own script or caption files, transcripts handed over by the agent from a tool the creator already uses, and reading public captions directly. The last one conflicts with the "no captions from channels you do not own" line in the README and relies on an undocumented interface, so it needs an explicit decision.
 
 Done when: a creator can go from a channel handle to a script repetition result by following one section of the README.
 
@@ -243,7 +247,7 @@ What cannot be measured today: whether a channel that followed the report kept o
 
 ## 11. Open questions
 
-1. Should the owner be able to fetch their own captions through the official API (R3)?
+1. Without sign-in (decided), which route brings transcripts to Unslop (R3)?
 2. Who pays for and operates the hosted endpoint, and on whose API quota (R4)?
 3. What is the smallest outcomes dataset that would let a threshold be checked against reality, and how is consent recorded?
 4. Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?
