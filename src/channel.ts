@@ -11,6 +11,9 @@ import { verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, Fix, JudgmentItem, JudgmentVerdict, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
 
+/** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
+export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity"]);
+
 const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
 export function rankFixes(signals: SignalResult[], judgments: JudgmentItem[]): Fix[] {
@@ -65,7 +68,18 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     new Set(recent.map((v) => v.id)),
   );
 
-  const scored = signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail"));
+  // A weak-basis flag (titles, thumbnails) standing alone is a note, not a result: it does not set the verdict or the score.
+  // It counts when the scripts corroborate it, or when a second weak-basis signal flags the same videos' packaging.
+  const scriptsCorroborate = scripts.level === "review" || scripts.level === "fail";
+  const weakFlags = signals.filter((s) => WEAK_BASIS.has(s.id) && s.level === "review");
+  if (!scriptsCorroborate && weakFlags.length === 1) {
+    const lone = weakFlags[0]!;
+    lone.level = "info";
+    lone.verdict = verdictOf("info");
+    lone.summary += " On its own this is a note: it does not change the result.";
+  }
+  const enough = snapshot.videos.length >= config.minVideos;
+  const scored = enough ? signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
   const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
   let level: Level = worst ? worst.level : "skipped";
   // A reviewer's judgment can move the result to "Fix first", never to "Stop": only code-checked signals can do that.
@@ -74,8 +88,9 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
 
   const limits = [
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
-    "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization.",
+    "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization. A title or thumbnail pattern standing alone is shown as a note and does not set the score.",
   ];
+  if (!enough) limits.unshift(`Not enough data: ${snapshot.videos.length} public video(s) were found and at least ${config.minVideos} are needed. No verdict or score is given.`);
   if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
   limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
   if (snapshot.source === "rss") limits.push("No API key was used, so only the newest videos from the public feed were read (about 15), without durations or the About page.");
@@ -83,10 +98,13 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
 
-  const summary = !worst
+  const notes = signals.filter((s) => WEAK_BASIS.has(s.id) && s.level === "info" && /On its own this is a note/.test(s.summary));
+  const summary = !enough
+    ? `Not enough data: ${snapshot.videos.length} video(s) found, at least ${config.minVideos} needed. This is not a "No flags" result.`
+    : !worst
     ? "Not enough data to score. See the limits below."
     : level === "pass"
-      ? "None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here."
+      ? `None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here.${notes.length ? ` One note to read: ${notes[0]!.title.toLowerCase()}.` : ""}`
       : `Weakest area: ${worst.level === "pass" ? "a judgment item" : worst.title.toLowerCase()}.`;
 
   return {

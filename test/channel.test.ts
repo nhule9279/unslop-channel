@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { auditChannel } from "../src/channel.ts";
 import { resolveConfig, DEFAULT_CONFIG } from "../src/config.ts";
@@ -105,4 +106,45 @@ test("policy areas use YouTube's current headings", () => {
   assert.doesNotMatch(areas, /Inauthentic/);
   assert.match(areas, /Generic or Repetitive Content/);
   assert.match(areas, /Unsatisfying or Off-putting Content/);
+});
+
+const plain = (n: number, title = (i: number) => `A different subject number ${i} explained`): Video[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${String(i).padStart(10, "0")}`, title: title(i), description: `What episode ${i} covers and where its facts come from, in its own words.`, publishedAt: new Date(Date.UTC(2026, 0, 1 + i * 7)).toISOString() }));
+
+test("a channel with no videos, or fewer than five, gets no verdict and no score", () => {
+  for (const n of [0, 1, 4]) {
+    const r = auditChannel({ channel: { id: "x", title: "Tiny" }, source: "file", videos: plain(n) });
+    assert.equal(r.overall.level, "skipped", `${n} videos`);
+    assert.equal(r.overall.verdict, "Not measured");
+    assert.equal(r.overall.score, null);
+    assert.match(r.overall.summary, /Not enough data/);
+    assert.match(r.limits[0]!, /Not enough data/);
+  }
+  assert.equal(auditChannel({ channel: { id: "x", title: "Small" }, source: "file", videos: plain(5) }).overall.level, "pass");
+});
+
+test("one weak signal alone is a note and does not set the result; two weak signals together do", () => {
+  const titled = plain(12, (i) => `Top ${i + 3} Facts About Planet Number ${i}`);
+  const alone = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled });
+  const t = alone.signals.find((s) => s.id === "title-templating")!;
+  assert.equal(t.level, "info");
+  assert.match(t.summary, /On its own this is a note/);
+  assert.equal(alone.overall.level, "pass");
+  assert.equal(alone.overall.score, 100);
+  assert.match(alone.overall.summary, /One note to read: title templating/);
+  // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Fix first.
+  const both = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled.map((v) => ({ ...v, thumbnailHash: "00ff00ff00ff00ff" })) });
+  assert.equal(both.signals.find((s) => s.id === "title-templating")!.level, "review");
+  assert.equal(both.overall.level, "review");
+});
+
+test("the CLI exits 0 on a finished run whatever the result, and only reports the result as an exit code with --exit-code", () => {
+  const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+  const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" }).status;
+  const stop = new URL("../examples/channels/templated-channel.json", import.meta.url).pathname;
+  const clean = new URL("../examples/channels/original-channel.json", import.meta.url).pathname;
+  assert.equal(run("check", "--from", stop), 0);
+  assert.equal(run("check", "--from", stop, "--exit-code"), 2);
+  assert.equal(run("check", "--from", clean, "--exit-code"), 0);
+  assert.equal(run("check", "--from", "/no/such/file.json"), 3);
 });

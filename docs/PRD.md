@@ -27,7 +27,7 @@ The tools that exist today mostly go the wrong way. They either claim to detect 
 | Faceless or AI-avatar channel owner, already producing with an agent | A check that runs inside the production workflow and stops a bad video early | Video gate at pitch, script and cut; channel check before applying to the Partner Program |
 | On-camera creator who uses AI for scripts, b-roll or dubbing | Reassurance that is based on the policy, not on rumor | Channel check, mostly expecting "No flags" |
 | Creator who lost monetization or was rejected | A list of what to fix, with evidence, before re-applying | Channel check with transcripts |
-| Agency or operator running several channels | The same check on every channel, in CI | CLI exit codes, JSON output, per-channel config |
+| Agency or operator running several channels | The same check on every channel, in CI | `--exit-code`, JSON output, per-channel config |
 | Creator with no terminal (ChatGPT or Claude on the web) | The same report without installing anything | Not served today. A hosted version is planned as a paid service. See the roadmap |
 
 Not a target user: someone who wants a channel to look less AI-made without changing the content.
@@ -59,8 +59,8 @@ These are requirements, not preferences. A change that breaks one is not merged.
 
 1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. A reviewer's judgment (agent or person) can raise a warning, never a block, and never changes the score.
 2. **Measured or judged, always labelled.** Each finding is marked as measured, hard rule or judgment.
-3. **Worst signal wins.** The policy alignment number is the worst measured signal, not an average, because one policy area is enough to lose monetization.
-4. **Weak basis means flag only.** A signal with weak support in published policy (title patterns, thumbnails) can reach "Fix first" at most. It cannot reach "Stop" by itself.
+3. **Worst signal wins.** The policy alignment number is the worst measured signal, not an average, because one policy area is enough to lose monetization. A weak-basis signal standing alone does not take part (see 4).
+4. **Weak basis means flag only.** A signal with weak support in published policy (title patterns, thumbnails) can reach "Fix first" at most. It cannot reach "Stop" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Fix first".)
 5. **Every check ships with a false-positive test.** A legitimate channel that looks similar on the surface must pass.
 6. **No promises.** Reports say "alignment with the published policy". They never say "safe" or "guaranteed". "No flags" is not a pass.
 7. **Say so when nothing is wrong.** If no rule fires, the report says "No flags" and stops.
@@ -86,8 +86,8 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 | Signal | Policy area | Type | Highest verdict | Basis in policy |
 |---|---|---|---|---|
-| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | Flag by itself; counts toward Stop only when scripts repeat too | Weak |
-| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | Fix first at most; cleared when the scripts differ | Weak |
+| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
+| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
 | Script repetition (needs transcripts): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
@@ -96,7 +96,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
 
-**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**), policy alignment 0 to 100 (labelled as an Unslop estimate), the three things to fix first with evidence, then judgment items listed separately.
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**), policy alignment 0 to 100 (labelled as an Unslop estimate), the three things to fix first with evidence, then judgment items listed separately. A channel with fewer than 5 videos (`minVideos`) gets **Not measured** with no number, never "No flags".
 
 ### 6.2 Video gate
 
@@ -108,7 +108,7 @@ Question answered: "Is this video original enough to make?" Asked three times.
 | `script` | `script.md`, `sources.csv` | Facts and figures have no row in the source table, research is one encyclopedia page, the script reads a source word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
 | `cut` | `manifest.yaml` | Most of the running time is outside footage with nothing of the creator's own, outside material has no license, a real person's likeness or voice is generated without permission (cloned voice, real-face avatar), or realistic synthetic content is not disclosed |
 
-Each stage returns No flags, Fix first or Stop, with exit code 0, 1 or 2, so it works in CI. `init` writes commented templates for a new draft.
+Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit code is 0, 1 or 2, so it works in CI. Without the flag a finished run exits 0; 3 always means the run failed. `init` writes commented templates for a new draft.
 
 ### 6.3 Surfaces
 

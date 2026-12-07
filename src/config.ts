@@ -17,6 +17,8 @@ export interface Config {
   recentVideos: number;
   /** How many of the most viewed videos are added to that sample, when view counts are known. */
   mostViewedVideos: number;
+  /** Below this many videos a channel gets no verdict and no score: there is too little to judge. */
+  minVideos: number;
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
     /** maxDistance: how many of the 64 hash bits two thumbnails may differ by and still count as one layout. */
@@ -47,6 +49,7 @@ export const DEFAULT_CONFIG: Config = {
   channel: { hostIsCredentialedHuman: false },
   recentVideos: 20,
   mostViewedVideos: 10,
+  minVideos: 5,
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
