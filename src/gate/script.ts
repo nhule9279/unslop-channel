@@ -39,7 +39,7 @@ export function parseScript(markdown: string, narrationLabel: string | string[] 
 
 const ENCYCLOPEDIA = /(^|\.)(wikipedia\.org|britannica\.com|wikimedia\.org|fandom\.com)$/;
 
-function figuresIn(text: string): string[] {
+export function figuresIn(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
     const raw = m[0].replace(/,/g, "");
@@ -47,6 +47,12 @@ function figuresIn(text: string): string[] {
     if (raw.endsWith("%") || n >= 10) out.add(raw.replace(/%$/, ""));
   }
   return [...out];
+}
+
+/** A test for whether a figure appears in the source table. The source name counts too: a year often lives there, as in "O'Regan et al. (2000)". */
+export function figureSourcedIn(rows: SourceRow[]): (figure: string) => boolean {
+  const haystack = rows.map((r) => `${r.claim} ${r.quote} ${r.source}`).join(" ").replace(/,/g, "");
+  return (f) => new RegExp(`(^|[^\\d.])${f.replace(/,/g, "").replace(/%$/, "").replace(".", "\\.")}([^\\d]|$)`).test(haystack);
 }
 
 export interface ScriptInput {
@@ -111,10 +117,9 @@ export function gateScript(input: ScriptInput, config: Config): GateCheck[] {
       metrics: { fullTextShare: round(full / rows.length) },
     });
 
-    // The source name counts too: a year often lives there, as in "O'Regan et al. (2000)".
-    const haystack = rows.map((r) => `${r.claim} ${r.quote} ${r.source}`).join(" ").replace(/,/g, "");
+    const sourcedFigure = figureSourcedIn(rows);
     const figureRe = (f: string) => new RegExp(`(^|[^\\d.])${f.replace(".", "\\.")}([^\\d]|$)`);
-    const unsourced = figuresIn(narration).filter((f) => !figureRe(f).test(haystack));
+    const unsourced = figuresIn(narration).filter((f) => !sourcedFigure(f));
     const plain = narration.replace(/,(?=\d)/g, "");
     const lines = sentences(plain);
     checks.push({

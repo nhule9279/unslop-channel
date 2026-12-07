@@ -1,9 +1,9 @@
 import "./platform-node.ts";
 export * from "./types.ts";
 export { VERSION } from "./version.ts";
-export { DEFAULT_CONFIG, DEFAULT_BANNED_PHRASES, resolveConfig, type Config } from "./config.ts";
+export { DEFAULT_CONFIG, DEFAULT_BANNED_PHRASES, CALIBRATION, CALIBRATION_LABEL, resolveConfig, type Config } from "./config.ts";
 export { loadConfig, CONFIG_FILES } from "./config-file.ts";
-export { auditChannel, rankFixes } from "./channel.ts";
+export { auditChannel, auditChannelInternal, rankFixes, type InternalChannelResult } from "./channel.ts";
 export { checkTitles, isTemplatePair, titleClusters } from "./checks/titles.ts";
 export { checkThumbnails, largestThumbnailGroup } from "./checks/thumbnails.ts";
 export { perceptualHash, hashDistance } from "./phash.ts";
@@ -21,4 +21,4 @@ export { fetchChannel, parseFeed, parseChannelRef } from "./ingest/youtube.ts";
 export { loadSnapshot, attachTranscripts, readTextDir } from "./ingest/files.ts";
 export { render, channelReportMarkdown, gateReportMarkdown } from "./report.ts";
 export { explanations } from "./explain.ts";
-export { CHANNEL_JUDGMENTS, GATE_JUDGMENTS } from "./judgments.ts";
+export { GATE_JUDGMENTS } from "./judgments.ts";

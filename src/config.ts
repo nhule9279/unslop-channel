@@ -1,3 +1,4 @@
+import type { Declarations } from "./types.ts";
 
 /**
  * Every threshold lives here and can be overridden per channel in
@@ -11,12 +12,14 @@ export interface Config {
     hostIsCredentialedHuman: boolean;
     /** What kind of channel this is, when detection from the YouTube categories and the videos' words gets it wrong. */
     genre?: "factual" | "story" | "music";
+    /** The channel's @handle, channel ID or URL, so a draft check can compare drafts with what the channel published. */
+    handle?: string;
   };
   /** How many of the newest videos the repetition checks look at. */
   recentVideos: number;
   /** How many of the most viewed videos are added to that sample, when view counts are known. */
   mostViewedVideos: number;
-  /** Below this many videos a channel gets no verdict and no score: there is too little to judge. */
+  /** Below this many videos a channel gets no verdict: there is too little to judge. */
   minVideos: number;
   /** What a channel check reads from public YouTube pages beyond the feed. Each can be turned off. */
   fetch: {
@@ -32,6 +35,8 @@ export interface Config {
     browser: boolean;
     /** Keep fetched transcripts, preview-frame hashes, the upload list and older videos' comments in this machine's cache folder so that the next run only reads new videos. */
     cache: boolean;
+    /** May a draft check search YouTube's public search page for competing videos when none are given (--no-search turns it off). */
+    search: boolean;
   };
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
@@ -39,6 +44,13 @@ export interface Config {
     thumbnailSimilarity: { maxDistance: number; reviewShare: number };
     /** maxDistance: hash bits two frames may differ by and still be the same shot. edgeSeconds: start and end of a video left out, where an intro or outro sits. */
     visualReuse: { maxDistance: number; edgeSeconds: number; reviewShare: number };
+    /**
+     * Held pictures (#71). minHoldSeconds: a picture shown this long counts as held. videoShare: a video is slideshow-like when held
+     * pictures fill this share of it and it has at least max(3, minDistinctPer10Min per 10 minutes) different ones. reviewShare: share of
+     * sampled videos that are slideshow-like for a flag (Fix first at most, weak basis). scored: false keeps the signal at Info
+     * ("being calibrated"); the 0.3.0 matched-pairs run did not show held pictures separating channels well enough to score them.
+     */
+    stillFrames: { minHoldSeconds: number; videoShare: number; minDistinctPer10Min: number; reviewShare: number; scored: boolean };
     /** minPerVideo: complaint comments a video needs before it counts. */
     viewerComplaints: { minPerVideo: number; reviewShare: number };
     /** factualNoteShare: below this share of sampled videos citing sources, a factual channel gets a note. Never a result. */
@@ -48,7 +60,15 @@ export interface Config {
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
     sensitivePersona: { failShare: number };
     reuse: { warnShare: number; blockShare: number };
+    /**
+     * Same outline as the channel's recent videos (#90). Each sentence's first skeletonTokens tokens after masking names, numbers
+     * and subject words; review: share of the draft's sentences in the same order as one recent video; minVideos: how many recent
+     * videos must reach it. scored: false keeps it at Fix first until calibration backs it; failShare is the share of recent videos for Stop then.
+     */
+    outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean; maxWordsPerSentence: number };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
+    /** The draft against competing videos (#90 item 2). Stop on word-for-word copying only once calibrated. */
+    competitorCopy: { scored: boolean; max: number; maxAgeYears: number; minSeconds: number; maxQuotedShare: number };
   };
   script: {
     /** Label (or labels) that introduce narration inside a section, as in "**Narration:**". Common labels in several languages are recognised without being listed. */
@@ -60,6 +80,8 @@ export interface Config {
     maxSectionSeconds: number | null;
     minSources: number;
   };
+  /** Facts about every draft of this channel, so their notes are hidden. Optional; never asked for. */
+  draft: Declarations;
   useDefaultBannedPhrases: boolean;
   /** Channel-specific phrases to flag in scripts, on top of the defaults. */
   bannedPhrases: string[];
@@ -70,11 +92,12 @@ export const DEFAULT_CONFIG: Config = {
   recentVideos: 20,
   mostViewedVideos: 10,
   minVideos: 5,
-  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true },
+  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true, search: true },
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
     visualReuse: { maxDistance: 6, edgeSeconds: 20, reviewShare: 0.3 },
+    stillFrames: { minHoldSeconds: 4, videoShare: 0.5, minDistinctPer10Min: 8, reviewShare: 0.5, scored: false },
     viewerComplaints: { minPerVideo: 2, reviewShare: 0.3 },
     sourceCiting: { factualNoteShare: 0.2 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },
@@ -82,7 +105,9 @@ export const DEFAULT_CONFIG: Config = {
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },
     sensitivePersona: { failShare: 0.3 },
     reuse: { warnShare: 0.5, blockShare: 0.8 },
+    outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false, maxWordsPerSentence: 60 },
     verbatim: { runWords: 12, warnShare: 0.05, blockShare: 0.2 },
+    competitorCopy: { scored: false, max: 5, maxAgeYears: 3, minSeconds: 240, maxQuotedShare: 0.4 },
   },
   script: {
     narrationLabel: "Narration",
@@ -92,6 +117,7 @@ export const DEFAULT_CONFIG: Config = {
     maxSectionSeconds: null,
     minSources: 3,
   },
+  draft: {},
   useDefaultBannedPhrases: true,
   bannedPhrases: [],
 };
@@ -124,7 +150,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /** Keys that have no default, so they are absent from DEFAULT_CONFIG but still valid. */
-const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre"]);
+const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre", "channel.handle", "draft.voice", "draft.presenter", "draft.footage", "draft.aiLabel"]);
 
 function merge<T>(base: T, over: unknown, path: string): T {
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T;
@@ -150,3 +176,30 @@ export function resolveConfig(overrides?: unknown): Config {
 export function bannedPhrases(config: Config): string[] {
   return [...(config.useDefaultBannedPhrases ? DEFAULT_BANNED_PHRASES : []), ...config.bannedPhrases];
 }
+
+/**
+ * How far calibration backs each rule. Not a threshold and not configurable: it records the result of
+ * the last calibration run and changes only in a calibration pull request that states the numbers.
+ * Run of 2026-12-07 (0.3.0): 59 popularity-matched pairs of demonetized and monetized channels.
+ * mass-production 19 / 4 (sign test p 0.003); thumbnail-similarity 8 / 2 (p 0.11, long-form only 6 / 0);
+ * title-templating, visual-reuse, script-repetition and viewer-complaints did not separate; still frames
+ * pointed the right way and are not scored yet (#71). sensitive-persona is a hard rule from the policy text.
+ */
+export const CALIBRATION: Record<string, { label: import("./types.ts").CalibrationLabel; note: string }> = {
+  "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (19 pairs to 4)." },
+  "thumbnail-similarity": { label: "early", note: "Points the right way, but too few channels were flagged to be sure (8 pairs to 2)." },
+  "sensitive-persona": { label: "policy-rule", note: "A hard rule taken from the policy text, not a statistical signal." },
+  "title-templating": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "visual-reuse": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "script-repetition": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "viewer-complaints": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "still-frames": { label: "being-calibrated", note: "Reported only. Pointed the right way in the last run; not part of any result yet." },
+};
+
+export const CALIBRATION_LABEL: Record<import("./types.ts").CalibrationLabel, string> = {
+  backed: "Backed by calibration",
+  early: "Early signal",
+  "policy-rule": "Policy rule",
+  "not-yet": "Not calibrated yet",
+  "being-calibrated": "Being calibrated",
+};

@@ -5,6 +5,7 @@ import { auditChannel } from "../src/channel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { gateCut, type CutManifest } from "../src/gate/cut.ts";
 import { buildGateReport } from "../src/gate/index.ts";
+import { checkDraft } from "../src/gate/draft.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
 
 interface Case { id: string; kind: "channel" | "cut"; officialExample: string; expect?: string; snapshot?: ChannelSnapshot; manifest?: CutManifest }
@@ -38,5 +39,14 @@ for (const c of load("not-allowed")) {
     const r = run(c);
     assert.notEqual(r.verdict, "No flags");
     assert.ok(r.flagged.includes(c.expect!), `expected ${c.expect}, got ${r.flagged.join(", ") || "nothing"}`);
+  });
+}
+
+// Every allowed draft, run as a draft check with nothing else given, is No flags or Not checked; notes never become a fix (#84 test 11).
+for (const c of load("allowed").filter((x) => x.kind === "cut")) {
+  test(`golden allowed as a draft check: ${c.id} is No flags or Not checked`, () => {
+    const r = checkDraft({ name: c.id, reason: "golden case", manifest: c.manifest }, DEFAULT_CONFIG);
+    assert.ok(["No flags", "Not checked"].includes(r.verdict), `${r.verdict}: ${r.checks.filter((x) => x.status === "warn" || x.status === "block").map((x) => x.id).join(", ")}`);
+    assert.ok(!r.topFixes.some((f) => f.signalId.startsWith("note.")));
   });
 }

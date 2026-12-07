@@ -14,6 +14,8 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 | 0.1.3 | Ready for MCP and plugin directories (`server.json`, pinned launcher), each release listed on the official MCP Registry |
 | 0.2.0 | Look-alike thumbnail check with a perceptual hash. Fix first at most, never Stop by itself |
 | 0.3.0 | Without a key: the whole upload history, reused footage measured on preview frames, viewer complaints in public comments, and transcripts read by Unslop itself (files, cache, caption track, then the installed Chrome, hidden). A weak signal standing alone is a note; fewer than 5 videos is "Not measured"; a finished run exits 0 unless `--exit-code` is passed |
+| 0.4.0 | No 0-100 score: the verdict, how many measured rules were flagged, and how far calibration backs each rule. A new HTML report with a share card, written and opened after a terminal run; `--deep`; the report inline in agents through MCP Apps. Partial reads (YouTube blocking) never read as "No flags". Still frames reported as Info. Channel judgment items move to the hosted version |
+| 0.5.0 | One `check` for channels and drafts: a folder, any script file (.md, .txt, .docx, .srt, .vtt) or an unlisted link, nothing to fill in, notes instead of questions. Draft checks for the same outline as the channel's recent videos, the title against the script, and copying a competitor's video (an automatic search, `--no-search` to turn it off), all Fix first at most until calibrated. Ads on this video in its own section, never part of the result. The draft report marks the script with times, and a rerun shows before and after |
 
 ## Now
 
@@ -26,7 +28,25 @@ Be findable where creators and agent users already look.
 - [ ] awesome-mcp-servers (after Glama is live)
 - [ ] Claude plugin directory (deferred until the account meets the directory's verification requirement)
 
-### 2. Full history, frames and comments without a key
+### 2. A report worth keeping and sharing
+
+Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.3.0 calibration showed a single 0-100 number does not predict monetization, so the report leads with what was found and what to fix.
+
+- [x] No score anywhere; every rule says how far calibration backs it; channel judgment items leave the local product; still frames reported as Info; a compact summary for agents (#74)
+- [x] New HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript (#75)
+- [x] The report inline in Claude, ChatGPT and editors through MCP Apps; the channel-check skill presents it (#76)
+- [x] Draft report: the script with times and marks on the first run, a before and after on a rerun, the 10 reviewer questions answered by the agent and never changing the result (#92, [spec](design/specs/2026-12-07-draft-report.md))
+
+### 3. Check a draft without a form
+
+Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
+
+- [x] Round 1: `check <folder | script file | unlisted link>`, any script format including .docx, notes instead of questions, missing input is Not checked (#84)
+- [x] Content checks: same outline as the channel's recent videos (Fix first at most, calibration did not separate), title vs script, ads on this video in its own section (#90, [spec](design/specs/2026-12-07-draft-content-checks.md))
+- [x] Competitor copying: `--vs` links or an automatic search of YouTube's public search page for the title (`--no-search` turns it off); word for word, reworded and same outline against competitors' transcripts, Fix first until calibrated (#90)
+- [ ] Round 2: read the local video file (ffmpeg), its own spec
+
+### 2b. Full history, frames and comments without a key
 
 Built and waiting for a live run and calibration before release.
 
@@ -58,15 +78,17 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
 - Captions are served only to a real browser on a home connection, so transcripts here come from what the user or their agent provides.
 - This is the commercial offering. The CLI, MCP server and skills stay free and open source. At launch both run the same checks and thresholds; hosted-only features may come later.
+- Hosted only: the reviewer questions code cannot measure (could you tell the videos apart, does each video add something, is the material the channel's own, and the rest), answered by the service's AI, shown apart from measured results and never able to return Stop.
 
 ## Later
 
 Not ordered yet. Each needs written requirements first.
 
 - Evidence pack export for Partner Program applications and appeals
+- Sharing a draft's before and after as a picture (deferred from #92: secondary to the report itself)
 - `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - Policy change watch
-- Open dataset of scores and outcomes, opt-in only
+- Open dataset of results and outcomes, opt-in only
 - Measuring reused footage from the creator's own video file, beyond preview frames and the declared manifest
 - Thumbnails that share a style without being the same picture, if a way is found that does not flag consistent branding
 - More languages for stock phrases, sensitive-topic detection and rubrics

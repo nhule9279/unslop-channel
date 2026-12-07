@@ -32,14 +32,14 @@ test("false positive guard: a channel where most titles start with Why passes", 
     DEFAULT_CONFIG,
   );
   assert.equal(r.level, "pass");
-  assert.equal(r.score, 100);
+  assert.equal(r.strength, 100);
 });
 
 test("templated titles alone are only a flag, never a fail", () => {
   const titles = ["Mars", "Venus", "Jupiter", "Saturn", "Pluto", "Titan"].map((p) => `Top 10 Facts About ${p}`);
   const alone = checkTitles(vids(titles), DEFAULT_CONFIG);
   assert.equal(alone.level, "review");
-  assert.ok(alone.score! > 40);
+  assert.ok(alone.strength! > 40);
   assert.match(alone.summary, /only a flag/);
 });
 
@@ -48,7 +48,7 @@ test("templated titles fail when scripts repeat, and are cleared when scripts di
   assert.equal(checkTitles(vids(titles), DEFAULT_CONFIG, "fail").level, "fail");
   const cleared = checkTitles(vids(titles), DEFAULT_CONFIG, "pass");
   assert.equal(cleared.level, "info");
-  assert.ok(cleared.score! > 70);
+  assert.ok(cleared.strength! > 70);
   assert.equal(cleared.fix, undefined);
 });
 

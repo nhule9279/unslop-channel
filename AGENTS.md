@@ -26,6 +26,7 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 ## Who takes which issue
 
 - Issues are labelled `agent:claude` or `agent:grok`. Take only issues labelled for you. An unlabelled issue belongs to the maintainer until they label it.
+- Grok is woken by an issue being assigned, not by a label. A workflow assigns an issue to the maintainer's account (the only account on the repository) as soon as it gets the `agent:grok` label, so add that label only when the work can start (for example, after the issue it depends on is merged). Issues for Claude are never assigned. Whoever is woken by an assignment still checks the label and takes only issues labelled for them.
 - Default split: Claude owns the scoring core (`src/checks/`, `src/gate/`, `src/config.ts`, `src/explain.ts`), calibration and releases. Grok takes work that stands apart: the future browser extension, translated READMEs under `docs/readme/`, examples and documentation.
 - If your issue needs a change in a file the other agent owns, say so in the issue before you change it.
 - Branch name: `<agent>/<issue-number>-<short-slug>`, for example `grok/42-readme-vi`.

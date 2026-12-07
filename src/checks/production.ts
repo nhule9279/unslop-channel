@@ -1,6 +1,6 @@
 import type { Config } from "../config.ts";
-import type { Evidence, SignalResult, Video } from "../types.ts";
-import { levelFromScore, round, scoreFromRatio } from "../text.ts";
+import type { Evidence, CheckResult, Video } from "../types.ts";
+import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
 export const MASS_PRODUCTION_ID = "mass-production";
 
@@ -18,7 +18,7 @@ export function uniqueDescriptionChars(descriptions: string[]): number[] {
  * descriptions that are pure boilerplate. Uniform video length is reported
  * but never scored, because a consistent format is normal for a real channel.
  */
-export function checkProduction(videos: Video[], config: Config): SignalResult {
+export function checkProduction(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.massProduction;
   const base = {
     id: MASS_PRODUCTION_ID,
@@ -30,7 +30,7 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
     .filter((v) => v.publishedAt && !Number.isNaN(Date.parse(v.publishedAt)))
     .sort((a, b) => Date.parse(a.publishedAt!) - Date.parse(b.publishedAt!));
   if (dated.length < 5) {
-    return { ...base, level: "skipped", score: null, summary: `Needs at least 5 dated videos; found ${dated.length}.`, evidence: [], metrics: { videos: dated.length } };
+    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 dated videos; found ${dated.length}.`, evidence: [], metrics: { videos: dated.length } };
   }
   const evidence: Evidence[] = [];
   let bursts = 0;
@@ -64,28 +64,28 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   const boilerCfg = config.thresholds.boilerplateDescriptions;
   const boilerShare = unique.filter((n) => n < boilerCfg.minUniqueChars).length / videos.length;
 
-  let score = scoreFromRatio(burstShare, cfg.reviewShare, cfg.failShare);
+  let strength = strengthFromRatio(burstShare, cfg.reviewShare, cfg.failShare);
   const notes: string[] = [];
   if (bursts > 0) notes.push(`${bursts} of ${dated.length - 1} uploads came less than ${cfg.burstMinutes} minutes after the previous one`);
   if (dayBurstShare >= cfg.perDayShareReview) {
-    score = Math.min(score, 60);
+    strength = Math.min(strength, 60);
     notes.push(`${dayBurstCount} of ${dated.length} videos went up ${cfg.perDayBurst} or more within 24 hours`);
   }
   if (maxPerDay >= cfg.maxPerDayReview) {
-    score = Math.min(score, 60);
+    strength = Math.min(strength, 60);
     notes.push(`up to ${maxPerDay} uploads in one day`);
   }
   if (boilerShare >= boilerCfg.reviewShare) {
-    score = Math.min(score, 60);
+    strength = Math.min(strength, 60);
     notes.push(`${Math.round(boilerShare * 100)}% of descriptions say nothing specific to their video`);
   }
-  const level = levelFromScore(score);
-  // Daily bursts, many uploads in a day and boilerplate descriptions each cap the score at 60.
+  const level = levelFromStrength(strength);
+  // Daily bursts, many uploads in a day and boilerplate descriptions each cap the strength at 60.
   // Two or three of them together do not lower it further, so say so instead of leaving it unexplained.
-  const capped = notes.length >= 2 && score === 60;
+  const capped = notes.length >= 2 && strength === 60;
 
   const durations = videos.map((v) => v.durationSeconds).filter((d): d is number => typeof d === "number" && d > 0);
-  const metrics: SignalResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), dayBurstShare: round(dayBurstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
+  const metrics: CheckResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), dayBurstShare: round(dayBurstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
   if (durations.length >= 5) {
     const mean = durations.reduce((s, d) => s + d, 0) / durations.length;
     const sd = Math.sqrt(durations.reduce((s, d) => s + (d - mean) ** 2, 0) / durations.length);
@@ -94,7 +94,7 @@ export function checkProduction(videos: Video[], config: Config): SignalResult {
   return {
     ...base,
     level,
-    score,
+    strength,
     summary: notes.length ? `${notes.join("; ")}.${capped ? " These signs do not add up: together they still count as one flag." : ""}` : "Upload timing and descriptions do not look batch-produced.",
     fix:
       level === "pass"

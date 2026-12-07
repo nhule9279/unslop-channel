@@ -8,7 +8,7 @@ Last updated: 2026-12-07.
 
 Unslop tells a YouTube creator what would get a faceless or AI-assisted channel demonetized, before they publish. It checks a channel and each video draft against the monetization policies YouTube has published, and returns a verdict with the three things to fix first and the evidence for each.
 
-It is a free, open-source engine that runs on the creator's machine, behind a CLI, an MCP server and two agent skills. Scores are computed by code. The agent explains the result; it does not produce it.
+It is a free, open-source engine that runs on the creator's machine, behind a CLI, an MCP server and two agent skills. Results are computed by code. The agent explains the result; it does not produce it.
 
 ## 2. Problem
 
@@ -37,7 +37,7 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 ### Goals
 
 - **G1. Policy-grounded.** Every check maps to a published YouTube policy, and says how strong that basis is.
-- **G2. Deterministic.** The same input always gives the same score. No model call inside a check.
+- **G2. Deterministic.** The same input always gives the same result. No model call inside a check.
 - **G3. No false alarms on allowed content.** A legitimate creator being told to "fix" allowed content is the worst failure the product can have.
 - **G4. Evidence first.** Every finding quotes the titles, videos or lines it counted.
 - **G5. Early.** The video gate asks the question at the stage where the fix is cheapest.
@@ -58,9 +58,9 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 
 These are requirements, not preferences. A change that breaks one is not merged.
 
-1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. A reviewer's judgment (agent or person) can raise a warning, never a block, and never changes the score.
+1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. In a draft check, a reviewer's answers (agent or person) are shown beside the result and never change it (#92); in the one-stage gate commands a judgment can raise a warning, never a block. The channel check has no judgment items in the local product (see R7).
 2. **Measured or judged, always labelled.** Each finding is marked as measured, hard rule or judgment.
-3. **Worst signal wins.** The policy alignment number is the worst measured signal, not an average, because one policy area is enough to lose monetization. A weak-basis signal standing alone does not take part (see 4).
+3. **Most serious flag wins, and there is no score.** The result is set by the most serious measured flag, not an average, because one policy area is enough to lose monetization. A weak-basis signal standing alone does not take part (see 4). No 0-100 number is shown: on matched channels it did not predict monetization (R7).
 4. **Weak basis means flag only.** A signal with weak support in published policy, or with numbers not yet checked against outcomes (title patterns, thumbnails, reused footage from preview frames, viewer complaints) can reach "Fix first" at most. It cannot reach "Stop" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Fix first".)
 5. **Every check ships with a false-positive test.** A legitimate channel that looks similar on the surface must pass.
 6. **No promises.** Reports say "alignment with the published policy". They never say "safe" or "guaranteed". "No flags" is not a pass.
@@ -90,29 +90,46 @@ Question answered: "Is this channel at risk of losing monetization?"
 |---|---|---|---|---|
 | Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
 | Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
-| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds). Still-picture share is reported, never scored | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
+| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds) | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
+| Still frames: videos that are mostly held pictures, one after another, on the same preview frames (#71) | Generic or Repetitive Content | measured | Info, "being calibrated": never changes the result. When calibration supports scoring, a note by itself and Fix first at most | Weak |
 | Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest verdict is Fix first): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
 | Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Fix first at most, with another weak signal | Weak, lowest weight |
 | Signs of real human work: outside sources per video, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources. See R5b | Bonus | measured | Never scored down. A factual channel without sources gets a note that does not change the result | Medium |
-| Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment | Warning only | n/a |
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
 
-**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**), policy alignment 0 to 100 (labelled as an Unslop estimate), the three things to fix first with evidence, then judgment items listed separately. A channel with fewer than 5 videos (`minVideos`) gets **Not measured** with no number, never "No flags".
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**) with the count of rules flagged, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not measured**, never "No flags".
 
 ### 6.2 Video gate
 
-Question answered: "Is this video original enough to make?" Asked three times.
+Question answered: "Is this video original enough to make?" One command, `check <target>`, with nothing to fill in and no questions (#84, [spec](../design/specs/2026-12-07-check-draft.md)).
 
-| Stage | Reads | Blocks when |
+| Target | Runs |
+|---|---|
+| A folder, or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) | Draft check |
+| A link to an unlisted video | Draft check of its captions, title and thumbnail, compared with the channel's published videos |
+| A handle, channel ID, channel URL or public video link | Channel check (6.1) |
+
+The title comes from the script (or `--title`), and links in the script become its source list. Each stage runs when it has input and is otherwise **Not checked**, with what would let it run. Missing input never returns Stop.
+
+| Stage | Runs when | Stops when |
 |---|---|---|
-| `pitch` | `pitch.yaml` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
-| `script` | `script.md`, `sources.csv` | Facts and figures have no row in the source table, research is one encyclopedia page, the script reads a source word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | `manifest.yaml` | Most of the running time is outside footage with nothing of the creator's own, outside material has no license, a real person's likeness or voice is generated without permission (cloned voice, real-face avatar), or realistic synthetic content is not disclosed |
+| Idea | `--idea`, `--vs <competing video>` or `pitch.yaml` | Never on missing input; a vague idea or advantage is Fix first |
+| Script | There is a script | It reads a quoted source word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous`, or the channel's transcripts for an unlisted link) |
+| Cut | Facts are stated (`--voice`, `--presenter`, `--footage`, `--ai-label`, `draft.yaml`, `manifest.yaml` or `draft:` in the config) | A real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
-Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit code is 0, 1 or 2, so it works in CI. Without the flag a finished run exits 0; 3 always means the run failed. `init` writes commented templates for a new draft.
+What the tool cannot determine is a **note** with fixed wording (voice clone, real-person avatar, outside footage, synthetic content label, missing sources). A note never changes the result and is hidden once the fact is stated. The report gives the result, a line per stage, up to three fixes, the notes and the judgment items for a second reviewer. With `--exit-code` the exit code is 0, 1 or 2, so it works in CI; without the flag a finished run exits 0, and 3 always means the run failed. The one-stage commands (`init`, then `check pitch|script|cut <folder>`) still work and still block on missing input.
+
+Content checks (#90, [spec](../design/specs/2026-12-07-draft-content-checks.md)):
+
+- **Same outline as the channel**: the draft against the channel's recent transcripts (`--channel @handle`, `channel.handle`, or the channel of an unlisted link). Fix first at most; calibration on the matched pairs did not separate monetized from demonetized channels.
+- **Competitor copying**: the draft against competing videos on the same topic, from `--vs` links or competitor links in `pitch.yaml`, else from a search of YouTube's public search page for the title (or `search.list` with a key). It keeps the top 5 long videos from other channels in the last 3 years. Measured word for word (quotes left out while under 40% of the script), reworded and by outline. Fix first until calibration; Stop only for word-for-word copying, and only once calibrated. The search sends the draft's title to YouTube; `--no-search` or `fetch.search: false` turns it off; a refusal is named and not retried.
+- **Title vs script**: a promised count ("Top 10") against the script's numbered items, and the title's key words against the script.
+- **Ads on this video**: an estimate under the advertiser-friendly guidelines, English only, in its own section. It never changes the result.
+
+The draft report (#92) shows the script in timed segments (caption times, or estimated at 150 words a minute for a written script) with where each measured finding sits: passages also in an earlier script (12 words or more, outside the shared intro and outro), figures with no source, stock phrases, and an opening new to the channel. Beside it: what is the creator's own (measured, shown only when true), up to three fixes with their times and the earlier video they match, and notes. The 10 reviewer questions stay in the report; through an agent the agent answers them, and answers never change the result. A rerun of the same draft on the same machine opens with the before and after (changed metrics; fixes fixed, still open and new), kept in the local cache without the script text (`--fresh` starts over, `--no-cache` keeps nothing). The tool writes no rewrite text and gives no score.
 
 ### 6.3 Surfaces
 
@@ -120,7 +137,7 @@ Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit 
 |---|---|
 | CLI | `npx unslop-channel check ...`, `init`, `explain`, `setup` |
 | MCP server | `npx -y unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
-| Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders with judgment rubrics. Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
+| Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders (the video gate keeps a judgment rubric). Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
 | Claude Code plugin | Marketplace manifest in the repository installs both skills and the MCP server |
 | Library | `import` from `unslop-channel`; `unslop-channel/core` is the same engine with no Node-only code, for browsers (R6) |
 
@@ -146,7 +163,7 @@ Stated plainly, because being clear about limits is part of the product.
 1. **Unslop sees the video only through small preview frames.** One 320 x 180 frame every 1 to 10 seconds is enough to find shots shared between videos and long still pictures, but not fast cuts, short reused clips, or footage taken from other channels. It hears no audio. Thumbnails are compared since 0.2.0, but only ones that are nearly the same picture, not a shared style.
 2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
 3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
-4. **There is no ground truth.** No dataset links scores to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
+4. **There is no ground truth.** No dataset links results to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
 5. **Without a key, older videos have no exact date and rounded view counts** until they are sampled, and the About page is not read. The sample itself now covers the whole history.
 6. **English first.** Narration labels are recognised in several languages, but stock-phrase lists, topic detection for sensitive personas and the rubrics are tuned for English.
 7. **Users without a terminal are not served.**
@@ -248,7 +265,7 @@ Goal: stop asking story and music channels for sources, and point out missing so
 
 - **Genre.** From the YouTube category the creator picked for each video (watch page or API). Education, Science & Technology and News & Politics are factual. Film & Animation, Entertainment, Comedy and Gaming are story. Music is music. At least 3 videos, and more than half of the videos with a category, must point to the same genre. Without categories, fixed genre words in titles and descriptions are used (story, tale, bedtime, fairy tale and similar). Otherwise the genre is "not clear".
 - **User override.** `--genre` or `channel.genre` in the config wins over detection. The report always states the genre and the reason.
-- **Factual channels** with 5 or more videos and sources on fewer than 20% of them get a fix ("add 2 to 3 source links under each video") with the most-viewed videos that lack sources. It is shown as a note and never changes the result or the score.
+- **Factual channels** with 5 or more videos and sources on fewer than 20% of them get a fix ("add 2 to 3 source links under each video") with the most-viewed videos that lack sources. It is shown as a note and never changes the result.
 - **Story and music channels:** the report says sources are not expected for this genre and are not counted against the channel.
 - **Genre not clear and few sources:** the report suggests `--genre factual` if the channel explains real events.
 - **Reused footage** on factual or unclear channels adds a hint to credit outside footage (source and license) in the description.
@@ -268,6 +285,7 @@ Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 - Accounts and billing exist only on this surface. The CLI never asks for either.
 - Privacy statement written for this surface: what the server receives, what is kept for the account and for how long, and that channel data is not sold or used for anything but the report. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
 - Abuse limits: rate limit per client, and a cap on channel size per request.
+- Hosted only (decided 2026-12-07): the channel judgment questions (could you tell the videos apart, does each video add something, is the material the channel's own, repeated emotional formula, title promise, presenter identity, synthetic content disclosure), answered by the service's AI with the videos it looked at. Shown apart from measured results, labelled as AI judgment, and never able to return Stop. Needs its own spec before any work.
 - The same golden and calibration tests run against the hosted build before each deploy.
 - Open questions: whose YouTube API quota it uses and where it is hosted. Pricing and plans are not part of this document.
 
@@ -279,7 +297,7 @@ Spec: `design/specs/2026-12-07-browser-extension.md`, issue #29. Depends on #26 
 
 Goal: close gap 7 for creators without a terminal, for free, in their own browser.
 
-- A toolbar button opens a side panel on a YouTube channel or video page. "Check this channel" shows the same report as the CLI: verdict, score, three fixes with evidence, judgment items, limits, genre.
+- A toolbar button opens a side panel on a YouTube channel or video page. "Check this channel" shows the same report as the CLI (R7): verdict, rules flagged, three fixes with evidence, every rule with its calibration label, limits, genre.
 - Same engine and version as the npm package: the same snapshot gives the same result as `check --from`. No checks, thresholds or wording of its own.
 - Reads only public pages, as the CLI's no-key mode, from the user's browser, paced, stopping at the first refusal. No sign-in, no cookies sent. An API key is optional and stays in the extension.
 - Nothing leaves the machine: no server, no account, no telemetry; a button clears its data. Read-only on YouTube.
@@ -287,6 +305,16 @@ Goal: close gap 7 for creators without a terminal, for free, in their own browse
 - Chrome, Edge and Firefox from the first version. Installed by hand from a zip on a GitHub release first; store listings are a separate step, only when the maintainer says it is stable.
 - Not in the first version: the video gate and transcripts from user files.
 - Order: Claude splits a browser-safe scoring core (#26), Grok builds the extension, then a live run in all three browsers against the CLI.
+
+### R7. Report redesign: findings first, no score (approved 2026-12-07)
+
+Spec: [design/specs/2026-12-07-report-redesign.md](../design/specs/2026-12-07-report-redesign.md). Issues #74, #75, #76.
+
+- No 0-100 score in any output. On 59 popularity-matched pairs (0.3.0) it did not separate demonetized from monetized channels (AUC 0.56).
+- Each rule carries a calibration label: Backed by calibration, Early signal, Policy rule, Not calibrated yet, Being calibrated.
+- The channel judgment questions leave the local product. They belong to the hosted version (R4), answered by the service's AI. The video gate keeps its judgment items.
+- A self-contained HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript.
+- In agents: a compact `summary` in JSON and MCP, and the report inline through MCP Apps where the host supports it.
 
 ### R5. Later candidates
 
@@ -297,7 +325,7 @@ Not yet specified in detail. Each needs its own requirements before work starts.
 | Evidence pack export | A document a creator can attach to a Partner Program application or appeal: what was checked, what was fixed, with evidence |
 | `fix-plan` skill | Turn a channel report into a plan for the next ten videos |
 | Policy change watch | Notice when the policy pages change and flag the checks that depend on the changed text |
-| Open outcomes dataset | Opt-in only. Scores paired with what happened to the channel. The only route to closing gap 4 |
+| Open outcomes dataset | Opt-in only. Results paired with what happened to the channel. The only route to closing gap 4 |
 | Visual reuse and footage checks | Measuring reused footage from the file, beyond the declared manifest |
 | More languages | Stock phrases, sensitive-topic detection and rubrics beyond English |
 

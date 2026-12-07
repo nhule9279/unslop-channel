@@ -1,6 +1,6 @@
 import type { Config } from "../config.ts";
-import type { Evidence, SignalResult, Video } from "../types.ts";
-import { levelFromScore, round, scoreFromRatio } from "../text.ts";
+import type { Evidence, CheckResult, Video } from "../types.ts";
+import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
 export const VIEWER_COMPLAINTS_ID = "viewer-complaints";
 
@@ -25,7 +25,7 @@ export function complaintsIn(comment: string): string[] {
  * can be wrong and can be brigaded, so this is a flag at most and, standing alone, only a note.
  * A video counts when at least minPerVideo of its comments complain.
  */
-export function checkComments(videos: Video[], config: Config): SignalResult {
+export function checkComments(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.viewerComplaints;
   const base = {
     id: VIEWER_COMPLAINTS_ID,
@@ -38,7 +38,7 @@ export function checkComments(videos: Video[], config: Config): SignalResult {
     const off = videos.filter((v) => v.commentsOff).length;
     const pagesRead = videos.filter((v) => v.commentsOff || v.comments !== undefined).length;
     const why = off ? ` Comments are turned off on ${off} of ${pagesRead} videos read.` : "";
-    return { ...base, level: "skipped", score: null, summary: `Needs at least 5 videos with 5 or more public comments; read ${read.length}.${why}`, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
+    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 videos with 5 or more public comments; read ${read.length}.${why}`, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
   }
   const byKind: Record<string, number> = {};
   const evidence: Evidence[] = [];
@@ -64,14 +64,14 @@ export function checkComments(videos: Video[], config: Config): SignalResult {
   }
   const share = flagged / read.length;
   // Never below "Fix first": comments cannot fail a channel.
-  const score = Math.max(scoreFromRatio(share, cfg.reviewShare, 1), 41);
-  const level = levelFromScore(score);
+  const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
+  const level = levelFromStrength(strength);
   const kinds = Object.entries(byKind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const what = kinds.length ? ` Most common: ${kinds.slice(0, 2).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "";
   return {
     ...base,
     level,
-    score,
+    strength,
     summary: `${flagged} of ${read.length} videos have ${cfg.minPerVideo} or more viewer comments that complain, out of ${total} comments read.${what} These are viewers' words, not proof.`,
     fix: level === "pass" ? undefined : "Read the quoted comments and decide whether viewers have a point. Where they do, fix the cause: a source for the claim, a title the video keeps, footage of your own. Do not delete or hide the comments.",
     evidence: level === "pass" ? [] : evidence,

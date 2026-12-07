@@ -12,6 +12,6 @@ Each video has a draft folder under `drafts/<video-name>/`.
 - When the first cut exists, run `npx -y unslop-channel check cut drafts/<video-name>` before the full render or upload.
 
 On "Stop", fix and re-run before moving on. On "Fix first", show me the list and let me decide.
-The judgment items in each report are answered by a reviewer that did not make the draft, never by the session that made it.
+The judgment items in each video gate report are answered by a reviewer that did not make the draft, never by the session that made it.
 I approve every stage myself. "No flags" from the gate is not my approval.
 ```

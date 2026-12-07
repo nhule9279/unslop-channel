@@ -1,4 +1,4 @@
-/** Shared types. Every check is a pure function: data in, score and evidence out. */
+/** Shared types. Every check is a pure function: data in, result and evidence out. */
 
 export type Kind = "measured" | "hard-rule" | "judgment";
 export type Level = "pass" | "review" | "fail" | "info" | "skipped";
@@ -7,7 +7,7 @@ export type Level = "pass" | "review" | "fail" | "info" | "skipped";
  * The wording shown to people. "No flags" means none of the checked rules fired;
  * it is never called a pass, because it is not a guarantee of anything.
  */
-export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured";
+export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured" | "Not checked";
 
 export function verdictOf(x: Level | GateStatus): Verdict {
   if (x === "pass") return "No flags";
@@ -31,12 +31,28 @@ export interface SignalResult {
   level: Level;
   /** Display wording for level. Filled in when the report is assembled. */
   verdict?: Verdict;
-  /** 0-100, higher means closer alignment with policy. null when not scored. */
-  score: number | null;
   summary: string;
   fix?: string;
   evidence: Evidence[];
   metrics: Record<string, number | string | boolean>;
+  /** How far the last calibration run backs this rule. Set when the report is assembled. */
+  calibration?: CalibrationLabel;
+}
+
+/**
+ * How far calibration on matched demonetized and monetized channels backs a rule.
+ * "backed": flags demonetized channels clearly more often; "early": points the right way, too few flags to be sure;
+ * "policy-rule": a hard rule from the policy text, not a statistical signal; "not-yet": did not separate, or not measured yet;
+ * "being-calibrated": reported only, not part of any result.
+ */
+export type CalibrationLabel = "backed" | "early" | "policy-rule" | "not-yet" | "being-calibrated";
+
+/**
+ * What a check returns inside the engine. strength (0-100, higher means further from a flag) sets the level
+ * and orders the fixes. It is never shown or serialised: on matched channels the number did not predict monetization.
+ */
+export interface CheckResult extends SignalResult {
+  strength: number | null;
 }
 
 export interface Video {
@@ -48,6 +64,8 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
+  /** The transcript as timed lines, when the captions carried times. */
+  transcriptCues?: { t: number; text: string }[];
   /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
   transcriptSource?: "file" | "cache" | "captions" | "browser";
   /** Why there is no transcript, when one was looked for. */
@@ -76,6 +94,11 @@ export interface ChannelSnapshot {
   fetchedAt?: string;
   /** What the reader could not get, in plain words. Shown under the report's limits. */
   notes?: string[];
+  /**
+   * Reads YouTube refused or that failed in bulk (a block, a verification page, most transcripts lost),
+   * in plain words. When set, the report is partial: a clean result is never given on it.
+   */
+  incomplete?: string[];
   videos: Video[];
 }
 
@@ -106,6 +129,87 @@ export interface Fix {
   level: Level;
   fix: string;
   evidence: Evidence[];
+  /** In a draft check: where in the script the fix applies, and the earlier script it matches. */
+  where?: { seg: number; at: number; estimated: boolean; match?: { ref: string; label: string; at?: number; estimated?: boolean } };
+}
+
+/** A stretch of the draft's script, with its time in the video. */
+export interface Segment {
+  /** Seconds from the start of the video. */
+  start: number;
+  end: number;
+  text: string;
+  /** True when the time is estimated from the word count, not read from captions. */
+  estimated: boolean;
+}
+
+export type MarkKind = "shared" | "figure" | "stock" | "opening";
+
+/** Where a finding sits in the script: a character range inside one segment. */
+export interface Mark {
+  seg: number;
+  from: number;
+  /** End exclusive. */
+  to: number;
+  kind: MarkKind;
+  /** For a shared passage: the earlier script it is also in, and where. */
+  ref?: string;
+  label?: string;
+  at?: number;
+  atEstimated?: boolean;
+  /** For a figure or a stock phrase: the text found. */
+  text?: string;
+}
+
+export type StrengthId = "new-phrasing" | "new-opening" | "own-title" | "own-thumbnail";
+
+export interface Strength {
+  id: StrengthId;
+  text: string;
+}
+
+/** What the draft's script measures, as the report shows it. Counts and shares, never a score. */
+export interface ScriptMeasures {
+  /** How many earlier scripts were compared. */
+  compared: number;
+  /** Share of the script's words in marked shared passages; null without earlier scripts. */
+  sharedShare: number | null;
+  sharedWith?: { ref: string; label: string };
+  figures: { total: number; sourced: number };
+  stockPhrases: number;
+  /** True when the opening shares no phrasing with any earlier opening; null without earlier scripts. */
+  newOpening: boolean | null;
+}
+
+/** The metrics a rerun compares, all counts or shares. */
+export interface DraftMetrics {
+  sharedShare?: number;
+  titleSameTemplate?: number;
+  thumbnailsAlike?: number;
+  figuresSourced?: number;
+  figuresTotal?: number;
+  stockPhrases?: number;
+}
+
+export interface HistoryFix {
+  id: string;
+  title: string;
+  at?: number;
+  estimated?: boolean;
+}
+
+/** Since the first run of this draft's history. Present only from the second run on. */
+export interface DraftHistory {
+  run: number;
+  firstRun: string;
+  lastRun: string;
+  before: DraftMetrics;
+  after: DraftMetrics;
+  /** Fixes from the last run that are gone now, still there, and new. */
+  fixed: HistoryFix[];
+  open: HistoryFix[];
+  new: HistoryFix[];
+  firstVerdict: Verdict;
 }
 
 export interface ChannelReport {
@@ -118,13 +222,30 @@ export interface ChannelReport {
   dataSource: string;
   videosAnalyzed: number;
   transcriptsAnalyzed: number;
-  overall: { verdict: Verdict; score: number | null; scoreLabel: string; level: Level; worstSignal: string | null; summary: string };
+  overall: { verdict: Verdict; level: Level; worstSignal: string | null; summary: string };
+  /** Compact result for agents: read this first. */
+  summary: ChannelSummary;
   signals: SignalResult[];
-  judgments: JudgmentItem[];
   topFixes: Fix[];
+  /** True when YouTube blocked or lost part of the reads. A partial report never says "No flags". */
+  partial?: boolean;
+  /** What was missing, in plain words, when partial. */
+  partialReasons?: string[];
   /** The channel's genre as far as sources are concerned, and why. */
   genre?: { genre: "factual" | "story" | "music" | "unknown"; by: "category" | "text" | "setting" | "none"; reason: string };
   limits: string[];
+}
+
+export interface ChannelSummary {
+  verdict: Verdict;
+  /** Set when YouTube blocked or lost part of the reads: say so first, and never present the result as "No flags". */
+  partial?: string[];
+  rulesMeasured: number;
+  rulesFlagged: number;
+  flagged: { rule: string; title: string; result: Verdict; calibration?: CalibrationLabel; evidence: (Evidence & { url?: string })[] }[];
+  /** The fixes as checklist lines, in order. */
+  fixes: string[];
+  read: { videosListed: number; videosChecked: number; transcripts: number; comments: number; apiKey: boolean };
 }
 
 export type Stage = "pitch" | "script" | "cut";
@@ -154,4 +275,68 @@ export interface GateReport {
   judgments: JudgmentItem[];
   topFixes: Fix[];
   limits: string[];
+  /** The script as the report shows it: segments with times, and where each finding sits. */
+  segments?: Segment[];
+  marks?: Mark[];
+  measures?: ScriptMeasures;
+  /** What is the creator's own in this draft, measured. Only true items are listed. */
+  strengths?: Strength[];
+  /** Before and after, on a rerun of the same draft on this machine. */
+  history?: DraftHistory;
+}
+
+/** What the user said about the draft, when they chose to. Never asked for. */
+export interface Declarations {
+  voice?: "human" | "ai" | "cloned";
+  presenter?: "none" | "self" | "ai-avatar" | "real-person";
+  footage?: "none" | "stock" | "third-party";
+  aiLabel?: "on" | "off";
+}
+
+export interface DraftNote {
+  id: string;
+  text: string;
+}
+
+export interface DraftStage {
+  stage: Stage;
+  verdict: Verdict;
+  /** Why the stage did not run, or what would let it run. */
+  reason?: string;
+}
+
+/** One report for a video draft checked with `check <folder|file|link>`. */
+export interface DraftReport {
+  tool: "unslop-channel";
+  version: string;
+  type: "video-draft";
+  draft: string;
+  /** Which check ran and why, as printed on the first line. */
+  detected: { check: "draft"; reason: string };
+  inputs: {
+    script: string | null;
+    video: null;
+    link: string | null;
+    title: { value: string; from: "flag" | "script" | "file name" | "pitch" | "video page" } | null;
+    sources: "table" | "links in the script" | "none";
+    declared: Declarations;
+  };
+  result: "pass" | "warn" | "block" | "skipped";
+  verdict: Verdict;
+  stages: DraftStage[];
+  checks: GateCheck[];
+  notes: DraftNote[];
+  /** Ads on this video (advertiser-friendly guidelines). Never part of the verdict or the fixes. */
+  ads?: { level: "Likely full ads" | "May be limited" | "Likely limited" | "Not checked"; reason?: string; lines: { where: string; category: string; text: string }[]; note: string };
+  judgments: JudgmentItem[];
+  topFixes: Fix[];
+  limits: string[];
+  /** The script as the report shows it: segments with times, and where each finding sits. */
+  segments?: Segment[];
+  marks?: Mark[];
+  measures?: ScriptMeasures;
+  /** What is the creator's own in this draft, measured. Only true items are listed. */
+  strengths?: Strength[];
+  /** Before and after, on a rerun of the same draft on this machine. */
+  history?: DraftHistory;
 }

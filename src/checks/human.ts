@@ -1,7 +1,7 @@
 import type { Config } from "../config.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import type { GenreResult } from "../genre.ts";
-import type { SignalResult, Video, ChannelSnapshot } from "../types.ts";
+import type { CheckResult, Video, ChannelSnapshot } from "../types.ts";
 import { domainOf, round } from "../text.ts";
 
 export const HUMAN_SIGNALS_ID = "human-signals";
@@ -76,7 +76,7 @@ export function citesSources(description: string, ctx: SourceContext = { ownDoma
  * explains real events (factual) do few sources become a Fix first, and the report
  * shows that as a note that never changes the result: YouTube's policies do not require sources.
  */
-export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, genre?: GenreResult): SignalResult {
+export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, genre?: GenreResult): CheckResult {
   const videos: Video[] = snapshot.videos;
   const ctx = sourceContext(snapshot);
   const withSources = videos.filter((v) => citesSources(v.description ?? "", ctx));
@@ -107,7 +107,7 @@ export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DE
     policyArea: "Bonus across all areas",
     kind: "measured",
     level: factualNote ? "review" : "info",
-    score: null,
+    strength: null,
     summary,
     fix,
     evidence: factualNote

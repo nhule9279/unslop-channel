@@ -23,25 +23,67 @@ const NOT_PROPER = new Set(["i", "i'm", "i’m", "i'll", "i’ll", "i've", "i’
  * template still look alike. A word counts as a proper noun when it appears
  * capitalized in the middle of a sentence anywhere in the text.
  */
-export function maskedTokens(text: string): string[] {
+export interface TokenSpan {
+  /** The masked token: "#" for a number, "@" for a proper noun (a run of them counts once), else the lowercase word. */
+  tok: string;
+  /** Character range in the text, end exclusive. A run of proper nouns spans all of them. */
+  start: number;
+  end: number;
+}
+
+const SENTENCE_BREAK = /(?<=[.?!…])\s+|\n+/g;
+
+/** Sentences with their offsets, split the same way as sentences(). */
+function sentenceRanges(s: string): { start: number; text: string }[] {
+  const out: { start: number; text: string }[] = [];
+  let from = 0;
+  const push = (end: number) => {
+    const raw = s.slice(from, end);
+    const lead = raw.length - raw.trimStart().length;
+    if (words(raw).length > 0) out.push({ start: from + lead, text: raw.trim() });
+  };
+  for (const m of s.matchAll(SENTENCE_BREAK)) {
+    push(m.index!);
+    from = m.index! + m[0].length;
+  }
+  push(s.length);
+  return out;
+}
+
+/** maskedTokens with the character range of each token, so a finding can point at the words in the text. */
+export function maskedTokenSpans(text: string): TokenSpan[] {
+  const perSentence = sentenceRanges(text).map((r) => [...r.text.matchAll(WORD)].map((m) => ({ w: m[0], start: r.start + m.index!, end: r.start + m.index! + m[0].length })));
   const proper = new Set<string>();
-  const perSentence = sentences(text).map((s) => words(s));
   for (const ws of perSentence) {
-    ws.forEach((w, i) => {
+    ws.forEach(({ w }, i) => {
       const low = w.toLowerCase();
       if (i > 0 && isCapitalized(w) && !NOT_PROPER.has(low)) proper.add(low);
     });
   }
-  const out: string[] = [];
+  const out: TokenSpan[] = [];
   for (const ws of perSentence) {
-    for (const w of ws) {
+    for (const { w, start, end } of ws) {
       const low = w.toLowerCase();
       const tok = isNumber(w) ? "#" : proper.has(low) ? "@" : low;
-      if (tok === "@" && out[out.length - 1] === "@") continue;
-      out.push(tok);
+      const last = out[out.length - 1];
+      if (tok === "@" && last?.tok === "@") {
+        last.end = end;
+        continue;
+      }
+      out.push({ tok, start, end });
     }
   }
   return out;
+}
+
+/**
+ * Tokens for script comparison. Numbers become "#" and proper nouns become "@",
+ * so two scripts that differ only in the names and figures dropped into a
+ * template still look alike. A word counts as a proper noun when it appears
+ * capitalized in the middle of a sentence anywhere in the text.
+ */
+export function maskedTokens(text: string): string[] {
+  return maskedTokenSpans(text).map((t) => t.tok);
 }
 
 export function plainTokens(text: string): string[] {
@@ -105,10 +147,10 @@ export function round(x: number, digits = 2): number {
 }
 
 /**
- * Map a "how bad" ratio onto a 0-100 score with fixed anchor points:
+ * Map a "how bad" ratio onto a 0-100 strength with fixed anchor points:
  * 0 -> 100, reviewAt -> 70, failAt -> 40, 1 -> 0. Linear in between.
  */
-export function scoreFromRatio(x: number, reviewAt: number, failAt: number): number {
+export function strengthFromRatio(x: number, reviewAt: number, failAt: number): number {
   const lerp = (x0: number, y0: number, x1: number, y1: number) =>
     x1 === x0 ? y1 : y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
   let s: number;
@@ -120,8 +162,8 @@ export function scoreFromRatio(x: number, reviewAt: number, failAt: number): num
   return Math.round(s);
 }
 
-export function levelFromScore(score: number): "pass" | "review" | "fail" {
-  return score > 70 ? "pass" : score > 40 ? "review" : "fail";
+export function levelFromStrength(strength: number): "pass" | "review" | "fail" {
+  return strength > 70 ? "pass" : strength > 40 ? "review" : "fail";
 }
 
 export function domainOf(url: string): string | null {

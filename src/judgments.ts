@@ -5,6 +5,7 @@ import type { JudgmentItem, JudgmentVerdict } from "./types.ts";
  * host agent (ideally a fresh reviewer that did not make the video) answers
  * them against docs/rubric.md, and the report labels them as judgment.
  */
+/** Not part of the local channel check (#74): kept for the planned hosted version, where the service answers them. Not exported. */
 export const CHANNEL_JUDGMENTS: Omit<JudgmentItem, "trigger" | "verdict">[] = [
   {
     id: "interchangeable-videos",

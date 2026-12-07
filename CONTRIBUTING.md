@@ -18,7 +18,7 @@ Coding agents and contributors: the workflow (issues, specs, tests first, calibr
 - A new case in `golden/` (see `golden/README.md`). A legitimate channel that Unslop flags is the most valuable bug report there is.
 - A fixture that shows a false positive or a missed case, with a failing test.
 - Threshold changes, with the fixture that justifies them.
-- Clearer wording in `skills/*/references/judgment-rubric.md`.
+- Clearer wording in `skills/video-gate/references/judgment-rubric.md`.
 
 ## Development
 
@@ -42,14 +42,13 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## README hero image
 
-`assets/hero.png` is rendered from `assets/hero.html`, whose text is copied from the output of `node dist/cli.js check --from examples/channels/templated-channel.json`. If that output changes, update the HTML and render it again:
+`assets/hero.png` shows two real runs of the HTML report side by side: the fictional `examples/channels/templated-channel.json` (Stop, with its first fix) and `examples/channels/original-channel.json` (No flags). Only the thumbnails are drawn by the script, because the fictional channel has none. When the report changes, render it again:
 
 ```bash
-cd assets && google-chrome --headless=new --hide-scrollbars --default-background-color=00000000 \
-  --force-device-scale-factor=2 --window-size=1000,516 --screenshot=hero.png "file://$PWD/hero.html"
+npx -p playwright-core node scripts/hero.ts /path/to/chrome
 ```
 
-Use fictional channels only. The image needs the Inter and JetBrains Mono fonts installed.
+Use fictional channels only.
 
 ## Releasing (maintainers)
 

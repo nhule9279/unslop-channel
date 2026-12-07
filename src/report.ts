@@ -1,5 +1,8 @@
-import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
+import type { ChannelReport, DraftReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
+import { CALIBRATION_LABEL } from "./config.ts";
+import { renderChannelHtml } from "./report-html.ts";
+import { answeredBy, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
 import { verdictOf } from "./types.ts";
 
 const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
@@ -33,24 +36,20 @@ export function channelReportMarkdown(r: ChannelReport): string {
   const lines = [
     `# Unslop channel check: ${r.channel.title}`,
     "",
-    `**${r.overall.verdict}** · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    `**${r.overall.verdict}** · ${r.summary.rulesMeasured ? `${r.summary.rulesFlagged} of ${r.summary.rulesMeasured} measured rules flagged · ` : ""}${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    ...(r.partial ? ["", `> **Partial check:** YouTube blocked or lost part of the reads (${r.partialReasons!.join(" ")}) Run again later for a full check.`] : []),
     "",
     r.overall.summary,
-    ...(r.overall.score !== null ? ["", `Policy alignment: ${r.overall.score}/100 (${r.overall.scoreLabel})`] : []),
     "",
     "## Fix these first",
     "",
     ...fixesMd(r.topFixes),
     "",
-    "## Signals",
+    "## Every rule, with what was found",
     "",
-    "| Signal | Result | What was found | Estimate | Type |",
-    "|---|---|---|---|---|",
-    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.summary} | ${s.score ?? "-"} | ${KIND_LABEL[s.kind]} |`),
-    "",
-    "## Judgment items (not scored by code)",
-    "",
-    ...judgmentsMd(r.judgments),
+    "| Rule | Result | Calibration | What was found |",
+    "|---|---|---|---|",
+    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.calibration ? CALIBRATION_LABEL[s.calibration] : "-"} | ${s.summary} |`),
     "",
     "## Limits",
     "",
@@ -88,6 +87,112 @@ export function gateReportMarkdown(r: GateReport): string {
     `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
   ];
   return lines.join("\n") + "\n";
+}
+
+const STAGE_NAME: Record<string, string> = { pitch: "Idea", script: "Script", cut: "Cut" };
+const TITLE_FROM: Record<string, string> = { flag: "from --title", pitch: "from the pitch", script: "from the script; change with --title", "file name": "from the file name; change with --title", "video page": "from the video page" };
+
+/** Ad suitability on this one video (#90 item 4): its own section, never part of the verdict. */
+function adsMd(ads: DraftReport["ads"]): string[] {
+  if (!ads) return [];
+  return [
+    "## Ads on this video (separate from the result above)",
+    "",
+    `Ads on this video: **${ads.level}**${ads.reason ? ` (${ads.reason})` : ""}.`,
+    "",
+    ...ads.lines.map((l) => `- ${l.where}, ${l.category}: "${l.text}"`),
+    ...(ads.lines.length ? [""] : []),
+    ads.note,
+    "",
+  ];
+}
+
+/** The first line of a draft check: which check ran and why. */
+export const draftHeadline = (r: DraftReport) => `Draft check: ${r.detected.reason}`;
+
+/** At most n words of a passage, for quoting a shared passage without reprinting the script. */
+const firstWords = (text: string, n: number) => {
+  const w = text.trim().split(/\s+/);
+  return w.length > n ? `${w.slice(0, n).join(" ")}…` : w.join(" ");
+};
+
+export function draftReportMarkdown(r: DraftReport): string {
+  const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const h = r.history;
+  const segs = r.segments ?? [];
+  const marks = r.marks ?? [];
+  const at = (seg: number) => clock(segs[seg]!.start, segs[seg]!.estimated);
+  const fixLines: string[] = r.topFixes.length
+    ? r.topFixes.flatMap((f) => {
+        const where = f.where ? `${clock(f.where.at, f.where.estimated)} · ` : "";
+        const m = f.where?.match;
+        const match = m ? ` Matches ${videoLink(m.ref) ? `[${m.label}](${videoLink(m.ref)})` : `"${m.label}"`}${m.at !== undefined ? ` at ${clock(m.at, m.estimated)}` : ""}.` : "";
+        return [`${f.rank}. **${where}${f.title}** (${LEVEL_LABEL[f.level]}, ${KIND_LABEL[f.kind]}): ${f.fix}${match}`, ...(m ? [] : f.evidence.map((e) => `   - ${evidenceLine(e)}`))];
+      })
+    : ["Nothing needs fixing in what was checked."];
+  const shared = marks.filter((m) => m.kind === "shared");
+  const notes: string[] = [];
+  const figs = marks.filter((m) => m.kind === "figure");
+  const figValues = [...new Set(figs.map((m) => (m.text ?? "").replace(/,/g, "").replace(/%$/, "")))];
+  if (figs.length) notes.push(`${figValues.length} figure(s) or date(s) with no source in the table: ${figValues.slice(0, 5).join(", ")}. Not required.`);
+  const stock = marks.filter((m) => m.kind === "stock");
+  if (stock.length) notes.push(`${stock.length} stock phrase(s): ${stock.slice(0, 3).map((m) => `${at(m.seg)} "${m.text}"`).join(", ")}.`);
+  notes.push(...r.notes.map((n) => n.text));
+  const sheet = h
+    ? [
+        `## Since check 1: ${draftHeadlineText(r)}`,
+        "",
+        `Check ${h.run}, first checked ${h.firstRun.slice(0, 10)}. The first check said ${h.firstVerdict}; this one says ${r.verdict}.`,
+        "",
+        ...changedMetrics(h).map(([l, b, a]) => `- ${l}: ~~${b}~~ → **${a}**`),
+        ...h.fixed.map((f) => `- [x] ~~${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title}~~ (fixed)`),
+        ...h.open.map((f) => `- [ ] ${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title} (still open)`),
+        ...h.new.map((f) => `- [ ] ${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title} (new)`),
+        "",
+      ]
+    : [];
+  const m = r.measures;
+  const lines = [
+    `# Unslop draft check: ${r.inputs.title?.value ?? r.draft}`,
+    "",
+    `${draftHeadline(r)}.${r.inputs.title ? ` Title: "${r.inputs.title.value}" (${TITLE_FROM[r.inputs.title.from]}).` : ""}`,
+    "",
+    `**${r.verdict}** · ${draftHeadlineText({ ...r, history: undefined }).replace(/^Stop: /, "")}${r.result === "pass" ? " · none of the rules checked fired" : r.result === "skipped" ? " · nothing could be checked from what was given" : ""}`,
+    ...(m && m.sharedShare !== null ? ["", `${Math.round((1 - m.sharedShare) * 100)}% of the phrasing is new to the channel (compared with ${m.compared} earlier script${m.compared === 1 ? "" : "s"})${m.sharedShare && m.sharedWith ? `; ${Math.round(m.sharedShare * 100)}% is shared, most with "${m.sharedWith.label}"` : ""}.`] : []),
+    "",
+    ...sheet,
+    ...r.stages.map((s) => `- ${STAGE_NAME[s.stage]}: ${s.verdict === "Not checked" ? `Not checked yet (${s.reason})` : s.verdict}`),
+    "",
+    "## Fix these first",
+    "",
+    ...fixLines,
+    "",
+    ...(shared.length ? ["## Shared with earlier scripts", "", ...shared.map((x) => `- ${at(x.seg)}: "${firstWords(segs[x.seg]!.text.slice(x.from, x.to), 20)}" also in ${x.label ? `"${x.label}"` : "an earlier script"}${x.at !== undefined ? ` at ${clock(x.at, x.atEstimated)}` : ""}`), ""] : []),
+    ...(r.strengths?.length ? ["## What is yours", "", ...r.strengths.map((s) => `- ${s.text}`), ""] : []),
+    ...(notes.length ? ["## Notes (they never change the result)", "", ...notes.map((n) => `- ${n}`), ""] : []),
+    "## Checks",
+    "",
+    "| Check | Result | Type | What was found |",
+    "|---|---|---|---|",
+    ...r.checks.map((c) => `| ${c.title} | ${c.verdict ?? LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${cell(c.message)} |`),
+    "",
+    ...adsMd(r.ads),
+    `## ${r.judgments.length} questions for a reviewer (they never change the result)`,
+    "",
+    "| Question | Answer | Note |",
+    "|---|---|---|",
+    ...r.judgments.map((j) => `| ${cell(j.title)} | ${j.verdict ? `${j.verdict.verdict === "pass" ? "Yes" : j.verdict.verdict === "fail" ? "No" : "Unsure"} (${answeredBy(j)})` : "Not answered"} | ${cell(j.verdict ? j.verdict.note : j.question)} |`),
+    "",
+    "## Limits",
+    "",
+    ...r.limits.map((l) => `- ${l}`),
+    // Only when this page shows a time: fixes, shared passages and stock phrases carry one.
+    ...(segs.some((s) => s.estimated) && (r.topFixes.some((f) => f.where) || shared.length || stock.length) ? ["- Times marked ~ are estimated at 150 words a minute from the word count."] : []),
+    "",
+    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+  ];
+  // Sections left empty must not leave a double blank line behind.
+  return (lines.join("\n") + "\n").replace(/\n{3,}/g, "\n\n");
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -155,9 +260,14 @@ ${out.join("\n")}
 `;
 }
 
-export function render(report: ChannelReport | GateReport, format: "json" | "md" | "html"): string {
+export function render(report: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html"): string {
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";
+  if (report.type === "video-draft") {
+    const md = draftReportMarkdown(report);
+    return format === "md" ? md : renderDraftHtml(report);
+  }
   const md = report.type === "channel-check" ? channelReportMarkdown(report) : gateReportMarkdown(report);
   if (format === "md") return md;
-  return markdownToHtml(md, report.type === "channel-check" ? `Unslop channel check: ${report.channel.title}` : `Unslop video gate: ${report.draft}`);
+  if (report.type === "channel-check") return renderChannelHtml(report);
+  return markdownToHtml(md, `Unslop video gate: ${report.draft}`);
 }

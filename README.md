@@ -6,13 +6,13 @@
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Unslop report for a fictional channel: verdict Stop, policy alignment 0 of 100, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Two Unslop HTML reports for fictional channels, side by side: on the left, Stop: fix script repetition first, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
 - **Free, and runs on your machine.** No account, no paid data provider, no telemetry.
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
-- **Scores are computed by code.** The same input always gives the same score. Your AI agent explains the result; it does not make it up.
+- **Results are computed by code.** The same input always gives the same result. Your AI agent explains it; it does not make it up. There is no score out of 100: each flag names its videos and says how far calibration backs it.
 - **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
 - **Checked on real channels.** 10 so far, on top of a golden set built from YouTube's own allowed and not-allowed examples.
 
@@ -27,8 +27,7 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Stop · 12 videos, 12 transcripts
-Policy alignment: 0/100 (Unslop estimate, not YouTube data)
+Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 
 ## Fix these first
 
@@ -41,6 +40,8 @@ Policy alignment: 0/100 (Unslop estimate, not YouTube data)
 3. Mass-production patterns (Stop, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
+
+In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
 
 Try it yourself, offline:
 
@@ -90,36 +91,44 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
 | Signs of real human work: cited sources, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources | Bonus; a note on factual channels without sources, never scored down | measured |
-| Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. There is no score: on 59 popularity-matched pairs of demonetized and monetized channels a single 0-100 number did not tell them apart, so the report leads with what was found and what to fix. The result is set by the most serious flag, not an average, because one policy area is enough to lose monetization. Every rule says how far calibration backs it: **Backed by calibration** (mass-production today), **Early signal** (look-alike thumbnails), **Policy rule** (expert persona), **Not calibrated yet** (the others), or **Being calibrated** (still frames, reported only). A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
 ### 2. Video gate
 
-*"Is this video original enough to make?"* Asked three times, each at the stage where it is cheapest to fix:
+*"Is this video original enough to make?"* Point `check` at whatever exists. Nothing to fill in, and it never asks a question:
 
 ```bash
-npx unslop-channel init drafts/my-video           # writes commented templates
-npx unslop-channel check pitch  drafts/my-video   # is the topic worth making?
-npx unslop-channel check script drafts/my-video   # is the content real and clean?
-npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to publish?
+npx unslop-channel check drafts/my-video                 # a folder with the script
+npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt or .vtt
+npx unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
 ```
 
-| Stage | Blocks when |
-|---|---|
-| `pitch` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
-| `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
+The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or a bare `--channel` forces it (`--channel` followed by an @handle or a channel link names the channel to compare a draft with instead). A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
 
-Each stage returns **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+The title comes from the script's first heading or line (`--title` changes it), and links in the script become its source list. Each stage runs when there is enough to check, and the others say **Not checked** and what would let them run:
 
-## Why you can trust the number
+| Stage | Runs when | Stops when |
+|---|---|---|
+| Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Fix first |
+| Script | there is a script | it reads a quoted source out word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) |
+| Cut | you state facts about the video (or a `manifest.yaml`) | a real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
-**Measured or judged, always labelled.** Anything that can be counted is counted by code. Questions that need a reviewer ("does this video add anything new?") are listed as judgment items with a fixed rubric, answered by your agent or a person, and shown separately. They never change the score.
+Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.yaml`) and a local draft is also compared with your recent videos: the same outline with the subject swapped is Fix first, never Stop until calibration backs it. The script is checked against its title too: a "Top 10" title over seven numbered items, or a title naming something the script never mentions, is Fix first. With a script, the draft is also compared with competing videos on the same topic: the `--vs` links you give, or else the top long videos from other channels that YouTube's public search page shows for the title (`--no-search` or `fetch.search: false` turns this off). A script that reads a competitor's narration word for word is Fix first. Passages in quotation marks, or on lines that start with `Quote:` or `>`, are left out while they stay under 40% of the script; above that nothing is left out. The search sends the draft's title (taken from the script if you did not give one) to YouTube from your machine, so an unannounced working title leaves your machine; use `--no-search` or `--vs` if that matters. It is one public page request of the same kind as the no-key channel reads: paced, never retried, and named in the report's limits. If the draft is already published on your channel and you pass `--channel`, that published video is not left out of the outline comparison. A separate **Ads on this video** section says whether the draft is likely to get limited ads under YouTube's advertiser-friendly guidelines (English only for now). It is a word and topic check, not a prediction, and it never changes the result.
+
+What the tool cannot know (an AI voice clone, a real person's face on an avatar, outside footage, the synthetic content label, missing sources) is listed as **notes**: what applies if it is true. A note never changes the result. State a fact to hide its note and let the rules check it: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, or the same keys under `draft:` in `unslop.config.yaml` for the whole channel.
+
+In a terminal the report opens as a page: your script with its times, the passages also found in an earlier script, figures without a source and stock phrases marked where they are, what is your own, and up to three fixes, each with its time and the earlier video it matches. Check the same draft again after editing and the page opens with what changed since the first check (kept on this computer without the script text; `--fresh` starts over, `--no-cache` keeps nothing). Through an agent, the agent also answers the 10 questions for a reviewer; its answers are labelled and never change the result.
+
+The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. The one-stage commands from earlier versions (`init`, then `check pitch|script|cut <folder>` with `pitch.yaml`, `sources.csv` and `manifest.yaml`) still work and still block on missing input, for CI that relies on it.
+
+## Why you can trust the result
+
+**Only what code measures.** Anything that can be counted is counted by code, and the channel check reports nothing else. Questions that need a reviewer ("does this video add anything new?") are planned for the hosted version. The video gate still lists its own judgment items for the draft's reviewer, shown apart from measured checks.
 
 **Built to avoid false alarms.** Surface patterns are easy to misread, so:
 
@@ -132,7 +141,7 @@ Each stage returns **No flags**, **Fix first** or **Stop**, and with `--exit-cod
 - A link only counts as a source when it points to an outside reference for that video. Shop, social and "watch next" links, your own site, and the same link pasted under every video do not earn credit.
 - Licensed stock footage with your own narration over it is not counted as reused.
 - An AI voice, AI visuals or an AI avatar presenter is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
-- Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
+- Only rules checked by code can fail a channel or block a draft. In a draft check, answers to the reviewer questions (yours, a reviewer's or an agent's) are shown beside the result and never change it. In the one-stage commands (`check pitch|script|cut`) a judgment can raise a warning, never a block.
 
 Every one of these has a test with fictional data in `test/`.
 
@@ -206,7 +215,7 @@ The server is listed on [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-ch
 
 </details>
 
-Then ask: *"Check my channel @handle"* or *"Run the script gate on drafts/my-video"*.
+Then ask: *"Check my channel @handle"* or *"Check my draft in drafts/my-video"*.
 
 To make your agent run the gate without being asked, paste [examples/AGENTS-snippet.md](examples/AGENTS-snippet.md) into your production repo.
 
@@ -232,15 +241,15 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ## How it is built
 
 ```text
-ingest  ->  checks  ->  score  ->  report
+ingest  ->  checks  ->  result  ->  report
 ```
 
 - `src/ingest/` reads a channel (public feed and pages, Data API, or a JSON snapshot) and draft files.
-- `src/checks/` and `src/gate/` are small pure functions: data in, score and evidence out. No network, no model.
+- `src/checks/` and `src/gate/` are small pure functions: data in, result and evidence out. No network, no model.
 - `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins (a lone title or thumbnail flag is only a note), top three fixes ranked.
 - `src/report.ts` renders Markdown, JSON or a self-contained HTML page.
 - `src/cli.ts` and `src/mcp.ts` are thin shells over the same functions.
-- `skills/` holds the two `SKILL.md` workflows and their judgment rubrics.
+- `skills/` holds the two `SKILL.md` workflows and the video gate's judgment rubric.
 
 ```bash
 git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
@@ -262,7 +271,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch
 - [ ] Hosted MCP for chat apps without a terminal, as a paid service. The CLI, MCP server and skills stay free and open source
-- [ ] Open dataset of scores and outcomes, opt-in only
+- [ ] Open dataset of results and outcomes, opt-in only
 
 ## Prior art
 

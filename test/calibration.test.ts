@@ -106,17 +106,17 @@ test("false positive guard: one or two small templates, and multi-part episodes,
   assert.equal(checkTitles(vids(twoPairs), DEFAULT_CONFIG).level, "pass");
 });
 
-test("judgment: a strong title promise is a hint for the reviewer and never changes the result", () => {
+test("a strong title promise is a hint in the title finding and never changes the result", () => {
   const snap = loadSnapshot(new URL("./fixtures/calibration/control-real-sources.json", import.meta.url).pathname);
   const before = auditChannel(snap);
   snap.videos[0]!.title = "The Harbour Law They Want This BANNED";
   snap.videos[1]!.title = "This Fishing Net Was Made Illegal";
   const after = auditChannel(snap);
-  const item = after.judgments.find((j) => j.id === "title-promise")!;
-  assert.match(item.trigger!, /2 of 15 recent titles make a strong promise/);
-  assert.equal(before.judgments.find((j) => j.id === "title-promise")!.trigger, undefined);
+  const titles = (r: typeof after) => r.signals.find((s) => s.id === "title-templating")!;
+  assert.match(titles(after).summary, /2 of 15 recent titles make a strong promise/);
+  assert.doesNotMatch(titles(before).summary, /strong promise/);
   assert.equal(after.overall.verdict, before.overall.verdict);
-  assert.equal(after.overall.score, before.overall.score);
+  assert.equal(titles(after).level, titles(before).level);
   assert.equal(STRONG_PROMISE.test("Why Is the Sea Salty?"), false);
 });
 
@@ -124,6 +124,6 @@ test("production: two weak signs of the same thing count as one flag, and the su
   const boiler = "Subscribe for more!\nLike and share.\n#facts";
   const vids = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, title: `Video ${i}`, description: boiler, publishedAt: new Date(Date.UTC(2026, 10, 1 + Math.floor(i / 3), 8 + (i % 3) * 5)).toISOString() }));
   const s = checkProduction(vids, DEFAULT_CONFIG);
-  assert.equal(s.score, 60);
+  assert.equal(s.strength, 60);
   assert.match(s.summary, /These signs do not add up: together they still count as one flag\./);
 });

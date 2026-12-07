@@ -235,7 +235,11 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       if (history.note) snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), history.note] };
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
-      snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `The upload history could not be read (${err.message}) Only the newest videos from the public feed were checked.`] };
+      snapshot = {
+        ...snapshot,
+        notes: [...(snapshot.notes ?? []), `The upload history could not be read (${err.message}) Only the newest videos from the public feed were checked.`],
+        incomplete: [...(snapshot.incomplete ?? []), `the upload history: ${err.message} Only the newest videos from the public feed were read.`],
+      };
     }
   }
   // With a stand-in page fetcher thumbnails are only read through a stand-in image fetcher. Pass null to skip them.
