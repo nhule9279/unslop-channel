@@ -49,6 +49,9 @@ export function compareScripts(docs: Doc[], cfg: Config["thresholds"]["scriptRep
   return { pairs, nearest };
 }
 
+/** A transcript shorter than this many words (after masking) is too short to compare: a jingle, a one-line short. */
+export const MIN_SCRIPT_WORDS = 50;
+
 export function checkScripts(docs: Doc[], config: Config): CheckResult {
   const cfg = config.thresholds.scriptRepetition;
   const base = {
@@ -57,15 +60,16 @@ export function checkScripts(docs: Doc[], config: Config): CheckResult {
     policyArea: "Generic or Repetitive Content",
     kind: "measured" as const,
   };
-  const usable = docs.filter((d) => maskedTokens(d.text).length >= 50);
+  const usable = docs.filter((d) => maskedTokens(d.text).length >= MIN_SCRIPT_WORDS);
+  const tooShort = docs.length - usable.length;
   if (usable.length < 2) {
     return {
       ...base,
       level: "skipped",
       strength: null,
-      summary: `Needs transcripts or scripts for at least 2 videos; found ${usable.length}. Pass them with --transcripts.`,
+      summary: `Needs transcripts or scripts for at least 2 videos; found ${usable.length}${tooShort ? ` (${tooShort} more too short to compare, under ${MIN_SCRIPT_WORDS} words)` : ""}. Pass them with --transcripts.`,
       evidence: [],
-      metrics: { scripts: usable.length },
+      metrics: { scripts: usable.length, tooShort },
     };
   }
   const { pairs, nearest } = compareScripts(usable, cfg);
