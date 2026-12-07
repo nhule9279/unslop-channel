@@ -69,3 +69,10 @@ test("a terminal run without --format or --out writes and opens HTML; pipes and 
   if (process.getuid?.() !== 0) assert.ok(!reportPath("X", ro).startsWith(ro));
 });
 
+
+test("the page script parses", () => {
+  const html = renderChannelHtml(auditChannel(snap("templated-channel.json")));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Function(scripts[0]!));
+});

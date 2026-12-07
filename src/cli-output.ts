@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { accessSync, constants } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -21,3 +22,15 @@ export function reportPath(title: string, dir = process.cwd()): string {
   return resolve(base, `unslop-${slug}-${date}.html`);
 }
 
+
+/** Opens a file in the default browser. Never fails the run: when it cannot, it says where the file is. */
+export function openFile(file: string): void {
+  const [cmd, args] = process.platform === "darwin" ? ["open", [file]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", file]] : ["xdg-open", [file]];
+  try {
+    const child = spawn(cmd, args as string[], { stdio: "ignore", detached: true });
+    child.on("error", () => process.stderr.write(`Open ${file} in your browser to see the report.\n`));
+    child.unref();
+  } catch {
+    process.stderr.write(`Open ${file} in your browser to see the report.\n`);
+  }
+}
