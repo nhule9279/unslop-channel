@@ -18,7 +18,7 @@ Coding agents and contributors: the workflow (issues, specs, tests first, calibr
 - A new case in `golden/` (see `golden/README.md`). A legitimate channel that Unslop flags is the most valuable bug report there is.
 - A fixture that shows a false positive or a missed case, with a failing test.
 - Threshold changes, with the fixture that justifies them.
-- Clearer wording in `skills/*/references/judgment-rubric.md`.
+- Clearer wording in `skills/video-gate/references/judgment-rubric.md`.
 
 ## Development
 

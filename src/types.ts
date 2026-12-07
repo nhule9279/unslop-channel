@@ -1,4 +1,4 @@
-/** Shared types. Every check is a pure function: data in, score and evidence out. */
+/** Shared types. Every check is a pure function: data in, result and evidence out. */
 
 export type Kind = "measured" | "hard-rule" | "judgment";
 export type Level = "pass" | "review" | "fail" | "info" | "skipped";
@@ -31,12 +31,28 @@ export interface SignalResult {
   level: Level;
   /** Display wording for level. Filled in when the report is assembled. */
   verdict?: Verdict;
-  /** 0-100, higher means closer alignment with policy. null when not scored. */
-  score: number | null;
   summary: string;
   fix?: string;
   evidence: Evidence[];
   metrics: Record<string, number | string | boolean>;
+  /** How far the last calibration run backs this rule. Set when the report is assembled. */
+  calibration?: CalibrationLabel;
+}
+
+/**
+ * How far calibration on matched demonetized and monetized channels backs a rule.
+ * "backed": flags demonetized channels clearly more often; "early": points the right way, too few flags to be sure;
+ * "policy-rule": a hard rule from the policy text, not a statistical signal; "not-yet": did not separate, or not measured yet;
+ * "being-calibrated": reported only, not part of any result.
+ */
+export type CalibrationLabel = "backed" | "early" | "policy-rule" | "not-yet" | "being-calibrated";
+
+/**
+ * What a check returns inside the engine. strength (0-100, higher means further from a flag) sets the level
+ * and orders the fixes. It is never shown or serialised: on matched channels the number did not predict monetization.
+ */
+export interface CheckResult extends SignalResult {
+  strength: number | null;
 }
 
 export interface Video {
@@ -118,13 +134,24 @@ export interface ChannelReport {
   dataSource: string;
   videosAnalyzed: number;
   transcriptsAnalyzed: number;
-  overall: { verdict: Verdict; score: number | null; scoreLabel: string; level: Level; worstSignal: string | null; summary: string };
+  overall: { verdict: Verdict; level: Level; worstSignal: string | null; summary: string };
+  /** Compact result for agents: read this first. */
+  summary: ChannelSummary;
   signals: SignalResult[];
-  judgments: JudgmentItem[];
   topFixes: Fix[];
   /** The channel's genre as far as sources are concerned, and why. */
   genre?: { genre: "factual" | "story" | "music" | "unknown"; by: "category" | "text" | "setting" | "none"; reason: string };
   limits: string[];
+}
+
+export interface ChannelSummary {
+  verdict: Verdict;
+  rulesMeasured: number;
+  rulesFlagged: number;
+  flagged: { rule: string; title: string; result: Verdict; calibration?: CalibrationLabel; evidence: (Evidence & { url?: string })[] }[];
+  /** The fixes as checklist lines, in order. */
+  fixes: string[];
+  read: { videosListed: number; videosChecked: number; transcripts: number; comments: number; apiKey: boolean };
 }
 
 export type Stage = "pitch" | "script" | "cut";

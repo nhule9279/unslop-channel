@@ -5,7 +5,7 @@ import { auditChannel } from "../src/channel.ts";
 import { DEFAULT_CONFIG, resolveConfig } from "../src/config.ts";
 import { creditHint, detectGenre } from "../src/genre.ts";
 import { parseWatchPage } from "../src/ingest/watch.ts";
-import type { ChannelSnapshot, SignalResult, Video } from "../src/types.ts";
+import type { ChannelSnapshot, CheckResult, Video } from "../src/types.ts";
 
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i * 6)).toISOString();
 const mk = (n: number, f: (i: number) => Partial<Video>): Video[] =>
@@ -84,7 +84,7 @@ test("a channel with no clear genre keeps today's wording plus a hint, and is ne
 });
 
 test("credit hint for shared footage on factual or unclear channels, unless credits are already there", () => {
-  const reuse: SignalResult = { id: "visual-reuse", title: "Footage shared between videos", policyArea: "Reused content", kind: "measured", level: "review", score: 50, summary: "", fix: "Build each video from its own footage.", evidence: [], metrics: {} };
+  const reuse: CheckResult = { id: "visual-reuse", title: "Footage shared between videos", policyArea: "Reused content", kind: "measured", level: "review", strength: 50, summary: "", fix: "Build each video from its own footage.", evidence: [], metrics: {} };
   const bare = mk(10, () => ({}));
   assert.match(creditHint(reuse, bare, "factual")!.fix!, /Credit outside footage in the description \(source and license\)\./);
   assert.match(creditHint(reuse, bare, "unknown")!.fix!, /Credit outside footage/);

@@ -105,10 +105,10 @@ export function round(x: number, digits = 2): number {
 }
 
 /**
- * Map a "how bad" ratio onto a 0-100 score with fixed anchor points:
+ * Map a "how bad" ratio onto a 0-100 strength with fixed anchor points:
  * 0 -> 100, reviewAt -> 70, failAt -> 40, 1 -> 0. Linear in between.
  */
-export function scoreFromRatio(x: number, reviewAt: number, failAt: number): number {
+export function strengthFromRatio(x: number, reviewAt: number, failAt: number): number {
   const lerp = (x0: number, y0: number, x1: number, y1: number) =>
     x1 === x0 ? y1 : y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
   let s: number;
@@ -120,8 +120,8 @@ export function scoreFromRatio(x: number, reviewAt: number, failAt: number): num
   return Math.round(s);
 }
 
-export function levelFromScore(score: number): "pass" | "review" | "fail" {
-  return score > 70 ? "pass" : score > 40 ? "review" : "fail";
+export function levelFromStrength(strength: number): "pass" | "review" | "fail" {
+  return strength > 70 ? "pass" : strength > 40 ? "review" : "fail";
 }
 
 export function domainOf(url: string): string | null {

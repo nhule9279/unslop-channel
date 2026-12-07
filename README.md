@@ -6,13 +6,13 @@
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Unslop report for a fictional channel: verdict Stop, policy alignment 0 of 100, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Unslop report for a fictional channel: verdict Stop, the rules it flagged, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
 - **Free, and runs on your machine.** No account, no paid data provider, no telemetry.
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
-- **Scores are computed by code.** The same input always gives the same score. Your AI agent explains the result; it does not make it up.
+- **Results are computed by code.** The same input always gives the same result. Your AI agent explains it; it does not make it up. There is no score out of 100: each flag names its videos and says how far calibration backs it.
 - **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
 - **Checked on real channels.** 10 so far, on top of a golden set built from YouTube's own allowed and not-allowed examples.
 
@@ -27,8 +27,7 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Stop · 12 videos, 12 transcripts
-Policy alignment: 0/100 (Unslop estimate, not YouTube data)
+Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 
 ## Fix these first
 
@@ -90,11 +89,10 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
 | Signs of real human work: cited sources, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources | Bonus; a note on factual channels without sources, never scored down | measured |
-| Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. There is no score: on 59 popularity-matched pairs of demonetized and monetized channels a single 0-100 number did not tell them apart, so the report leads with what was found and what to fix. The result is set by the most serious flag, not an average, because one policy area is enough to lose monetization. Every rule says how far calibration backs it: **Backed by calibration** (mass-production today), **Early signal** (look-alike thumbnails), **Policy rule** (expert persona), **Not calibrated yet** (the others), or **Being calibrated** (still frames, reported only). A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -117,9 +115,9 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 
 Each stage returns **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
-## Why you can trust the number
+## Why you can trust the result
 
-**Measured or judged, always labelled.** Anything that can be counted is counted by code. Questions that need a reviewer ("does this video add anything new?") are listed as judgment items with a fixed rubric, answered by your agent or a person, and shown separately. They never change the score.
+**Only what code measures.** Anything that can be counted is counted by code, and the channel check reports nothing else. Questions that need a reviewer ("does this video add anything new?") are planned for the hosted version. The video gate still lists its own judgment items for the draft's reviewer, shown apart from measured checks.
 
 **Built to avoid false alarms.** Surface patterns are easy to misread, so:
 
@@ -232,15 +230,15 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ## How it is built
 
 ```text
-ingest  ->  checks  ->  score  ->  report
+ingest  ->  checks  ->  result  ->  report
 ```
 
 - `src/ingest/` reads a channel (public feed and pages, Data API, or a JSON snapshot) and draft files.
-- `src/checks/` and `src/gate/` are small pure functions: data in, score and evidence out. No network, no model.
+- `src/checks/` and `src/gate/` are small pure functions: data in, result and evidence out. No network, no model.
 - `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins (a lone title or thumbnail flag is only a note), top three fixes ranked.
 - `src/report.ts` renders Markdown, JSON or a self-contained HTML page.
 - `src/cli.ts` and `src/mcp.ts` are thin shells over the same functions.
-- `skills/` holds the two `SKILL.md` workflows and their judgment rubrics.
+- `skills/` holds the two `SKILL.md` workflows and the video gate's judgment rubric.
 
 ```bash
 git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
@@ -262,7 +260,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch
 - [ ] Hosted MCP for chat apps without a terminal, as a paid service. The CLI, MCP server and skills stay free and open source
-- [ ] Open dataset of scores and outcomes, opt-in only
+- [ ] Open dataset of results and outcomes, opt-in only
 
 ## Prior art
 

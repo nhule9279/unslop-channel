@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { auditChannel } from "../src/channel.ts";
+import { auditChannel, auditChannelInternal } from "../src/channel.ts";
 import { resolveConfig, DEFAULT_CONFIG } from "../src/config.ts";
 import { checkPersona } from "../src/checks/persona.ts";
 import { checkProduction } from "../src/checks/production.ts";
@@ -22,14 +22,47 @@ test("the templated example channel fails with three ranked fixes", () => {
 test("the original example channel passes with nothing to fix", () => {
   const r = auditChannel(snap("original-channel.json"));
   assert.equal(r.overall.level, "pass");
-  assert.equal(r.overall.score, 100);
   assert.equal(r.topFixes.length, 0);
+  assert.equal(r.summary.rulesFlagged, 0);
 });
 
-test("the overall score is the worst signal, not an average", () => {
+test("the result is set by the most serious rule, not an average", () => {
+  const { report, strengths } = auditChannelInternal(snap("templated-channel.json"));
+  const weakest = Object.entries(strengths).filter((e): e is [string, number] => e[1] !== null).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]!;
+  assert.equal(report.overall.worstSignal, weakest[0]);
+  assert.equal(report.overall.level, "fail");
+});
+
+test("no score reaches the user: report, JSON and Markdown carry no 0-100 number", () => {
+  for (const f of ["templated-channel.json", "original-channel.json"]) {
+    const r = auditChannel(snap(f));
+    const json = render(r, "json");
+    assert.doesNotMatch(json, /"(score|scoreLabel|strength|judgments)"/);
+    for (const out of [json, render(r, "md"), render(r, "html")]) assert.doesNotMatch(out, /\/100|policy alignment|Unslop estimate/i);
+  }
+});
+
+test("every measured rule says how far calibration backs it, and still frames are information only", () => {
   const r = auditChannel(snap("templated-channel.json"));
-  const scores = r.signals.map((s) => s.score).filter((s): s is number => s !== null);
-  assert.equal(r.overall.score, Math.min(...scores));
+  assert.equal(r.signals.find((s) => s.id === "mass-production")!.calibration, "backed");
+  assert.equal(r.signals.find((s) => s.id === "script-repetition")!.calibration, "not-yet");
+  assert.equal(r.signals.find((s) => s.id === "sensitive-persona")!.calibration, "policy-rule");
+  const frames = Array.from({ length: 30 }, (_, k) => (k % 2 ? "0f0f0f0f0f0f0f0f" : "f0f0f0f0f0f0f0f0"));
+  const withFrames = auditChannel({ channel: { id: "x", title: "F" }, source: "file", videos: plain(6).map((v) => ({ ...v, frames: { intervalSeconds: 5, hashes: frames } })) });
+  const still = withFrames.signals.find((s) => s.id === "still-frames")!;
+  assert.equal(still.level, "info");
+  assert.equal(still.calibration, "being-calibrated");
+  assert.match(still.summary, /not part of any result/);
+  assert.ok(!withFrames.summary.flagged.some((f) => f.rule === "still-frames"));
+});
+
+test("the summary for agents names the verdict, the flagged rules with links and the fixes", () => {
+  const r = auditChannel(snap("templated-channel.json"));
+  assert.equal(r.summary.verdict, "Stop");
+  assert.ok(r.summary.rulesFlagged >= 3 && r.summary.rulesFlagged <= r.summary.rulesMeasured);
+  assert.deepEqual(r.summary.fixes.length, 3);
+  assert.ok(r.summary.flagged.every((f) => f.evidence.length > 0 && f.evidence.length <= 3));
+  assert.equal(r.summary.read.transcripts, 12);
 });
 
 test("the same input always gives the same report", () => {
@@ -46,13 +79,13 @@ test("without transcripts, a templated-title channel is review at worst from tit
   assert.ok(r.limits.some((l) => /No transcripts/.test(l)));
 });
 
-test("a reviewer verdict is shown as judgment and can raise a review, never a fail", () => {
-  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "information-novelty", verdict: "fail", note: "Three newest videos restate the top results.", assessor: "independent reviewer", evidence: [{ ref: "orig0000007", label: "newest" }] }]);
-  assert.equal(r.overall.level, "review");
-  assert.equal(r.overall.score, 100);
-  assert.equal(r.topFixes[0]!.kind, "judgment");
-  assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "nope", verdict: "pass", note: "" }]), /Unknown judgment id/);
-  assert.throws(() => auditChannel(snap("original-channel.json"), DEFAULT_CONFIG, [{ id: "reused-content", verdict: "fail", note: "x", evidence: [{ ref: "made-up-id", label: "x" }] }]), /not one of the videos/);
+test("the channel check reports only what code measures: no judgment items, and --judgments is refused", () => {
+  const r = auditChannel(snap("original-channel.json"), DEFAULT_CONFIG);
+  assert.equal("judgments" in r, false);
+  assert.doesNotMatch(render(r, "md"), /Judgment|not answered/i);
+  const cli = spawnSync(process.execPath, [new URL("../src/cli.ts", import.meta.url).pathname, "check", "--from", new URL("../examples/channels/original-channel.json", import.meta.url).pathname, "--judgments", "x.json"], { encoding: "utf8" });
+  assert.equal(cli.status, 3);
+  assert.match(cli.stderr, /video gate only/);
 });
 
 test("false positive guard: uniform video length alone does not lower the score", () => {
@@ -79,7 +112,8 @@ test("reports render as markdown, json and html and never promise an outcome", (
   assert.doesNotMatch(md, /safe from|probability|\bPASS\b/i);
   assert.match(md, /\*\*Stop\*\*/);
   assert.match(md, /12 of 12 recent titles/);
-  assert.match(md, /Unslop estimate, not YouTube data/);
+  assert.match(md, /measured rules flagged/);
+  assert.match(md, /Backed by calibration/);
   const ok = render(auditChannel(snap("original-channel.json")), "md");
   assert.match(ok, /\*\*No flags\*\*/);
   assert.match(ok, /not a guarantee/);
@@ -102,21 +136,20 @@ test("the sample follows what reviewers look at: newest plus most viewed", () =>
 
 test("policy areas use YouTube's current headings", () => {
   const r = auditChannel(snap("original-channel.json"));
-  const areas = [...r.signals, ...r.judgments].map((x) => x.policyArea).join(" | ");
+  const areas = r.signals.map((x) => x.policyArea).join(" | ");
   assert.doesNotMatch(areas, /Inauthentic/);
   assert.match(areas, /Generic or Repetitive Content/);
-  assert.match(areas, /Unsatisfying or Off-putting Content/);
 });
 
 const plain = (n: number, title = (i: number) => `A different subject number ${i} explained`): Video[] =>
   Array.from({ length: n }, (_, i) => ({ id: `p${String(i).padStart(10, "0")}`, title: title(i), description: `What episode ${i} covers and where its facts come from, in its own words.`, publishedAt: new Date(Date.UTC(2026, 0, 1 + i * 7)).toISOString() }));
 
-test("a channel with no videos, or fewer than five, gets no verdict and no score", () => {
+test("a channel with no videos, or fewer than five, gets no verdict", () => {
   for (const n of [0, 1, 4]) {
     const r = auditChannel({ channel: { id: "x", title: "Tiny" }, source: "file", videos: plain(n) });
     assert.equal(r.overall.level, "skipped", `${n} videos`);
     assert.equal(r.overall.verdict, "Not measured");
-    assert.equal(r.overall.score, null);
+    assert.equal(r.summary.rulesMeasured, 0);
     assert.match(r.overall.summary, /Not enough data/);
     assert.match(r.limits[0]!, /Not enough data/);
   }
@@ -130,7 +163,6 @@ test("one weak signal alone is a note and does not set the result; two weak sign
   assert.equal(t.level, "info");
   assert.match(t.summary, /On its own this is a note/);
   assert.equal(alone.overall.level, "pass");
-  assert.equal(alone.overall.score, 100);
   assert.match(alone.overall.summary, /One note to read: title templating/);
   // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Fix first.
   const both = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled.map((v) => ({ ...v, thumbnailHash: "00ff00ff00ff00ff" })) });

@@ -1,6 +1,6 @@
 import type { Config } from "../config.ts";
-import type { Evidence, SignalResult } from "../types.ts";
-import { jaccard, levelFromScore, maskedTokens, round, scoreFromRatio, shingles } from "../text.ts";
+import type { Evidence, CheckResult } from "../types.ts";
+import { jaccard, levelFromStrength, maskedTokens, round, strengthFromRatio, shingles } from "../text.ts";
 
 export const SCRIPT_REPETITION_ID = "script-repetition";
 
@@ -49,7 +49,7 @@ export function compareScripts(docs: Doc[], cfg: Config["thresholds"]["scriptRep
   return { pairs, nearest };
 }
 
-export function checkScripts(docs: Doc[], config: Config): SignalResult {
+export function checkScripts(docs: Doc[], config: Config): CheckResult {
   const cfg = config.thresholds.scriptRepetition;
   const base = {
     id: SCRIPT_REPETITION_ID,
@@ -62,7 +62,7 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
     return {
       ...base,
       level: "skipped",
-      score: null,
+      strength: null,
       summary: `Needs transcripts or scripts for at least 2 videos; found ${usable.length}. Pass them with --transcripts.`,
       evidence: [],
       metrics: { scripts: usable.length },
@@ -71,8 +71,8 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
   const { pairs, nearest } = compareScripts(usable, cfg);
   const meanNearest = nearest.reduce((s, x) => s + x, 0) / nearest.length;
   const alike = nearest.filter((x) => x >= cfg.review).length;
-  const score = scoreFromRatio(meanNearest, cfg.review, cfg.fail);
-  const level = levelFromScore(score);
+  const strength = strengthFromRatio(meanNearest, cfg.review, cfg.fail);
+  const level = levelFromStrength(strength);
   const label = (ref: string) => usable.find((d) => d.ref === ref)?.label ?? ref;
   const evidence: Evidence[] = pairs
     .filter((p) => p.similarity >= cfg.review)
@@ -81,7 +81,7 @@ export function checkScripts(docs: Doc[], config: Config): SignalResult {
   return {
     ...base,
     level,
-    score,
+    strength,
     summary:
       level === "pass"
         ? `${alike} of ${usable.length} scripts closely match another one. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`

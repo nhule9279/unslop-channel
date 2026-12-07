@@ -1,5 +1,5 @@
 import type { Config } from "../config.ts";
-import type { Evidence, SignalResult, Video } from "../types.ts";
+import type { Evidence, CheckResult, Video } from "../types.ts";
 import { round } from "../text.ts";
 
 export const SENSITIVE_PERSONA_ID = "sensitive-persona";
@@ -26,7 +26,7 @@ export function sensitiveTopicsIn(text: string): string[] {
  * financial or political topics. The engine can only see the wording; whether
  * the presenter is a real, credentialed person is a judgment item.
  */
-export function checkPersona(videos: Video[], config: Config): SignalResult {
+export function checkPersona(videos: Video[], config: Config): CheckResult {
   const base = {
     id: SENSITIVE_PERSONA_ID,
     title: "Expert persona on sensitive topics",
@@ -34,7 +34,7 @@ export function checkPersona(videos: Video[], config: Config): SignalResult {
     kind: "hard-rule" as const,
   };
   if (config.channel.hostIsCredentialedHuman) {
-    return { ...base, level: "info", score: null, summary: "Skipped: the channel config says a real, credentialed person hosts this channel.", evidence: [], metrics: {} };
+    return { ...base, level: "info", strength: null, summary: "Skipped: the channel config says a real, credentialed person hosts this channel.", evidence: [], metrics: {} };
   }
   const evidence: Evidence[] = [];
   let hits = 0;
@@ -54,7 +54,7 @@ export function checkPersona(videos: Video[], config: Config): SignalResult {
   return {
     ...base,
     level,
-    score: level === "pass" ? 100 : level === "review" ? 50 : 20,
+    strength: level === "pass" ? 100 : level === "review" ? 50 : 20,
     summary:
       hits === 0
         ? "No video pairs a sensitive topic with a claim of professional authority."

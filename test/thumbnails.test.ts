@@ -81,7 +81,7 @@ test("look-alike thumbnails can never be a Stop, even when every one matches", (
   const all = Array.from({ length: 15 }, () => hashOf(template(0)));
   const r = checkThumbnails(videos(all), DEFAULT_CONFIG, "fail");
   assert.equal(r.level, "review");
-  assert.ok(r.score! > 40);
+  assert.ok(r.strength! > 40);
   assert.match(r.summary, /scripts behind them also repeat/);
   // On their own they move a channel to "Fix first" and no further.
   const snapshot: ChannelSnapshot = {
@@ -97,7 +97,7 @@ test("look-alike thumbnails can never be a Stop, even when every one matches", (
 test("false positive guard: brand-consistent thumbnails on different pictures pass", () => {
   const r = checkThumbnails(videos(Array.from({ length: 8 }, (_, i) => hashOf(branded(i)))), DEFAULT_CONFIG);
   assert.equal(r.level, "pass");
-  assert.equal(r.score, 100);
+  assert.equal(r.strength, 100);
   assert.equal(r.fix, undefined);
   assert.equal(r.evidence.length, 0);
 });
@@ -110,7 +110,7 @@ test("false positive guard: a few look-alikes below the threshold pass, and diff
   const many = [...Array.from({ length: 9 }, (_, i) => hashOf(template(i))), ...BACKGROUNDS.slice(0, 3).map((_, i) => hashOf(branded(i)))];
   const cleared = checkThumbnails(videos(many), DEFAULT_CONFIG, "pass");
   assert.equal(cleared.level, "info");
-  assert.ok(cleared.score! > 70);
+  assert.ok(cleared.strength! > 70);
   assert.equal(cleared.fix, undefined);
   assert.match(cleared.summary, /consistent thumbnail style is allowed/);
 });
@@ -126,7 +126,7 @@ test("a slow drift in style is not chained into one group", () => {
 test("fewer than five thumbnails is not measured, and a malformed hash is ignored", () => {
   const r = checkThumbnails(videos([hashOf(template(0)), hashOf(template(1)), undefined, "not-a-hash", "ABCDEF"]), DEFAULT_CONFIG);
   assert.equal(r.level, "skipped");
-  assert.equal(r.score, null);
+  assert.equal(r.strength, null);
   assert.equal(r.metrics.thumbnails, 2);
   const report = auditChannel({ channel: { id: "UCfictionalNoThumbs000000", title: "Fictional" }, source: "file", videos: videos([]) });
   assert.ok(report.limits.some((l) => /Thumbnails were not compared/.test(l)));

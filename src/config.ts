@@ -16,7 +16,7 @@ export interface Config {
   recentVideos: number;
   /** How many of the most viewed videos are added to that sample, when view counts are known. */
   mostViewedVideos: number;
-  /** Below this many videos a channel gets no verdict and no score: there is too little to judge. */
+  /** Below this many videos a channel gets no verdict: there is too little to judge. */
   minVideos: number;
   /** What a channel check reads from public YouTube pages beyond the feed. Each can be turned off. */
   fetch: {
@@ -150,3 +150,30 @@ export function resolveConfig(overrides?: unknown): Config {
 export function bannedPhrases(config: Config): string[] {
   return [...(config.useDefaultBannedPhrases ? DEFAULT_BANNED_PHRASES : []), ...config.bannedPhrases];
 }
+
+/**
+ * How far calibration backs each rule. Not a threshold and not configurable: it records the result of
+ * the last calibration run and changes only in a calibration pull request that states the numbers.
+ * Run of 2026-12-07 (0.3.0): 59 popularity-matched pairs of demonetized and monetized channels.
+ * mass-production 19 / 4 (sign test p 0.003); thumbnail-similarity 8 / 2 (p 0.11, long-form only 6 / 0);
+ * title-templating, visual-reuse, script-repetition and viewer-complaints did not separate; still frames
+ * pointed the right way and are not scored yet (#71). sensitive-persona is a hard rule from the policy text.
+ */
+export const CALIBRATION: Record<string, { label: import("./types.ts").CalibrationLabel; note: string }> = {
+  "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (19 pairs to 4)." },
+  "thumbnail-similarity": { label: "early", note: "Points the right way, but too few channels were flagged to be sure (8 pairs to 2)." },
+  "sensitive-persona": { label: "policy-rule", note: "A hard rule taken from the policy text, not a statistical signal." },
+  "title-templating": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "visual-reuse": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "script-repetition": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "viewer-complaints": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },
+  "still-frames": { label: "being-calibrated", note: "Reported only. Pointed the right way in the last run; not part of any result yet." },
+};
+
+export const CALIBRATION_LABEL: Record<import("./types.ts").CalibrationLabel, string> = {
+  backed: "Backed by calibration",
+  early: "Early signal",
+  "policy-rule": "Policy rule",
+  "not-yet": "Not calibrated yet",
+  "being-calibrated": "Being calibrated",
+};

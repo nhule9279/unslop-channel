@@ -14,7 +14,7 @@ import { VERSION } from "./version.ts";
 
 const HELP = `unslop-channel ${VERSION}
 Originality gate and channel check for faceless and AI-assisted YouTube channels.
-Scores are computed by code on your machine. No account, no telemetry.
+Results are computed by code on your machine. No account, no telemetry.
 
 Usage
   unslop-channel check <channel>            Check a public channel: @handle, channel ID,
@@ -34,7 +34,7 @@ Options
   --out <file>            Write the report to a file instead of the terminal
   --transcripts <folder>  Transcripts named <videoId>.txt|.md|.srt|.vtt (channel check)
   --previous <folder>     Earlier scripts of the channel (script stage)
-  --judgments <file>      Reviewer verdicts to include: [{ "id", "verdict", "note" }]
+  --judgments <file>      Reviewer verdicts to include (video gate only): [{ "id", "verdict", "note" }]
   --config <file>         Channel config (default: unslop.config.yaml if present)
   --max-videos <n>        How many videos to list (default: 50 with an API key, the whole
                           upload history without one)
@@ -142,12 +142,12 @@ async function main(argv: string[]): Promise<number> {
       emit(render(report, format), values.out);
       return resultCode(report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2);
     }
+    if (values.judgments) throw new Error("--judgments works with the video gate only. Judgment answers are no longer part of the channel check: it reports what code measures.");
     const report = await channelCheck({
       channel: rest[0],
       snapshotPath: values.from,
       transcriptsDir: values.transcripts,
       configPath: values.config,
-      judgmentsPath: values.judgments,
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
       genre: values.genre,
       ...reads,
