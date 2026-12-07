@@ -326,6 +326,8 @@ export interface DraftReport {
   stages: DraftStage[];
   checks: GateCheck[];
   notes: DraftNote[];
+  /** Ads on this video (advertiser-friendly guidelines). Never part of the verdict or the fixes. */
+  ads?: { level: "Likely full ads" | "May be limited" | "Likely limited" | "Not checked"; reason?: string; lines: { where: string; category: string; text: string }[]; note: string };
   judgments: JudgmentItem[];
   topFixes: Fix[];
   limits: string[];

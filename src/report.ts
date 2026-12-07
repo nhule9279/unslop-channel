@@ -92,6 +92,21 @@ export function gateReportMarkdown(r: GateReport): string {
 const STAGE_NAME: Record<string, string> = { pitch: "Idea", script: "Script", cut: "Cut" };
 const TITLE_FROM: Record<string, string> = { flag: "from --title", pitch: "from the pitch", script: "from the script; change with --title", "file name": "from the file name; change with --title", "video page": "from the video page" };
 
+/** Ad suitability on this one video (#90 item 4): its own section, never part of the verdict. */
+function adsMd(ads: DraftReport["ads"]): string[] {
+  if (!ads) return [];
+  return [
+    "## Ads on this video (separate from the result above)",
+    "",
+    `Ads on this video: **${ads.level}**${ads.reason ? ` (${ads.reason})` : ""}.`,
+    "",
+    ...ads.lines.map((l) => `- ${l.where}, ${l.category}: "${l.text}"`),
+    ...(ads.lines.length ? [""] : []),
+    ads.note,
+    "",
+  ];
+}
+
 /** The first line of a draft check: which check ran and why. */
 export const draftHeadline = (r: DraftReport) => `Draft check: ${r.detected.reason}`;
 
@@ -161,6 +176,7 @@ export function draftReportMarkdown(r: DraftReport): string {
     "|---|---|---|---|",
     ...r.checks.map((c) => `| ${c.title} | ${c.verdict ?? LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${cell(c.message)} |`),
     "",
+    ...adsMd(r.ads),
     `## ${r.judgments.length} questions for a reviewer (they never change the result)`,
     "",
     "| Question | Answer | Note |",

@@ -108,7 +108,7 @@ npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .sr
 npx unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
 ```
 
-The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or `--channel` forces it. A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
+The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or a bare `--channel` forces it (`--channel` followed by an @handle or a channel link names the channel to compare a draft with instead). A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
 
 The title comes from the script's first heading or line (`--title` changes it), and links in the script become its source list. Each stage runs when there is enough to check, and the others say **Not checked** and what would let them run:
 
@@ -117,6 +117,8 @@ The title comes from the script's first heading or line (`--title` changes it), 
 | Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Fix first |
 | Script | there is a script | it reads a quoted source out word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) |
 | Cut | you state facts about the video (or a `manifest.yaml`) | a real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
+
+Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.yaml`) and a local draft is also compared with your recent videos: the same outline with the subject swapped is Fix first, never Stop until calibration backs it. The script is checked against its title too: a "Top 10" title over seven numbered items, or a title naming something the script never mentions, is Fix first. A separate **Ads on this video** section says whether the draft is likely to get limited ads under YouTube's advertiser-friendly guidelines (English only for now). It is a word and topic check, not a prediction, and it never changes the result.
 
 What the tool cannot know (an AI voice clone, a real person's face on an avatar, outside footage, the synthetic content label, missing sources) is listed as **notes**: what applies if it is true. A note never changes the result. State a fact to hide its note and let the rules check it: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, or the same keys under `draft:` in `unslop.config.yaml` for the whole channel.
 
