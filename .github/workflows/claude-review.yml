@@ -33,6 +33,9 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Grok works through Cursor: its pushes to a pull request arrive as cursor[bot]. The pull request author
+          # must still have write access. This job is read-only, and pull requests from forks are skipped.
+          allowed_bots: "cursor"
           track_progress: true
           prompt: |
             REPO: ${{ github.repository }}
