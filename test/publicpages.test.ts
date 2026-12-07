@@ -1,6 +1,9 @@
 // Pages are invented and only copy the shape of what a signed-out browser receives. No real channel is named.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import jpeg from "jpeg-js";
 import { Refused, findAll, jsonAfter, paced, pageConfig } from "../src/ingest/pages.ts";
 import { fetchUploads, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
@@ -156,4 +159,76 @@ test("the readers can be turned off, and requests are spaced out", async () => {
   const slow = paced(async () => (at.push(Date.now()), { ok: true, status: 200, text: async () => "" }), 40);
   await Promise.all([slow("a"), slow("b"), slow("c")]);
   assert.ok(at[1]! - at[0]! >= 35 && at[2]! - at[1]! >= 35);
+});
+
+// Frame cache (#22). Every test uses its own temporary cache folder.
+async function inCache(fn: (dir: string) => Promise<void>) {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-frames-"));
+  process.env.UNSLOP_CACHE_DIR = dir;
+  try {
+    await fn(dir);
+  } finally {
+    delete process.env.UNSLOP_CACHE_DIR;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+const readFramesOnce = async (cache: boolean, images: (url: string) => Promise<Uint8Array | null>, maxSheetsPerVideo = 12) =>
+  fetchChannel(CH, { fetcher: stub().fetcher, history: true, frames: true, comments: false, cache, recentVideos: 3, mostViewedVideos: 0, maxSheetsPerVideo, imageFetcher: images });
+const counting = () => {
+  const urls: string[] = [];
+  const images = async (url: string) => (url.includes("/sb/") ? (urls.push(url), sheet(urls.length % 5)) : null);
+  return { urls, images };
+};
+const framesOf = (snap: { videos: { id: string; frames?: unknown }[] }) => snap.videos.filter((v) => v.frames).map((v) => [v.id, v.frames]);
+
+test("frame cache: a second run reuses the frames and reads no storyboard sheet, and says so", async () => {
+  await inCache(async () => {
+    const first = counting();
+    const a = await readFramesOnce(true, first.images);
+    assert.equal(first.urls.length, 9);
+    const second = counting();
+    const b = await readFramesOnce(true, second.images);
+    assert.equal(second.urls.length, 0);
+    assert.deepEqual(framesOf(b), framesOf(a));
+    assert.match(b.notes!.join(" "), /Preview frames of 3 videos came from this machine's cache/);
+  });
+});
+
+test("frame cache: with the cache off nothing is read from it or written to it", async () => {
+  await inCache(async (dir) => {
+    await readFramesOnce(true, counting().images);
+    const off = counting();
+    await readFramesOnce(false, off.images);
+    assert.equal(off.urls.length, 9);
+    rmSync(join(dir, "frames"), { recursive: true, force: true });
+    await readFramesOnce(false, counting().images);
+    assert.ok(!existsSync(join(dir, "frames")));
+  });
+});
+
+test("frame cache: an incomplete read is not kept, so the next run reads the sheets again", async () => {
+  await inCache(async () => {
+    let n = 0;
+    await readFramesOnce(true, async (url) => (url.includes("/sb/") ? (++n % 3 === 0 ? null : sheet(n % 5)) : null));
+    const again = counting();
+    await readFramesOnce(true, again.images);
+    assert.equal(again.urls.length, 9);
+  });
+});
+
+test("frame cache: an entry read with another sheet limit, another format or a broken file is not used", async () => {
+  await inCache(async (dir) => {
+    await readFramesOnce(true, counting().images);
+    const fewer = counting();
+    await readFramesOnce(true, fewer.images, 2);
+    assert.equal(fewer.urls.length, 6);
+    const files = readdirSync(join(dir, "frames"));
+    writeFileSync(join(dir, "frames", files[0]!), "{not json");
+    const old = JSON.parse(readFileSync(join(dir, "frames", files[1]!), "utf8"));
+    writeFileSync(join(dir, "frames", files[1]!), JSON.stringify({ ...old, version: 0 }));
+    const after = counting();
+    const snap = await readFramesOnce(true, after.images, 2);
+    assert.equal(after.urls.length, 4);
+    assert.equal(snap.videos.filter((v) => v.frames).length, 3);
+  });
 });

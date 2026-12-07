@@ -196,6 +196,8 @@ export interface FetchOptions {
   /** Read the first page of public comments of the sampled videos. Default true. */
   comments?: boolean;
   maxSheetsPerVideo?: number;
+  /** Reuse preview frames cached on this machine and keep new ones. Default true, false with a stand-in page fetcher. */
+  cache?: boolean;
   recentVideos?: number;
   mostViewedVideos?: number;
   onProgress?: (message: string) => void;
@@ -237,6 +239,7 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       frames: wants(opts.frames),
       comments: wants(opts.comments),
       maxSheets: opts.maxSheetsPerVideo ?? 12,
+      cache: wants(opts.cache),
       recentVideos: opts.recentVideos ?? 20,
       mostViewedVideos: opts.mostViewedVideos ?? 10,
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),

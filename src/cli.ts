@@ -44,7 +44,7 @@ Options
   --no-browser            Never start Chrome to read a video's transcript panel
   --show-browser          Start that Chrome with a visible window, to watch it or to
                           answer a check from YouTube by hand
-  --no-cache              Do not read or write the transcript cache on this machine
+  --no-cache              Do not read or write the cache on this machine
   --feed-only             Only the public feed and thumbnails: none of the reads above
 
 Environment

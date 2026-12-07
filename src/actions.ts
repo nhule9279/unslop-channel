@@ -40,7 +40,7 @@ export interface ChannelCheckInput {
   noBrowser?: boolean;
   /** Start Chrome with a visible window, to watch it or to answer a check by hand. */
   showBrowser?: boolean;
-  /** Neither read nor write this machine's transcript cache. */
+  /** Neither read nor write this machine's cache (transcripts and preview frames). */
   noCache?: boolean;
   /** For tests: stand-ins for the network and the browser. */
   fetcher?: Fetcher;
@@ -57,6 +57,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
     frames: config.fetch.frames && !input.noFrames,
     comments: config.fetch.comments && !input.noComments,
     maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
+    cache: config.fetch.cache && !input.noCache,
     recentVideos: config.recentVideos,
     mostViewedVideos: config.mostViewedVideos,
     onProgress: input.onProgress,
