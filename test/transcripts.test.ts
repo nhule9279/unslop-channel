@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { auditChannel, auditChannelInternal } from "../src/channel.ts";
+import { channelReportMarkdown } from "../src/report.ts";
 import { attachFetchedTranscripts, openBrowser, parseJson3, parseTranscriptPanel, pickSpread, type BrowserReader } from "../src/ingest/transcripts.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
 
@@ -90,10 +91,10 @@ test("when nothing can be read the script check says not measured, with the reas
   assert.equal(started, false);
   assert.match(off.notes!.at(-1)!, /browser route is turned off/);
 
-  // Three failures in a row with no success: the rest are not asked.
+  // Three failures in a row with no success: the rest are not asked. Each of the three is tried twice (#44).
   const log: string[] = [];
   const stuck = await attachFetchedTranscripts(snapshot(20, { captions: "locked" }), noPages, { ...base, sample: 12, show: true, openBrowser: reader(() => ({ reason: "the page has no transcript button" }), log) });
-  assert.equal(log.filter((x) => x !== "closed").length, 3);
+  assert.equal(log.filter((x) => x !== "closed").length, 6);
   assert.equal(stuck.videos.filter((v) => v.transcriptStatus === "could-not-fetch").length, 12);
 
   // Videos without captions are not sent to the browser at all.
@@ -167,6 +168,64 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
     if (!("reason" in browser)) await browser.close();
     server.close();
   }
+});
+
+test("a partial snapshot never gets No flags: the report says it could not check everything and to run again (#44)", () => {
+  const snap = snapshot(12);
+  snap.videos = snap.videos.map((v, i) => ({ ...v, transcript: script(i), transcriptSource: "captions" as const }));
+  const clean = auditChannel(snap);
+  assert.equal(clean.verdict, "No flags");
+  assert.equal(clean.partial, undefined);
+  const partial = auditChannel({ ...snap, incomplete: ["the upload history: YouTube answered HTTP 429."] });
+  assert.equal(partial.verdict, "Not measured");
+  assert.equal(partial.partial, true);
+  assert.equal(partial.summary.verdict, "Not measured");
+  assert.deepEqual(partial.summary.partial, ["the upload history: YouTube answered HTTP 429."]);
+  assert.equal(clean.summary.partial, undefined);
+  assert.deepEqual(partial.partialReasons, ["the upload history: YouTube answered HTTP 429."]);
+  assert.match(partial.overall.summary, /could not be checked fully because YouTube blocked or lost part of the reads.*not a "No flags" result\. Run again later/);
+  assert.match(partial.limits[0]!, /^Partial check:/);
+  const md = channelReportMarkdown(partial);
+  assert.match(md.split("\n").slice(0, 6).join(" "), /Partial check/);
+});
+
+test("a partial snapshot that still shows a problem keeps the flag and is marked partial (#44)", () => {
+  const snap = snapshot(12);
+  snap.videos = snap.videos.map((v, i) => ({ ...v, transcript: templated(i), transcriptSource: "file" as const }));
+  const partial = auditChannel({ ...snap, incomplete: ["comments: YouTube showed a consent or verification page."] });
+  assert.equal(partial.verdict, "Stop");
+  assert.equal(partial.partial, true);
+});
+
+test("a transcript read that finds no button is tried once more before the video counts as having no captions (#44)", async () => {
+  await withCache(async () => {
+    const log: string[] = [];
+    const tries = new Map<string, number>();
+    // The first try on every video finds no button (a page still loading); the second reads the transcript.
+    const snap = await attachFetchedTranscripts(snapshot(6, { captions: "open" }), noPages, {
+      ...base,
+      direct: false,
+      openBrowser: reader((id) => {
+        const n = (tries.get(id) ?? 0) + 1;
+        tries.set(id, n);
+        return n === 1 ? { reason: "the page has no transcript button" } : { text: script(Number(id.slice(3))) };
+      }, log),
+    });
+    assert.equal(snap.videos.filter((v) => v.transcript).length, 6);
+    assert.equal(snap.videos.filter((v) => v.transcriptStatus === "no-captions").length, 0);
+    assert.equal(log.filter((x) => x !== "closed").length, 12);
+    // A video that really has no transcript is tried twice, then counted as no captions, not as a failed read.
+    const none = await attachFetchedTranscripts(snapshot(6, { captions: "open" }), noPages, { ...base, direct: false, openBrowser: reader(() => ({ reason: "the page has no transcript button" })) });
+    assert.equal(none.videos.filter((v) => v.transcriptStatus === "no-captions").length, 6);
+    assert.equal(none.incomplete, undefined);
+  });
+});
+
+test("most transcripts lost to a block marks the snapshot incomplete (#44)", async () => {
+  await withCache(async () => {
+    const blocked = await attachFetchedTranscripts(snapshot(10, { captions: "locked" }), noPages, { ...base, openBrowser: reader(() => ({ reason: "YouTube showed a consent or verification page; run again with --show-browser to answer it" })) });
+    assert.match(blocked.incomplete!.join(" "), /transcripts: .*could not be read/);
+  });
 });
 
 test("transcripts too short to compare are counted apart, so the not-measured line agrees with the check (#70)", () => {

@@ -126,13 +126,19 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const enough = snapshot.videos.length >= config.minVideos;
   const scored = enough ? signals.filter((s) => s.strength !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
   const worst = [...scored].sort((a, b) => a.strength! - b.strength! || a.id.localeCompare(b.id))[0];
-  const level: Level = worst ? worst.level : "skipped";
+  let level: Level = worst ? worst.level : "skipped";
+  // When YouTube blocked or lost part of the reads, what was skipped could have been flagged: a clean result is never given on it.
+  // A problem found in what was read still stands.
+  const partialReasons = snapshot.incomplete?.length ? snapshot.incomplete : undefined;
+  const partialClean = !!partialReasons && level === "pass";
+  if (partialClean) level = "skipped";
 
   const limits = [
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
     "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, viewer complaints) is shown as a note and does not set the result.",
     "Each rule says how far calibration backs it. On 59 popularity-matched pairs of demonetized and monetized channels (2026-12-07), only mass-production told them apart clearly; look-alike thumbnails pointed the right way; the other rules did not separate yet.",
   ];
+  if (partialReasons) limits.unshift(`Partial check: YouTube blocked or lost part of the reads (${partialReasons.join(" ")}) ${partialClean ? "No result is given on part of the data." : "The problems below were found in what was read; more may be in the rest."} Run again later.`);
   if (!enough) limits.unshift(`Not enough data: ${snapshot.videos.length} public video(s) were found and at least ${config.minVideos} are needed. No result is given.`);
   if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
   limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
@@ -146,6 +152,8 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const notes = signals.filter((s) => (WEAK_BASIS.has(s.id) || s.id === "human-signals") && s.level === "info" && /On its own this is a note/.test(s.summary));
   const summary = !enough
     ? `Not enough data: ${snapshot.videos.length} video(s) found, at least ${config.minVideos} needed. This is not a "No flags" result.`
+    : partialClean
+    ? `This channel could not be checked fully because YouTube blocked or lost part of the reads. Nothing was flagged in what was read, but that is not a "No flags" result. Run again later.`
     : !worst
     ? "Not enough data for a result. See the limits below."
     : level === "pass"
@@ -159,6 +167,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const videoUrl = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://youtu.be/${ref}` : undefined);
   const summaryObj: ChannelSummary = {
     verdict: verdictOf(level),
+    ...(partialReasons ? { partial: partialReasons } : {}),
     rulesMeasured: measured.length,
     rulesFlagged: flagged.length,
     flagged: flagged.map((s) => ({ rule: s.id, title: s.title, result: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}), evidence: s.evidence.slice(0, 3).map((e) => ({ ...e, ...(videoUrl(e.ref) ? { url: videoUrl(e.ref) } : {}) })) })),
@@ -184,6 +193,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     summary: summaryObj,
     signals: publicSignals,
     topFixes,
+    ...(partialReasons ? { partial: true, partialReasons } : {}),
     genre,
     limits,
   };

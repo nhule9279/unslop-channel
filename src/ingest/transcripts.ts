@@ -76,6 +76,10 @@ export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): P
 }
 
 const NO_BUTTON = "the page has no transcript button";
+/** A reason that means YouTube refused the browser: never asked again. */
+const REFUSAL = /consent|verification|sign in|HTTP 4\d\d/i;
+/** Above this share of the wanted transcripts lost to failed reads, the snapshot is incomplete. */
+export const PARTIAL_FAILED_SHARE = 0.5;
 
 export interface BrowserReader {
   /** The transcript text, or undefined with a reason. */
@@ -225,7 +229,8 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
     if (direct && !refused && v.captions !== "locked" && v.captions !== "none") {
       try {
         const page = await fetchWatchPage(pages, v.id);
-        v.captions = !page || !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
+        // A page that could not be read says nothing about captions: leave it to the browser, never call it "no captions".
+        if (page) v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
         const text = page && v.captions === "open" ? await readCaptionTrack(pages, page) : undefined;
         if (usable(text)) {
           v.transcript = text;
@@ -262,7 +267,9 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
               fail(v, "reading stopped after three failures in a row");
               continue;
             }
-            const got = await reader.read(v.id);
+            let got = await reader.read(v.id);
+            // One more try for a read that came back empty (a page still loading), never after a refusal.
+            if (!usable(got.text) && !REFUSAL.test(got.reason ?? "")) got = await reader.read(v.id);
             if (usable(got.text)) {
               v.transcript = got.text;
               v.transcriptSource = "browser";
@@ -296,5 +303,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   ].filter(Boolean);
   const notes = [...(snapshot.notes ?? [])];
   if (parts.length) notes.push(`Transcripts for ${have.length + wanted.length} videos spread over the channel's history: ${parts.join(", ")}.${counts.failed ? " Bring those as files with --transcripts, or run again with --show-browser." : ""}`);
-  return { ...snapshot, notes, videos };
+  const lost = wanted.length && counts.failed / wanted.length > PARTIAL_FAILED_SHARE;
+  const incomplete = lost ? [...(snapshot.incomplete ?? []), `transcripts: ${counts.failed} of ${wanted.length} could not be read (${[...reasons.keys()].join("; ")}).`] : snapshot.incomplete;
+  return { ...snapshot, notes, ...(incomplete ? { incomplete } : {}), videos };
 }
