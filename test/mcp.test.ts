@@ -13,7 +13,7 @@ test("the MCP server exposes the engine and returns the same verdicts as the CLI
   await Promise.all([server.connect(a), client.connect(b)]);
 
   const tools = await client.listTools();
-  assert.deepEqual(tools.tools.map((t) => t.name).sort(), ["audit_channel", "check_video_draft", "compare_scripts", "explain_signal"]);
+  assert.deepEqual(tools.tools.map((t) => t.name).sort(), ["audit_channel", "check_video_draft", "compare_scripts", "explain_signal", "open_report"]);
 
   const text = (r: unknown) => ((r as { content: { text: string }[] }).content[0]!.text);
   const audit = JSON.parse(text(await client.callTool({ name: "audit_channel", arguments: { snapshotPath: path("channels/templated-channel.json") } })));
@@ -25,4 +25,57 @@ test("the MCP server exposes the engine and returns the same verdicts as the CLI
   const bad = await client.callTool({ name: "check_video_draft", arguments: { stage: "cut", dir: path("drafts/nope") } });
   assert.equal(bad.isError, true);
   await client.close();
+});
+
+test("audit_channel returns a summary, the report path and an inline view for hosts with MCP Apps", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const server = createMcpServer();
+  const client = new Client({ name: "test", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const tools = await client.listTools();
+  const audit = tools.tools.find((t) => t.name === "audit_channel")!;
+  assert.equal((audit._meta as { ui: { resourceUri: string } }).ui.resourceUri, "ui://unslop/report.html");
+  assert.deepEqual((tools.tools.find((t) => t.name === "open_report")!._meta as { ui: { visibility: string[] } }).ui.visibility, ["app"]);
+  assert.doesNotMatch(audit.description!, /per-signal scores|Scores are computed/i);
+
+  const r = (await client.callTool({ name: "audit_channel", arguments: { snapshotPath: path("channels/templated-channel.json") } })) as { structuredContent: { summary: { verdict: string; rulesFlagged: number }; reportPath: string; html: string; card: { headline: string } }; content: { text: string }[] };
+  assert.equal(r.structuredContent.summary.verdict, "Stop");
+  assert.ok(existsSync(r.structuredContent.reportPath));
+  assert.match(readFileSync(r.structuredContent.reportPath, "utf8"), /Share your result/);
+  assert.match(r.content[1]!.text, /Full HTML report/);
+  assert.ok(r.structuredContent.reportPath.endsWith(`-${(r.structuredContent.card as unknown as { date: string }).date}.html`));
+  assert.match(r.structuredContent.html, /Stop: fix script repetition first/);
+  assert.doesNotMatch(r.structuredContent.html, /\/100|<script/i);
+
+  const view = await client.readResource({ uri: "ui://unslop/report.html" });
+  const c = view.contents[0] as { mimeType: string; text: string };
+  assert.equal(c.mimeType, "text/html;profile=mcp-app");
+  assert.match(c.text, /window\.McpApps=/);
+  assert.doesNotMatch(c.text, /<script[^>]+src=/i);
+
+  // The view can only open files this server wrote.
+  const refused = await client.callTool({ name: "open_report", arguments: { path: "/etc/passwd" } });
+  assert.equal(refused.isError, true);
+  await client.close();
+});
+
+test("audit_channel still returns the check when the report file cannot be written", async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const server = createMcpServer();
+  const client = new Client({ name: "test", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = "/nonexistent/unslop-test";
+  try {
+    const r = (await client.callTool({ name: "audit_channel", arguments: { snapshotPath: path("channels/templated-channel.json") } })) as { isError?: boolean; structuredContent?: unknown; content: { text: string }[] };
+    assert.notEqual(r.isError, true);
+    assert.equal(r.content.length, 1);
+    assert.equal(JSON.parse(r.content[0]!.text).overall.level, "fail");
+    assert.equal(r.structuredContent, undefined);
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+    await client.close();
+  }
 });

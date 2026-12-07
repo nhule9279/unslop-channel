@@ -1,8 +1,14 @@
 import "./platform-node.ts";
+import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { channelCheck, compare, gate } from "./actions.ts";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { channelCheck, compare, gate, reportThumbnails } from "./actions.ts";
+import { localDate, openFile, reportPath } from "./cli-output.ts";
+import { REPORT_VIEW_URI, reportViewHtml } from "./mcp-app.ts";
+import { renderChannelFragment, renderChannelHtml, reportData } from "./report-html.ts";
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { render } from "./report.ts";
@@ -23,13 +29,15 @@ const format = z.enum(["json", "md"]).default("json").describe("json for the ful
 /** A thin MCP shell over the same engine the CLI uses. Read-only: it never writes to a channel. */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "unslop-channel", version: VERSION });
+  const written = new Set<string>();
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "audit_channel",
     {
       title: "Check a channel",
       description:
-        "Check a YouTube channel against the published monetization policies on inauthentic and reused content. Results are computed by code and reproducible. Returns a compact summary to read first (verdict, rules flagged with evidence videos, fixes as checklist lines, what was read), then each rule's result, how far calibration backs it, and the top three fixes. There is no score: present the verdict, the flagged rules and the fixes, never a number out of 100 or a prediction of monetization. Works without an API key: the upload history, preview frames, viewer comments and transcripts for a sample of videos are read from public YouTube pages (transcripts through a hidden Chrome with a temporary profile when YouTube serves them to browsers only). Set feedOnly to read only the public feed.",
+        "Check a YouTube channel against the published monetization policies on inauthentic and reused content. Results are computed by code and reproducible. Returns a compact summary to read first (verdict, rules flagged with evidence videos, fixes as checklist lines, what was read), then each rule's result, how far calibration backs it, and the top three fixes. There is no score: present the verdict, the flagged rules and the fixes, never a number out of 100 or a prediction of monetization. Works without an API key: the upload history, preview frames, viewer comments and transcripts for a sample of videos are read from public YouTube pages (transcripts through a hidden Chrome with a temporary profile when YouTube serves them to browsers only). Set feedOnly to read only the public feed. Also writes the full HTML report (with a share card the user fills) to a local file and returns its path; hosts with MCP Apps show the result inline.",
       inputSchema: {
         channel: z.string().optional().describe("@handle, channel ID (UC...), channel URL, or a link to one of the channel's videos"),
         snapshotPath: z.string().optional().describe("Path to a saved channel snapshot JSON, instead of fetching"),
@@ -41,8 +49,52 @@ export function createMcpServer(): McpServer {
         format,
       },
       annotations: { readOnlyHint: true },
+      _meta: { ui: { resourceUri: REPORT_VIEW_URI } },
     },
-    ({ feedOnly, ...a }) => reply(async () => render(await channelCheck({ ...a, noHistory: feedOnly, noFrames: feedOnly, noComments: feedOnly, noTranscripts: feedOnly }), a.format)),
+    async ({ feedOnly, ...a }) => {
+      try {
+        const report = await channelCheck({ ...a, noHistory: feedOnly, noFrames: feedOnly, noComments: feedOnly, noTranscripts: feedOnly });
+        const text = { type: "text" as const, text: render(report, a.format) };
+        // The report file and the inline view are extras: if they fail, the check result still comes back.
+        try {
+          const date = localDate();
+          // feedOnly reads nothing beyond the public feed, so no thumbnails are fetched for the report either.
+          const thumbnails = a.snapshotPath || feedOnly ? {} : await reportThumbnails(report);
+          const file = reportPath(report.channel.title, tmpdir(), date);
+          writeFileSync(file, renderChannelHtml(report, { thumbnails, date }));
+          written.add(file);
+          return {
+            content: [text, { type: "text" as const, text: `Full HTML report, with a share card the user can fill: ${file}` }],
+            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date), html: renderChannelFragment(report, { thumbnails }) },
+          };
+        } catch {
+          return { content: [text] };
+        }
+      } catch (err) {
+        return { content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }], isError: true };
+      }
+    },
+  );
+
+  registerAppResource(server, "Unslop report", REPORT_VIEW_URI, { description: "The channel check result, inline" }, async () => ({
+    contents: [{ uri: REPORT_VIEW_URI, mimeType: RESOURCE_MIME_TYPE, text: reportViewHtml() }],
+  }));
+
+  registerAppTool(
+    server,
+    "open_report",
+    {
+      title: "Open the full report",
+      description: "Open an HTML report written by audit_channel in the user's browser. Only for the inline report view.",
+      inputSchema: { path: z.string() },
+      _meta: { ui: { resourceUri: REPORT_VIEW_URI, visibility: ["app"] } },
+    },
+    async ({ path }) => {
+      // Only a file this server wrote in this session: the view cannot open anything else.
+      if (!written.has(path)) return { content: [{ type: "text" as const, text: "Not a report written in this session." }], isError: true };
+      openFile(path);
+      return { content: [{ type: "text" as const, text: `Opened ${path}` }] };
+    },
   );
 
   server.registerTool(

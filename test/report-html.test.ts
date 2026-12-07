@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { auditChannel } from "../src/channel.ts";
 import { autoHtml, reportPath } from "../src/cli-output.ts";
 import { loadSnapshot } from "../src/ingest/files.ts";
-import { SHARE_CARD_BANNED, headline, postText, renderChannelHtml, verdictLine } from "../src/report-html.ts";
+import { SHARE_CARD_BANNED, headline, postText, renderChannelFragment, renderChannelHtml, verdictLine } from "../src/report-html.ts";
 
 const snap = (file: string) => loadSnapshot(new URL(`../examples/channels/${file}`, import.meta.url).pathname);
 
@@ -41,6 +41,7 @@ test("a partial check says so under the verdict and never reads No flags, on the
   assert.equal(headline(partial), "Not measured: YouTube blocked part of the check");
   assert.doesNotMatch(verdictLine(partial) + postText(partial, { name: true, read: true, fixing: true }), /No flags/);
   assert.doesNotMatch(renderChannelHtml(auditChannel(clean)), /class="partial"/);
+  assert.match(renderChannelFragment(partial), /<p class="partial"><b>Partial check:<\/b>/);
   const flagged = snap("templated-channel.json");
   assert.match(renderChannelHtml(auditChannel({ ...flagged, incomplete: ["comments: YouTube showed a consent page."] })), /Partial check:.*comments: YouTube showed a consent page\./);
 });
@@ -81,6 +82,13 @@ test("a terminal run without --format or --out writes and opens HTML; pipes and 
   if (process.getuid?.() !== 0) assert.ok(!reportPath("X", ro).startsWith(ro));
 });
 
+
+test("the page script parses", () => {
+  const html = renderChannelHtml(auditChannel(snap("templated-channel.json")));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Function(scripts[0]!));
+});
 
 test("thumbnails: pairs of videos show both pictures, and only small JPEGs from YouTube are embedded", async () => {
   const { reportThumbnails } = await import("../src/actions.ts");

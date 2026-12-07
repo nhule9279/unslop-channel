@@ -32,10 +32,19 @@ Make it short, specific and worth keeping. In the language the user is writing i
 2. **The fixes, in order**, from `topFixes`. Each names its first evidence video by title, with its link, and says what to change. This is the part the creator will act on: lead with it.
 3. **How far to trust each flag.** Every rule carries `calibration`: say plainly which flags are "backed by calibration" and which are "not calibrated yet" (strong hints, not proven). A title or thumbnail pattern standing alone is a note ("Info") and does not set the result.
 4. **With No flags**, say so plainly, add that it is not a guarantee, and name the one thing closest to a line if the report gives one. Do not invent fixes to fill the page.
-5. **One line of next steps**: the full HTML report (`--format html --out report.html`), sharing the result, or a plan for the next uploads.
+5. **One line of next steps**: open the full HTML report, share the result with the card in it, or plan the next uploads.
 6. The limits the engine printed, in a sentence or two, only where they change how the result reads (for example captions instead of the creator's own scripts).
 
-Where your host can show a rich message, an inline app or an artifact, show the result there instead of a long text reply.
+Where your host shows MCP Apps (Claude, ChatGPT, VS Code, Goose), `audit_channel` already displays the report inline, with buttons to open the full report and save the share card: keep your reply to the verdict sentence, the fixes and the next step, without repeating the table. Elsewhere, if your host can show a rich message or an artifact, use it instead of a long text reply. The tool result also gives the path of the full HTML report (`reportPath`): offer it, since that is where the share card lives.
+
+An example for a channel that reuses one outline (fictional):
+
+> **Stop: 3 of 7 measured rules flagged.** The pattern is one outline reused with the planet swapped. In order:
+> 1. **Script repetition**: write each script from its own research. Start with "Top 7 Facts About Venus" and "Top 10 Facts About Mars", which share all of their phrasing once names and numbers are masked.
+> 2. **Title templating**: give each video its own question or claim.
+> 3. **Mass-production patterns**: space uploads out; three went up four minutes apart.
+>
+> Only mass-production is backed by calibration so far, so treat the other two as strong hints. Want the full report with the share card, or a plan for your next three uploads?
 
 Rules for wording:
 

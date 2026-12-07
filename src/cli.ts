@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import "./platform-node.ts";
-import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { autoHtml, reportPath } from "./cli-output.ts";
+import { autoHtml, openFile, reportPath } from "./cli-output.ts";
 import { parseArgs } from "node:util";
 import { channelCheck, compare, gate, readChannel, reportThumbnails } from "./actions.ts";
 import { loadConfig } from "./config-file.ts";
@@ -88,16 +87,6 @@ A channel check costs about 3 quota units per 50 videos, out of 10,000 free unit
 The key stays on your machine and is only sent to googleapis.com.
 `;
 
-function openFile(file: string): void {
-  const [cmd, args] = process.platform === "darwin" ? ["open", [file]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", file]] : ["xdg-open", [file]];
-  try {
-    const child = spawn(cmd, args as string[], { stdio: "ignore", detached: true });
-    child.on("error", () => process.stderr.write(`Open ${file} in your browser to see the report.\n`));
-    child.unref();
-  } catch {
-    process.stderr.write(`Open ${file} in your browser to see the report.\n`);
-  }
-}
 
 function emit(text: string, out?: string) {
   if (out) {

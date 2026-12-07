@@ -76,58 +76,7 @@ function evidenceHtml(e: Evidence, thumbs: Record<string, string>): string {
   return url ? `<a class="vid" href="${esc(url)}" target="_blank" rel="noopener">${body}</a>` : `<span class="vid">${body}</span>`;
 }
 
-export function renderChannelHtml(r: ChannelReport, options: HtmlOptions = {}): string {
-  const thumbs = options.thumbnails ?? {};
-  const date = options.date ?? today();
-  const s = r.summary;
-  const level = r.overall.level;
-  const read = [
-    [String(s.read.videosListed), "videos listed"],
-    [String(s.read.videosChecked), "checked closely"],
-    [String(s.read.transcripts), "scripts compared"],
-    ...(s.read.comments ? [[String(s.read.comments), "viewer comments read"]] : []),
-    [s.read.apiKey ? "Key" : "No key", s.read.apiKey ? "YouTube Data API" : "public pages only"],
-  ];
-  const rows = r.signals
-    .map((x) => {
-      const [label, cls] = RESULT[x.level];
-      const cal = x.calibration ? CALIBRATION_LABEL[x.calibration] : "";
-      return `<div class="row"><div class="lab">${esc(x.title)}<small>${esc(x.policyArea)}</small></div><span class="chip ${cls}">${label}</span><span class="cal${x.calibration === "backed" ? " b" : ""}">${esc(cal)}</span></div>`;
-    })
-    .join("");
-  const fixes = r.topFixes.length
-    ? `<h2>Fix these ${r.topFixes.length === 1 ? "first" : `${r.topFixes.length} first`}</h2><p class="lead">In this order. Each one names the videos that triggered it. Tick them off as you go: the ticks stay in this browser.</p><div class="fixes">${r.topFixes
-        .map(
-          (f, i) =>
-            `<div class="fix"><input type="checkbox" id="fix${i}" data-fix="${i}"><label for="fix${i}"><h3>${f.rank}. ${esc(f.title)} <em>${RESULT[f.level][0]}</em></h3></label><p>${esc(f.fix)}</p><div class="vids">${f.evidence.map((e) => evidenceHtml(e, thumbs)).join("")}</div></div>`,
-        )
-        .join("")}</div><p><button class="btn ghost" id="copyfix" type="button">Copy checklist</button> <span class="toast" id="fixtoast" role="status"></span></p>`
-    : `<h2>Nothing to fix first</h2><div class="calm"><b>${level === "skipped" ? "Too little to judge." : "Nothing needs fixing in what was measured."}</b><span>${level === "skipped" ? esc(r.overall.summary) : "Run the check again before your next batch of uploads to see whether anything changed."}</span></div>`;
-  const table = r.signals
-    .map((x) => `<tr><td>${esc(x.title)}</td><td><span class="tag ${RESULT[x.level][1]}">${RESULT[x.level][0]}</span>${x.calibration ? `<br><small>${esc(CALIBRATION_LABEL[x.calibration])}</small>` : ""}</td><td>${esc(x.summary)}</td></tr>`)
-    .join("");
-  const data = {
-    name: r.channel.title,
-    verdict: verdictLine(r),
-    headline: headline(r),
-    level,
-    flagged: s.rulesFlagged,
-    measured: s.rulesMeasured,
-    rules: r.signals.filter((x) => isMeasured(x.level)).map((x) => [x.title, RESULT[x.level][0], x.level]),
-    fixing: r.topFixes.map((f) => f.title.toLowerCase()),
-    fixes: r.topFixes.map((f) => `- [ ] ${f.rank}. ${f.title}: ${f.fix}\n${f.evidence.map((e) => `    - ${e.label}${videoUrl(e.ref) ? ` (${videoUrl(e.ref)})` : ""}`).join("\n")}`),
-    read: { videos: s.read.videosChecked, scripts: s.read.transcripts, comments: s.read.comments },
-    date,
-    version: r.version,
-    key: `unslop:${r.channel.id}:${date}`,
-  };
-  // Inside a <script> block only "<" can end it early, so it is escaped as <.
-  const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unslop check: ${esc(r.channel.title)}</title>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--soft:light-dark(#f5f5f5,#161616)}
+export const REPORT_CSS = `:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e3e3e3,#262626);--soft:light-dark(#f5f5f5,#161616)}
 body{--field:#d9d9d9;--fieldink:#1a1a1a}
 body[data-v=pass]{--field:#b8f5d0;--fieldink:#0a2a18}
 body[data-v=review]{--field:#ffd27a;--fieldink:#3a2600}
@@ -195,7 +144,84 @@ footer{font-size:14px;color:var(--mut);padding-block:20px;border-top:1px solid v
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.cal{grid-column:1/-1;text-align:left}table{font-size:14px}}
 .partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12);max-width:44ch}
 @media print{.share,#copyfix{display:none}}
-</style></head>
+`;
+
+/** Draws the 1200 x 630 share card on a canvas. Browser code, kept as text so the report and the agent view share it. */
+export const CARD_JS = `const FIELD={pass:["#b8f5d0","#0a2a18"],review:["#ffd27a","#3a2600"],fail:["#ff9a8a","#3a0a04"],skipped:["#d9d9d9","#1a1a1a"]};
+function wrap(ctx,text,x,y,w,lh,max){const words=text.split(" ");let line="",n=0;for(const word of words){const t=line?line+" "+word:word;if(ctx.measureText(t).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=word;if(n===max-1){ctx.fillText(words.slice(words.indexOf(word)).join(" "),x,y+n*lh);return n+1}}else line=t}ctx.fillText(line,x,y+n*lh);return n+1}
+function drawCard(c,D,opt){const ctx=c.getContext("2d"),f=FIELD[D.level]||FIELD.skipped,font="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+ctx.fillStyle="#fff";ctx.fillRect(0,0,1200,630);ctx.fillStyle=f[0];ctx.fillRect(0,0,500,630);ctx.fillStyle=f[1];
+ctx.font="600 30px "+font;wrap(ctx,opt("name")?D.name:"My channel",48,72,410,36,2);
+ctx.font="800 50px "+font;wrap(ctx,D.headline,48,190,410,56,4);
+if(D.measured){ctx.font="800 150px "+font;ctx.fillText(String(D.flagged),44,540);ctx.font="500 22px "+font;ctx.fillText("of "+D.measured+" measured rules flagged",48,580)}
+ctx.fillStyle="#111";let y=80;
+// The rows share what the lines under them and the footer leave free, so any number of rules fits above the footer at y=580.
+const low=(opt("read")?34:0)+(opt("fix")&&D.fixing.length?68:0),n=Math.max(1,D.rules.length),pitch=Math.min(50,Math.floor((540-low-y)/n)),fs=Math.min(24,pitch-10);
+if(opt("rules")){for(const r of D.rules){ctx.font="500 "+fs+"px "+font;ctx.fillStyle="#111";ctx.fillText(r[0],548,y);ctx.fillStyle=r[2]==="pass"?"#1a7f37":r[2]==="review"?"#9a6700":"#c4321f";ctx.font="700 "+fs+"px "+font;ctx.textAlign="right";ctx.fillText(r[1],1152,y);ctx.textAlign="left";ctx.fillStyle="#e6e6e6";ctx.fillRect(548,y+Math.round(pitch*.28),604,2);y+=pitch}}
+ctx.fillStyle="#111";ctx.font="500 22px "+font;let by=Math.min(Math.max(y+10,470),550-low);
+if(opt("read")){ctx.fillText("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" comments":""),548,by);by+=34}
+if(opt("fix")&&D.fixing.length){ctx.font="600 22px "+font;by+=34*(wrap(ctx,"Fixing next: "+D.fixing.join(", "),548,by,604,30,2)-1)+34}
+ctx.fillStyle="#666";ctx.font="400 18px "+font;ctx.fillText("Checked with Unslop, open source · "+D.date+" · v"+D.version,548,580);ctx.fillText("Not YouTube data. Not affiliated with YouTube.",548,606)}
+`;
+
+/** What the page script needs: the share card, the checklist, the storage key. */
+export function reportData(r: ChannelReport, date: string) {
+  const s = r.summary;
+  return {
+    name: r.channel.title,
+    verdict: verdictLine(r),
+    headline: headline(r),
+    level: r.overall.level,
+    flagged: s.rulesFlagged,
+    measured: s.rulesMeasured,
+    rules: r.signals.filter((x) => isMeasured(x.level)).map((x) => [x.title, RESULT[x.level][0], x.level]),
+    fixing: r.topFixes.map((f) => f.title.toLowerCase()),
+    fixes: r.topFixes.map((f) => `- [ ] ${f.rank}. ${f.title}: ${f.fix}\n${f.evidence.map((e) => `    - ${e.label}${videoUrl(e.ref) ? ` (${videoUrl(e.ref)})` : ""}`).join("\n")}`),
+    read: { videos: s.read.videosChecked, scripts: s.read.transcripts, comments: s.read.comments },
+    date,
+    version: r.version,
+    key: `unslop:${r.channel.id}:${date}`,
+  };
+}
+
+export function renderChannelHtml(r: ChannelReport, options: HtmlOptions = {}): string {
+  const thumbs = options.thumbnails ?? {};
+  const date = options.date ?? today();
+  const s = r.summary;
+  const level = r.overall.level;
+  const read = [
+    [String(s.read.videosListed), "videos listed"],
+    [String(s.read.videosChecked), "checked closely"],
+    [String(s.read.transcripts), "scripts compared"],
+    ...(s.read.comments ? [[String(s.read.comments), "viewer comments read"]] : []),
+    [s.read.apiKey ? "Key" : "No key", s.read.apiKey ? "YouTube Data API" : "public pages only"],
+  ];
+  const rows = r.signals
+    .map((x) => {
+      const [label, cls] = RESULT[x.level];
+      const cal = x.calibration ? CALIBRATION_LABEL[x.calibration] : "";
+      return `<div class="row"><div class="lab">${esc(x.title)}<small>${esc(x.policyArea)}</small></div><span class="chip ${cls}">${label}</span><span class="cal${x.calibration === "backed" ? " b" : ""}">${esc(cal)}</span></div>`;
+    })
+    .join("");
+  const fixes = r.topFixes.length
+    ? `<h2>Fix these ${r.topFixes.length === 1 ? "first" : `${r.topFixes.length} first`}</h2><p class="lead">In this order. Each one names the videos that triggered it. Tick them off as you go: the ticks stay in this browser.</p><div class="fixes">${r.topFixes
+        .map(
+          (f, i) =>
+            `<div class="fix"><input type="checkbox" id="fix${i}" data-fix="${i}"><label for="fix${i}"><h3>${f.rank}. ${esc(f.title)} <em>${RESULT[f.level][0]}</em></h3></label><p>${esc(f.fix)}</p><div class="vids">${f.evidence.map((e) => evidenceHtml(e, thumbs)).join("")}</div></div>`,
+        )
+        .join("")}</div><p><button class="btn ghost" id="copyfix" type="button">Copy checklist</button> <span class="toast" id="fixtoast" role="status"></span></p>`
+    : `<h2>Nothing to fix first</h2><div class="calm"><b>${level === "skipped" ? "Too little to judge." : "Nothing needs fixing in what was measured."}</b><span>${level === "skipped" ? esc(r.overall.summary) : "Run the check again before your next batch of uploads to see whether anything changed."}</span></div>`;
+  const table = r.signals
+    .map((x) => `<tr><td>${esc(x.title)}</td><td><span class="tag ${RESULT[x.level][1]}">${RESULT[x.level][0]}</span>${x.calibration ? `<br><small>${esc(CALIBRATION_LABEL[x.calibration])}</small>` : ""}</td><td>${esc(x.summary)}</td></tr>`)
+    .join("");
+  const data = reportData(r, date);
+  // Inside a <script> block only "<" can end it early, so it is escaped as <.
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unslop check: ${esc(r.channel.title)}</title>
+<style>
+${REPORT_CSS}</style></head>
 <body data-v="${level}">
 <header class="top">
 <div class="field"><div class="ch">${esc(r.channel.title)}<small>Checked ${esc(date)} with unslop-channel ${esc(r.version)}</small></div>
@@ -230,22 +256,9 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const copy=(t,el)=>{const done=()=>{el.textContent="Copied."};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{el.textContent="Copy was blocked. Select the text by hand."});else el.textContent="Copy is not available here."};
 document.querySelectorAll("[data-fix]").forEach(b=>{const k=D.key+":fix"+b.dataset.fix;b.checked=store.get(k)==="1";b.closest(".fix").classList.toggle("done",b.checked);b.addEventListener("change",()=>{store.set(k,b.checked?"1":"");b.closest(".fix").classList.toggle("done",b.checked)})});
 if($("copyfix"))$("copyfix").addEventListener("click",()=>copy(D.fixes.join("\\n"),$("fixtoast")));
-const FIELD={pass:["#b8f5d0","#0a2a18"],review:["#ffd27a","#3a2600"],fail:["#ff9a8a","#3a0a04"],skipped:["#d9d9d9","#1a1a1a"]};
+${CARD_JS}
 const opt=k=>$("o-"+k).checked;
-function wrap(ctx,text,x,y,w,lh,max){const words=text.split(" ");let line="",n=0;for(const word of words){const t=line?line+" "+word:word;if(ctx.measureText(t).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=word;if(n===max-1){ctx.fillText(words.slice(words.indexOf(word)).join(" "),x,y+n*lh);return n+1}}else line=t}ctx.fillText(line,x,y+n*lh);return n+1}
-function draw(){const c=$("card"),ctx=c.getContext("2d"),f=FIELD[D.level]||FIELD.skipped,font="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-ctx.fillStyle="#fff";ctx.fillRect(0,0,1200,630);ctx.fillStyle=f[0];ctx.fillRect(0,0,500,630);ctx.fillStyle=f[1];
-ctx.font="600 30px "+font;wrap(ctx,opt("name")?D.name:"My channel",48,72,410,36,2);
-ctx.font="800 50px "+font;wrap(ctx,D.headline,48,190,410,56,4);
-if(D.measured){ctx.font="800 150px "+font;ctx.fillText(String(D.flagged),44,540);ctx.font="500 22px "+font;ctx.fillText("of "+D.measured+" measured rules flagged",48,580)}
-ctx.fillStyle="#111";let y=80;
-// The rows share what the lines under them and the footer leave free, so any number of rules fits above the footer at y=580.
-const low=(opt("read")?34:0)+(opt("fix")&&D.fixing.length?68:0),n=Math.max(1,D.rules.length),pitch=Math.min(50,Math.floor((540-low-y)/n)),fs=Math.min(24,pitch-10);
-if(opt("rules")){for(const r of D.rules){ctx.font="500 "+fs+"px "+font;ctx.fillStyle="#111";ctx.fillText(r[0],548,y);ctx.fillStyle=r[2]==="pass"?"#1a7f37":r[2]==="review"?"#9a6700":"#c4321f";ctx.font="700 "+fs+"px "+font;ctx.textAlign="right";ctx.fillText(r[1],1152,y);ctx.textAlign="left";ctx.fillStyle="#e6e6e6";ctx.fillRect(548,y+Math.round(pitch*.28),604,2);y+=pitch}}
-ctx.fillStyle="#111";ctx.font="500 22px "+font;let by=Math.min(Math.max(y+10,470),550-low);
-if(opt("read")){ctx.fillText("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" comments":""),548,by);by+=34}
-if(opt("fix")&&D.fixing.length){ctx.font="600 22px "+font;by+=34*(wrap(ctx,"Fixing next: "+D.fixing.join(", "),548,by,604,30,2)-1)+34}
-ctx.fillStyle="#666";ctx.font="400 18px "+font;ctx.fillText("Checked with Unslop, open source · "+D.date+" · v"+D.version,548,580);ctx.fillText("Not YouTube data. Not affiliated with YouTube.",548,606)}
+const draw=()=>drawCard($("card"),D,opt);
 ["name","read","rules","fix"].forEach(k=>$("o-"+k).addEventListener("change",draw));
 $("save").addEventListener("click",()=>{try{const a=document.createElement("a");a.href=$("card").toDataURL("image/png");a.download="unslop-"+D.date+".png";document.body.appendChild(a);a.click();a.remove();$("sharetoast").textContent="Saved to your downloads."}catch(e){$("sharetoast").textContent="Saving was blocked here. Right-click the card to save it."}});
 $("copytxt").addEventListener("click",()=>{const l=[(opt("name")?D.name:"My channel")+": "+D.verdict+"."];if(opt("read"))l.push("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" viewer comments":"")+".");if(opt("fix")&&D.fixing.length)l.push("Fixing next: "+D.fixing.join(", ")+".");l.push("Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/nhule9279/unslop-channel");copy(l.join("\\n"),$("sharetoast"))});
@@ -255,3 +268,33 @@ draw();
 </body></html>
 `;
 }
+
+/**
+ * The compact report shown inline in an agent (MCP Apps): the verdict field, one row per rule,
+ * the fixes with their videos, and the actions. Same wording and data as the full report.
+ */
+export function renderChannelFragment(r: ChannelReport, options: HtmlOptions = {}): string {
+  const thumbs = options.thumbnails ?? {};
+  const s = r.summary;
+  const rows = r.signals
+    .filter((x) => x.level !== "skipped")
+    .map((x) => {
+      const [label, cls] = RESULT[x.level];
+      return `<div class="row"><div class="lab">${esc(x.title)}</div><span class="chip ${cls}">${label}</span><span class="cal${x.calibration === "backed" ? " b" : ""}">${esc(x.calibration ? CALIBRATION_LABEL[x.calibration] : "")}</span></div>`;
+    })
+    .join("");
+  const fixes = r.topFixes.length
+    ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${esc(f.title)}</b> <em class="chip ${RESULT[f.level][1]}">${RESULT[f.level][0]}</em><p>${esc(f.fix)}</p><div class="vids">${f.evidence.slice(0, 2).map((e) => evidenceHtml(e, thumbs)).join("")}</div></li>`).join("")}</ol>`
+    : `<p class="mcalm">Nothing needs fixing in what was measured. That is not a guarantee of monetization.</p>`;
+  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${esc(headline(r))}</h1>${partialHtml(r)}${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged</span></div>` : ""}</div><div class="rules">${rows}</div></div>
+<div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">Open full report</button><button class="btn ghost" id="save" type="button">Save share card</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">Copy checklist</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
+<p class="note">Runs on your computer. Not YouTube data. Not affiliated with YouTube.</p></div>`;
+}
+
+/** Extra rules for the compact inline view. */
+export const FRAGMENT_CSS = `.mtop{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12)}
+.mtop .field{padding:20px}.mtop .rules{padding-right:20px}.mtop h1{font-size:26px}.mtop .count b{font-size:56px}.mtop .rules{padding:10px 18px}.mtop .row{padding:5px 0}
+.mbody{padding:16px 20px}.mfix{margin:0 0 14px;padding-left:20px}.mfix li{margin:0 0 12px}.mfix p{margin:4px 0 6px}.mfix em{font-style:normal}
+.mcalm{margin:0 0 14px;font-weight:600}
+@media(max-width:600px){.mtop{grid-template-columns:minmax(0,1fr)}}`;
