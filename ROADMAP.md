@@ -35,6 +35,13 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.
 - [x] New HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript (#75)
 - [x] The report inline in Claude, ChatGPT and editors through MCP Apps; the channel-check skill presents it (#76)
 
+### 3. Check a draft without a form
+
+Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
+
+- [x] Round 1: `check <folder | script file | unlisted link>`, any script format including .docx, notes instead of questions, missing input is Not checked (#84)
+- [ ] Round 2: read the local video file (ffmpeg), its own spec
+
 ### 2b. Full history, frames and comments without a key
 
 Built and waiting for a live run and calibration before release.

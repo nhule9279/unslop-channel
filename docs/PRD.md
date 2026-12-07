@@ -90,7 +90,8 @@ Question answered: "Is this channel at risk of losing monetization?"
 |---|---|---|---|---|
 | Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
 | Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
-| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds). Still-picture share is reported as its own Info row, never scored | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
+| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds) | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
+| Still frames: videos that are mostly held pictures, one after another, on the same preview frames (#71) | Generic or Repetitive Content | measured | Info, "being calibrated": never changes the result. When calibration supports scoring, a note by itself and Fix first at most | Weak |
 | Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest verdict is Fix first): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
@@ -103,15 +104,23 @@ A link counts as a source only when it points to an outside reference for that v
 
 ### 6.2 Video gate
 
-Question answered: "Is this video original enough to make?" Asked three times.
+Question answered: "Is this video original enough to make?" One command, `check <target>`, with nothing to fill in and no questions (#84, [spec](../design/specs/2026-12-07-check-draft.md)).
 
-| Stage | Reads | Blocks when |
+| Target | Runs |
+|---|---|
+| A folder, or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) | Draft check |
+| A link to an unlisted video | Draft check of its captions, title and thumbnail, compared with the channel's published videos |
+| A handle, channel ID, channel URL or public video link | Channel check (6.1) |
+
+The title comes from the script (or `--title`), and links in the script become its source list. Each stage runs when it has input and is otherwise **Not checked**, with what would let it run. Missing input never returns Stop.
+
+| Stage | Runs when | Stops when |
 |---|---|---|
-| `pitch` | `pitch.yaml` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
-| `script` | `script.md`, `sources.csv` | Facts and figures have no row in the source table, research is one encyclopedia page, the script reads a source word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | `manifest.yaml` | Most of the running time is outside footage with nothing of the creator's own, outside material has no license, a real person's likeness or voice is generated without permission (cloned voice, real-face avatar), or realistic synthetic content is not disclosed |
+| Idea | `--idea`, `--vs <competing video>` or `pitch.yaml` | Never on missing input; a vague idea or advantage is Fix first |
+| Script | There is a script | It reads a quoted source word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous`, or the channel's transcripts for an unlisted link) |
+| Cut | Facts are stated (`--voice`, `--presenter`, `--footage`, `--ai-label`, `draft.yaml`, `manifest.yaml` or `draft:` in the config) | A real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
-Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit code is 0, 1 or 2, so it works in CI. Without the flag a finished run exits 0; 3 always means the run failed. `init` writes commented templates for a new draft.
+What the tool cannot determine is a **note** with fixed wording (voice clone, real-person avatar, outside footage, synthetic content label, missing sources). A note never changes the result and is hidden once the fact is stated. The report gives the result, a line per stage, up to three fixes, the notes and the judgment items for a second reviewer. With `--exit-code` the exit code is 0, 1 or 2, so it works in CI; without the flag a finished run exits 0, and 3 always means the run failed. The one-stage commands (`init`, then `check pitch|script|cut <folder>`) still work and still block on missing input.
 
 ### 6.3 Surfaces
 
