@@ -1,20 +1,23 @@
 import "./platform-node.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { dirname, resolve } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Doc, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
+import { parseHistory, withHistory } from "./gate/history.ts";
+import { cacheGet, cachePut } from "./platform.ts";
 import { sampleVideos } from "./sample.ts";
 import { checkDraft, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
 import { isTemplatePair } from "./checks/titles.ts";
 import { hashDistance } from "./phash.ts";
-import { attachTranscripts, loadSnapshot, readTextDir, readTextFile } from "./ingest/files.ts";
+import { attachTranscripts, loadSnapshot, readTextDir, readTextFile, type Cue } from "./ingest/files.ts";
 import { fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
 import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
-import { attachFetchedTranscripts, readCaptionTrack, type TranscriptOptions } from "./ingest/transcripts.ts";
+import { attachFetchedTranscripts, cuesToText, readCaptionCues, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
 import type { ChannelReport, ChannelSnapshot, Declarations, DraftReport, GateCheck, GateReport, JudgmentVerdict, Stage, Video } from "./types.ts";
 
@@ -193,6 +196,17 @@ export interface DraftCheckInput extends DraftFileOptions {
   images?: ImageFetcher;
   /** Reads of the channel a linked video belongs to, as in a channel check. */
   channel?: Omit<ChannelCheckInput, "channel" | "snapshotPath" | "configPath">;
+  /** Keep this run in the draft's local history for a before and after: on by default with the cache; "fresh" starts a new history; "peek" compares without storing. */
+  history?: "on" | "off" | "fresh" | "peek";
+  /** For tests: the time of this run. */
+  now?: Date;
+  /** Answers to the reviewer questions given directly, as by an agent through MCP. Shown; never change the result. */
+  answers?: JudgmentVerdict[];
+}
+
+/** Where a draft's history is kept: the video id for a link, else a hash of the absolute path. Never the script. */
+export function draftHistoryKey(target: string, page?: WatchPage): string {
+  return page ? `video-${page.id}` : `path-${createHash("sha256").update(resolve(target).replace(/[\\/]+$/, "")).digest("hex").slice(0, 32)}`;
 }
 
 /** A draft check of a local folder or file, or of an unlisted video compared with its channel. */
@@ -200,8 +214,21 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const local = !input.page;
   const dirs = local ? [existsSync(input.target) && statSync(input.target).isDirectory() ? input.target : dirname(input.target), process.cwd()] : [process.cwd()];
   const { config } = loadConfig(input.configPath, dirs);
-  const verdicts = loadVerdicts(input.judgmentsPath);
+  const verdicts = [...loadVerdicts(input.judgmentsPath), ...(input.answers ?? [])];
   const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
+  const report = await draftReport(input, local, config, verdicts, declared);
+  const mode = input.history ?? "on";
+  if (mode === "off" || !config.fetch.cache || input.channel?.noCache) return report;
+  const key = draftHistoryKey(input.target, input.page);
+  const runs = mode === "fresh" ? [] : parseHistory(cacheGet("draft-history", key));
+  // "peek" shows the same check again (an agent passing its answers): compared like the last run, and not stored as a new one.
+  if (mode === "peek") return withHistory(report, runs.slice(0, -1), input.now ?? new Date(runs[runs.length - 1]?.at ?? Date.now())).report;
+  const { report: withRuns, file } = withHistory(report, runs, input.now ?? new Date());
+  cachePut("draft-history", key, JSON.stringify(file));
+  return withRuns;
+}
+
+async function draftReport(input: DraftCheckInput, local: boolean, config: Config, verdicts: JudgmentVerdict[], declared: Declarations): Promise<DraftReport> {
   if (local) {
     const files = loadDraftFiles(input.target, { ...input, declared });
     // The draft's channel: --channel <handle>, else channel.handle in the config. Never asked (#90).
@@ -225,10 +252,13 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
   const pages = input.fetcher ?? defaultPages();
   const reads = input.channel ?? {};
   let captions: string | undefined;
+  let cues: Cue[] | undefined;
   let refused: string | undefined;
   let browserFailed: string | undefined;
   try {
-    captions = await readCaptionTrack(pages, page);
+    cues = await readCaptionCues(pages, page);
+    captions = cuesToText(cues);
+    if (!captions) cues = undefined;
   } catch (e) {
     refused = e instanceof Error ? e.message : String(e);
   }
@@ -239,6 +269,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
       const read = await attachFetchedTranscripts(one, pages, {
         sample: 1,
         cache: config.fetch.cache && !reads.noCache,
+        needCues: true,
         direct: false,
         browser: config.fetch.browser && !reads.noBrowser,
         show: reads.showBrowser,
@@ -246,6 +277,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
         onProgress: reads.onProgress,
       });
       captions = read.videos[0]?.transcript;
+      cues = read.videos[0]?.transcriptCues;
     } catch (e) {
       browserFailed = e instanceof Error ? e.message : String(e);
     }
@@ -268,7 +300,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     name: page.title ?? page.id,
     reason: `${input.target} is an unlisted video`,
     link: `https://youtu.be/${page.id}`,
-    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true } : undefined,
+    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true, ...(cues?.length ? { cues } : {}) } : undefined,
     ...(captions ? {} : { noScriptReason: noScript }),
     title: input.title,
     ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
@@ -298,7 +330,7 @@ async function channelContext(channel: string, input: DraftCheckInput, config: C
   const { newest } = sampleVideos(published, config);
   return {
     name: snapshot.channel.title,
-    previous: byDate.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! })),
+    previous: byDate.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript!, ...(v.transcriptCues?.length ? { cues: v.transcriptCues } : {}) })),
     newest,
     seconds: newest.map((v) => v.durationSeconds ?? 0).filter((x) => x > 60).slice(0, 12),
   };

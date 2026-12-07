@@ -21,7 +21,7 @@ const templated = (i: number) => Array.from({ length: 240 }, (_, k) => (k % 20 =
 const videos = (n: number): Video[] => Array.from({ length: n }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`, title: `A different story ${TOPICS[i % TOPICS.length]} ${i}`, publishedAt: new Date(Date.UTC(2026, 0, 1 + i * 9)).toISOString(), description: `What video ${i} covers, in its own words, with enough detail.` }));
 const snapshot = (n: number, over: Partial<Video> = {}): ChannelSnapshot => ({ channel: { id: "UCfictional0000000000000", title: "Tidepool Atlas" }, source: "public-pages", videos: videos(n).map((v) => ({ ...v, ...over })) });
 const noPages = async () => ({ ok: false, status: 404, text: async () => "" });
-const reader = (text: (id: string) => { text?: string; reason?: string }, log: string[] = []): (() => Promise<BrowserReader>) => async () => ({
+const reader = (text: (id: string) => { text?: string; cues?: { t: number; text: string }[]; reason?: string }, log: string[] = []): (() => Promise<BrowserReader>) => async () => ({
   read: async (id) => (log.push(id), text(id)),
   close: async () => void log.push("closed"),
 });
@@ -141,8 +141,34 @@ test("the cache makes a second run read nothing again", async () => {
   });
 });
 
+test("the times of a transcript are cached beside it and come back with it", async () => {
+  await withCache(async () => {
+    const opts = { ...base, sample: 1, cache: true, openBrowser: reader((id) => ({ text: script(1), cues: [{ t: 0, text: script(1).slice(0, 40) }, { t: 12.5, text: script(1).slice(40) }] })) };
+    const first = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, opts);
+    assert.equal(first.videos[0]!.transcriptCues?.[1]?.t, 12.5);
+    const again = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, { ...opts, openBrowser: async () => assert.fail("cached") });
+    assert.equal(again.videos[0]!.transcriptSource, "cache");
+    assert.equal(again.videos[0]!.transcriptCues?.[1]?.t, 12.5);
+  });
+});
+
+test("a cached transcript without times is read again when times are needed (a draft's own captions, #92)", async () => {
+  await withCache(async () => {
+    const plain = { ...base, sample: 1, cache: true, openBrowser: reader(() => ({ text: script(1) })) };
+    await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, plain);
+    const log: string[] = [];
+    const timed = { ...plain, needCues: true, openBrowser: reader(() => ({ text: script(1), cues: [{ t: 0, text: script(1) }] }), log) };
+    const again = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, timed);
+    assert.equal(again.videos[0]!.transcriptSource, "browser");
+    assert.equal(again.videos[0]!.transcriptCues?.[0]?.t, 0);
+    // Without needCues the cached text is used as before.
+    const cached = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, { ...plain, openBrowser: async () => assert.fail("cached") });
+    assert.equal(cached.videos[0]!.transcriptSource, "cache");
+  });
+});
+
 test("the installed Chrome reads a transcript panel from a page, hidden, and leaves nothing behind", async (t) => {
-  const panel = { actions: [{ updateEngagementPanelAction: { content: { transcriptRenderer: { body: { transcriptSegmentListRenderer: { initialSegments: [{ transcriptSegmentRenderer: { snippet: { runs: [{ text: "the tide comes in" }] } } }, { transcriptSegmentRenderer: { snippet: { runs: [{ text: "and goes out again" }] } } }] } } } } } }] };
+  const panel = { actions: [{ updateEngagementPanelAction: { content: { transcriptRenderer: { body: { transcriptSegmentListRenderer: { initialSegments: [{ transcriptSegmentRenderer: { snippet: { runs: [{ text: "the tide comes in" }] } } }, { transcriptSegmentRenderer: { startMs: "4000", snippet: { runs: [{ text: "and goes out again" }] } } }] } } } } } }] };
   const html = (kind: string) =>
     kind === "none"
       ? "<html><body><p>No captions here</p></body></html>"
@@ -151,7 +177,7 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
            <div id="p" hidden><transcript-segment-view-model><div>0:00</div><div>0 seconds</div><span>a newer panel</span></transcript-segment-view-model><transcript-segment-view-model><div>0:07</div><div>7 seconds</div><span>read from the screen</span></transcript-segment-view-model></div></body></html>`
       : `<html><body><div id="description-inline-expander"><button id="expand" onclick="document.getElementById('more').hidden=false">more</button></div>
          <div id="more" hidden><button aria-label="Show transcript" onclick="${kind === "dom" ? "document.getElementById('panel').hidden=false" : "fetch('/youtubei/v1/get_transcript',{method:'POST'})"}">Show transcript</button></div>
-         <div id="panel" hidden><ytd-transcript-segment-renderer><div class="segment-text">read from</div></ytd-transcript-segment-renderer><ytd-transcript-segment-renderer><div class="segment-text">the panel itself</div></ytd-transcript-segment-renderer></div></body></html>`;
+         <div id="panel" hidden><ytd-transcript-segment-renderer><div class="segment-text">read from</div></ytd-transcript-segment-renderer><ytd-transcript-segment-renderer><div class="segment-timestamp">1:02</div><div class="segment-text">the panel itself</div></ytd-transcript-segment-renderer></div></body></html>`;
   const server = createServer((req, res) => {
     if (req.url?.includes("get_panel")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ responseContext: { visitorData: "x" } }));
     else if (req.url?.includes("get_transcript")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(panel));
@@ -162,9 +188,10 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
   const browser = await openBrowser({ watchUrl: (id) => `http://127.0.0.1:${port}/${id}`, timeoutMs: 3_000 });
   try {
     if ("reason" in browser) return t.skip(browser.reason);
-    assert.deepEqual(await browser.read("answer"), { text: "the tide comes in and goes out again" });
-    assert.deepEqual(await browser.read("dom"), { text: "read from the panel itself" });
-    assert.deepEqual(await browser.read("modern"), { text: "a newer panel read from the screen" });
+    // The times come along with the text, so a draft report can point at the moment in the video.
+    assert.deepEqual(await browser.read("answer"), { text: "the tide comes in and goes out again", cues: [{ t: 0, text: "the tide comes in" }, { t: 4, text: "and goes out again" }] });
+    assert.deepEqual(await browser.read("dom"), { text: "read from the panel itself", cues: [{ t: 0, text: "read from" }, { t: 62, text: "the panel itself" }] });
+    assert.deepEqual(await browser.read("modern"), { text: "a newer panel read from the screen", cues: [{ t: 0, text: "a newer panel" }, { t: 7, text: "read from the screen" }] });
     assert.deepEqual(await browser.read("none"), { reason: "the page has no transcript button" });
   } finally {
     if (!("reason" in browser)) await browser.close();

@@ -49,6 +49,12 @@ export function figuresIn(text: string): string[] {
   return [...out];
 }
 
+/** A test for whether a figure appears in the source table. The source name counts too: a year often lives there, as in "O'Regan et al. (2000)". */
+export function figureSourcedIn(rows: SourceRow[]): (figure: string) => boolean {
+  const haystack = rows.map((r) => `${r.claim} ${r.quote} ${r.source}`).join(" ").replace(/,/g, "");
+  return (f) => new RegExp(`(^|[^\\d.])${f.replace(/,/g, "").replace(/%$/, "").replace(".", "\\.")}([^\\d]|$)`).test(haystack);
+}
+
 export interface ScriptInput {
   markdown: string;
   sources: SourceRow[] | null;
@@ -111,10 +117,9 @@ export function gateScript(input: ScriptInput, config: Config): GateCheck[] {
       metrics: { fullTextShare: round(full / rows.length) },
     });
 
-    // The source name counts too: a year often lives there, as in "O'Regan et al. (2000)".
-    const haystack = rows.map((r) => `${r.claim} ${r.quote} ${r.source}`).join(" ").replace(/,/g, "");
+    const sourcedFigure = figureSourcedIn(rows);
     const figureRe = (f: string) => new RegExp(`(^|[^\\d.])${f.replace(".", "\\.")}([^\\d]|$)`);
-    const unsourced = figuresIn(narration).filter((f) => !figureRe(f).test(haystack));
+    const unsourced = figuresIn(narration).filter((f) => !sourcedFigure(f));
     const plain = narration.replace(/,(?=\d)/g, "");
     const lines = sentences(plain);
     checks.push({

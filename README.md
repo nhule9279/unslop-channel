@@ -122,6 +122,8 @@ Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.ya
 
 What the tool cannot know (an AI voice clone, a real person's face on an avatar, outside footage, the synthetic content label, missing sources) is listed as **notes**: what applies if it is true. A note never changes the result. State a fact to hide its note and let the rules check it: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, or the same keys under `draft:` in `unslop.config.yaml` for the whole channel.
 
+In a terminal the report opens as a page: your script with its times, the passages also found in an earlier script, figures without a source and stock phrases marked where they are, what is your own, and up to three fixes, each with its time and the earlier video it matches. Check the same draft again after editing and the page opens with what changed since the first check (kept on this computer without the script text; `--fresh` starts over, `--no-cache` keeps nothing). Through an agent, the agent also answers the 10 questions for a reviewer; its answers are labelled and never change the result.
+
 The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. The one-stage commands from earlier versions (`init`, then `check pitch|script|cut <folder>` with `pitch.yaml`, `sources.csv` and `manifest.yaml`) still work and still block on missing input, for CI that relies on it.
 
 ## Why you can trust the result
@@ -139,7 +141,7 @@ The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` th
 - A link only counts as a source when it points to an outside reference for that video. Shop, social and "watch next" links, your own site, and the same link pasted under every video do not earn credit.
 - Licensed stock footage with your own narration over it is not counted as reused.
 - An AI voice, AI visuals or an AI avatar presenter is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
-- Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
+- Only rules checked by code can fail a channel or block a draft. In a draft check, answers to the reviewer questions (yours, a reviewer's or an agent's) are shown beside the result and never change it. In the one-stage commands (`check pitch|script|cut`) a judgment can raise a warning, never a block.
 
 Every one of these has a test with fictional data in `test/`.
 

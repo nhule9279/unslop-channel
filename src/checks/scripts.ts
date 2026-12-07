@@ -8,12 +8,34 @@ export interface Doc {
   ref: string;
   label: string;
   text: string;
+  /** Caption times, when the text came from captions: used only to say where a shared passage sits. */
+  cues?: { t: number; text: string }[];
 }
 
 export interface Pair {
   a: string;
   b: string;
   similarity: number;
+}
+
+/**
+ * Shingles that sit in the intro or outro of at least half the scripts (three or more scripts):
+ * a shared intro or outro is allowed by policy, so these are not counted as shared phrasing.
+ */
+export function sharedIntroOutro(tokens: string[][], cfg: Config["thresholds"]["scriptRepetition"]): Set<string> {
+  const out = new Set<string>();
+  if (tokens.length < 3) return out;
+  const zoneCount = new Map<string, number>();
+  tokens.forEach((t) => {
+    // An intro or outro is at most a quarter of the script each. Without this cap a short script
+    // would count as all intro and outro, and a fully templated short video would slip through.
+    const n = Math.min(cfg.introOutroWords, Math.floor(t.length / 4));
+    const zone = new Set([...shingles(t.slice(0, n), cfg.shingleSize), ...shingles(t.slice(t.length - n), cfg.shingleSize)]);
+    for (const s of zone) zoneCount.set(s, (zoneCount.get(s) ?? 0) + 1);
+  });
+  const cutoff = Math.max(2, Math.ceil(tokens.length / 2));
+  for (const [s, c] of zoneCount) if (c >= cutoff) out.add(s);
+  return out;
 }
 
 /**
@@ -24,18 +46,8 @@ export interface Pair {
 export function compareScripts(docs: Doc[], cfg: Config["thresholds"]["scriptRepetition"]): { pairs: Pair[]; nearest: number[] } {
   const tokens = docs.map((d) => maskedTokens(d.text));
   const sets = tokens.map((t) => shingles(t, cfg.shingleSize));
-  const zoneCount = new Map<string, number>();
-  tokens.forEach((t) => {
-    // An intro or outro is at most a quarter of the script each. Without this cap a short script
-    // would count as all intro and outro, and a fully templated short video would slip through.
-    const n = Math.min(cfg.introOutroWords, Math.floor(t.length / 4));
-    const zone = new Set([...shingles(t.slice(0, n), cfg.shingleSize), ...shingles(t.slice(t.length - n), cfg.shingleSize)]);
-    for (const s of zone) zoneCount.set(s, (zoneCount.get(s) ?? 0) + 1);
-  });
-  if (docs.length >= 3) {
-    const cutoff = Math.max(2, Math.ceil(docs.length / 2));
-    for (const [s, c] of zoneCount) if (c >= cutoff) for (const set of sets) set.delete(s);
-  }
+  const allowed = sharedIntroOutro(tokens, cfg);
+  for (const s of allowed) for (const set of sets) set.delete(s);
   const pairs: Pair[] = [];
   const nearest = docs.map(() => 0);
   for (let i = 0; i < docs.length; i++)

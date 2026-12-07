@@ -44,7 +44,8 @@ function show(sc) {
     try { const r = await app.callServerTool({ name: "open_report", arguments: { path: sc.reportPath } }); toast(r.isError ? "Could not open it. The file is at " + sc.reportPath : "Opened in your browser."); }
     catch (e) { toast("The file is at " + sc.reportPath); }
   });
-  document.getElementById("save").addEventListener("click", async () => {
+  const sv = document.getElementById("save");
+  if (sv) sv.addEventListener("click", async () => {
     const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
     drawCard(c, sc.card, () => true);
     const blob = c.toDataURL("image/png").split(",")[1];
@@ -69,7 +70,7 @@ export function reportViewHtml(): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unslop report</title>
 <style>${REPORT_CSS}
 ${FRAGMENT_CSS}</style></head>
-<body data-v="skipped"><div id="root"><p class="mbody">Checking the channel. This takes a minute or two.</p></div>
+<body data-v="skipped"><div id="root"><p class="mbody">Checking. A channel takes a minute or two; a draft is quicker.</p></div>
 <script>${safe(appBundle())}</script>
 <script>{${safe(VIEW_JS)}}</script>
 </body></html>

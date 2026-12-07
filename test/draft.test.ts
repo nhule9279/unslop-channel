@@ -292,6 +292,9 @@ test("an unlisted link whose captions repeat a published script is a Stop; a ref
   assert.equal(check(r, "script.repetition")!.evidence[0]!.ref, pid(0));
   assert.equal(r.verdict, "Stop");
   assert.match(r.limits.join(" "), /read from its public page on this machine/);
+  // Caption times come through (#92): the draft's segments are not estimated, and the fix names the published video.
+  assert.ok(r.segments!.length && r.segments!.every((s) => !s.estimated));
+  assert.equal(r.topFixes.find((f) => f.signalId === "script.repetition")!.where!.match!.ref, pid(0));
 
   const refused = linkStub({ draftStatus: 429 });
   await assert.rejects(detectTarget(link, undefined, refused.fetcher), /is not readable: YouTube answered HTTP 429\. Nothing else was tried\./);
@@ -313,4 +316,141 @@ test("an unlisted link with captions served only to a browser is read through th
   const none = linkStub({ draftTracks: "none" });
   const fresh = await draftCheck({ target: link, page: (await detectTarget(link, undefined, none.fetcher)).page, fetcher: none.fetcher, images: async () => null, channel: offline });
   assert.match(fresh.stages[1]!.reason!, /no captions yet/);
+});
+
+test("the script is kept in segments: .srt with its times, .md with ~ times; the title line is not narration (#92)", () => {
+  const fromSrt = run(folderWith({ "script.srt": srt(PARAS) }), { title: TITLE });
+  assert.ok(fromSrt.segments!.length >= 1 && fromSrt.segments!.every((s) => !s.estimated));
+  assert.equal(fromSrt.segments![0]!.start, 0);
+  const fromMd = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }));
+  assert.equal(fromMd.segments!.length, PARAS.length);
+  assert.ok(fromMd.segments!.every((s) => s.estimated));
+  assert.ok(!fromMd.segments!.some((s) => s.text.includes(TITLE)));
+  assert.equal(fromMd.measures!.compared, 0);
+  assert.equal(fromMd.measures!.sharedShare, null);
+  assert.deepEqual(fromMd.strengths, []);
+  // No script: no segments.
+  assert.equal(run(folderWith({ "draft.yaml": "idea: Why the keeper kept two clocks.\n" })).segments, undefined);
+});
+
+test("a repeated script: the fix points at the first shared passage and the earlier script it matches (#92)", () => {
+  const prev = tmp();
+  writeFileSync(join(prev, "old-episode.srt"), srt(PARAS));
+  const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }), { previousDir: prev });
+  const fix = r.topFixes.find((f) => f.signalId === "script.repetition")!;
+  assert.equal(fix.where!.seg, 0);
+  assert.equal(fix.where!.estimated, true);
+  assert.equal(fix.where!.match!.ref, "old-episode");
+  assert.ok(r.marks!.filter((m) => m.kind === "shared").length >= 1);
+  assert.ok(r.measures!.sharedShare! > 0.8);
+  assert.ok(!r.strengths!.some((s) => s.id === "new-phrasing"));
+});
+
+test("answers to the reviewer questions are shown but never change the verdict or add fixes (#92 decision 1)", () => {
+  const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
+  const plain = run(dir);
+  assert.equal(plain.verdict, "No flags");
+  const id = plain.judgments[0]!.id;
+  const answered = checkDraft(loadDraftFiles(dir), DEFAULT_CONFIG, [{ id, verdict: "fail", note: "Any channel could post this.", assessor: "agent" }]);
+  assert.equal(answered.verdict, "No flags");
+  assert.deepEqual(answered.topFixes, plain.topFixes);
+  assert.equal(answered.judgments[0]!.verdict!.note, "Any channel could post this.");
+});
+
+import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { historyHeadline } from "../src/gate/history.ts";
+
+test("a rerun of the same draft shows before and after, fixed and open fixes and the run number; the history holds no script text (#92)", async () => {
+  const cache = tmp();
+  process.env.UNSLOP_CACHE_DIR = cache;
+  try {
+    const prev = tmp();
+    const swapped = PARAS.map((p) => p.replace(/Vell/g, "Orrin").replace(/keeper/g, "warden").replace(/clocks?/g, "bell"));
+    writeFileSync(join(prev, "orrin.md"), `# Old\n\n${swapped.join("\n\n")}\n`);
+    const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
+    const first = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-05T10:00:00Z") });
+    assert.equal(first.history, undefined);
+    assert.equal(first.verdict, "Stop");
+
+    // The creator rewrites the script in their own words.
+    const rewritten = [
+      "Nobody on the island trusted one clock, so the old keeper of the lamp hung two side by side above his bunk.",
+      "Sailors set their departures by the left one, which followed the town bell to the minute.",
+      "The right one he set back a quarter hour, an old habit from his years at sea, to keep his nerves steady after sundown.",
+      "During the great gale the town's mechanism froze, and it was the lagging dial that decided when the lamp was lit.",
+      "Both now hang in the square, and every school trip ends in a debate over which dial was honest.",
+    ];
+    writeFileSync(join(dir, "script.md"), `# ${TITLE}\n\n${rewritten.join("\n\n")}\n`);
+    const second = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-07T10:00:00Z") });
+    const h = second.history!;
+    assert.equal(h.run, 2);
+    assert.equal(h.firstRun, "2026-12-05T10:00:00.000Z");
+    assert.equal(h.firstVerdict, "Stop");
+    assert.ok(h.before.sharedShare! > h.after.sharedShare!);
+    assert.ok(h.fixed.some((f) => f.id === "script.repetition"));
+    assert.ok(!h.open.some((f) => f.id === "script.repetition"));
+    assert.match(historyHeadline(h), /^(Nothing left to fix|\d+ of \d+ fix(es)? left)$/);
+    // Unchanged metrics are not shown.
+    assert.ok(!("stockPhrases" in h.before));
+
+    const files = readdirSync(join(cache, "draft-history"));
+    assert.equal(files.length, 1);
+    const stored = readFileSync(join(cache, "draft-history", files[0]!), "utf8");
+    for (const p of [...PARAS, ...rewritten]) assert.ok(!stored.includes(p.slice(0, 30)), "no script text in the history");
+    assert.ok(!stored.includes(dir), "no path in the history file");
+
+    // --no-cache: the first-run page, nothing written. --fresh: a new history.
+    const off = await draftCheck({ target: dir, previousDir: prev, channel: { noCache: true } });
+    assert.equal(off.history, undefined);
+    const fresh = await draftCheck({ target: dir, previousDir: prev, history: "fresh" });
+    assert.equal(fresh.history, undefined);
+    const after = await draftCheck({ target: dir, previousDir: prev });
+    assert.equal(after.history!.run, 2);
+  } finally {
+    delete process.env.UNSLOP_CACHE_DIR;
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test("the result sheet headline never promises anything", () => {
+  const base = { run: 2, firstRun: "", lastRun: "", before: {}, after: {}, firstVerdict: "Fix first" as const };
+  assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }], open: [], new: [] }), "Nothing left to fix");
+  assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }, { id: "b", title: "b" }], open: [{ id: "c", title: "c" }], new: [] }), "1 of 3 fixes left");
+});
+
+import { renderDraftHtml, renderDraftFragment, fixListMarkdown } from "../src/report-draft-html.ts";
+
+test("the draft HTML report: self-contained, marks in the script, answers labelled, no promises (#92)", () => {
+  const prev = tmp();
+  writeFileSync(join(prev, "old.md"), `# Old\n\n${PARAS.slice(0, 3).join(" ")}\n`);
+  const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n\nLet that sink in. In 1910 the harbour logged 140 ships.\n` });
+  const r = checkDraft(loadDraftFiles(dir, { previousDir: prev }), DEFAULT_CONFIG, [{ id: "script-promise-payoff", verdict: "pass", note: "The opening question is answered.", assessor: "agent" }]);
+  const html = renderDraftHtml(r, { date: "2026-12-07" });
+  assert.doesNotMatch(html, /<(img|script|link)[^>]+(src|href)="https?:/i);
+  assert.doesNotMatch(html, /\b(ready to publish|safe to publish|approved|guaranteed)\b/i);
+  assert.match(html, /class="sh"/);
+  assert.match(html, /class="fig"/);
+  assert.match(html, /class="stk"/);
+  assert.match(html, /id="s0"/);
+  assert.match(html, /Agent&#39;s judgment/);
+  assert.match(html, /Not answered/);
+  assert.match(html, /~00:00/);
+  const md = render(r, "md");
+  assert.match(md, /Agent's judgment/);
+  // A shared passage is quoted with at most 20 words.
+  for (const line of md.split("\n").filter((l) => l.includes("also in"))) assert.ok(line.split('"')[1]!.split(/\s+/).length <= 21, line);
+  assert.match(fixListMarkdown(r), /^- \[ \] ~\d\d:\d\d /m);
+  assert.match(renderDraftFragment(r), /Open full report/);
+});
+
+test("figures are counted once per value in every place the report counts them (live run on #92)", () => {
+  const facts = PARAS.map((p, i) => `${p} In 1910 the harbour logged ${120 + i} ships.`);
+  const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${facts.join("\n\n")}\n` }));
+  assert.equal(r.measures!.figures.total, 6);
+  assert.equal(r.marks!.filter((m) => m.kind === "figure").length, 10);
+  const md = render(r, "md");
+  assert.match(md, /- 6 figure\(s\) or date\(s\) with no source/);
+  assert.match(md, /The script has 6 figures or dates\./);
+  assert.doesNotMatch(md, /\n\n\n/);
+  assert.match(renderDraftHtml(r), /6 figures or dates with no source/);
 });

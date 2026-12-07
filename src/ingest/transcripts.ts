@@ -1,5 +1,6 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { cacheGet, cachePut } from "../platform.ts";
+import type { Cue } from "./files.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
 import { fetchWatchPage, type WatchPage } from "./watch.ts";
 
@@ -20,14 +21,21 @@ const obj = (x: unknown): Obj => (x && typeof x === "object" ? (x as Obj) : {});
 /** One line of text, without sound tags such as [music] that captions add and a script does not have. */
 const clean = (s: string) => s.replace(/\[[^\]\[]{1,24}\]/g, " ").replace(/\s+/g, " ").trim();
 
-/** Caption text from YouTube's json3 caption format. */
-export function parseJson3(body: string): string {
+/** Timed caption lines from YouTube's json3 caption format. */
+export function parseJson3Cues(body: string): Cue[] {
   try {
     const events = obj(JSON.parse(body)).events;
-    return clean((Array.isArray(events) ? events : []).flatMap((e) => (Array.isArray(obj(e).segs) ? (obj(e).segs as unknown[]) : [])).map((s) => String(obj(s).utf8 ?? "")).join(""));
+    return (Array.isArray(events) ? events : [])
+      .map((e) => ({ t: Number(obj(e).tStartMs ?? 0) / 1000, text: clean((Array.isArray(obj(e).segs) ? (obj(e).segs as unknown[]) : []).map((s) => String(obj(s).utf8 ?? "")).join("")) }))
+      .filter((c) => c.text);
   } catch {
-    return "";
+    return [];
   }
+}
+
+/** Caption text from YouTube's json3 caption format. */
+export function parseJson3(body: string): string {
+  return clean(parseJson3Cues(body).map((c) => c.text).join(" "));
 }
 
 const STAMP = /^(\d+:\d\d(:\d\d)?|\d+ (second|minute|hour)s?(,? \d+ (second|minute|hour)s?)*)$/i;
@@ -47,32 +55,60 @@ function strings(node: unknown, out: string[] = []): string[] {
  * is the longest text in a segment that is not a time stamp), so a renamed field does not break it.
  */
 export function parseTranscriptPanel(json: unknown): string {
+  return clean(parseTranscriptPanelCues(json).map((c) => c.text).join(" "));
+}
+
+/** "1:07" or "1:02:03" in seconds. */
+export function stampSeconds(stamp: string): number | undefined {
+  const m = stamp.trim().match(/^(?:(\d+):)?(\d+):(\d\d)$/);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : undefined;
+}
+
+/** The transcript panel as timed lines. A segment whose time cannot be read takes the previous one's. */
+export function parseTranscriptPanelCues(json: unknown): Cue[] {
   const older = findAll(json, "transcriptSegmentRenderer").map((seg) => {
     const snippet = obj(obj(seg).snippet);
-    return Array.isArray(snippet.runs) ? snippet.runs.map((r) => String(obj(r).text ?? "")).join("") : String(snippet.simpleText ?? "");
+    const text = Array.isArray(snippet.runs) ? snippet.runs.map((r) => String(obj(r).text ?? "")).join("") : String(snippet.simpleText ?? "");
+    const ms = Number(obj(seg).startMs);
+    return { t: Number.isFinite(ms) ? ms / 1000 : undefined, text: clean(text) };
   });
-  if (older.length) return clean(older.join(" "));
-  const newer = findAll(json, "transcriptSegmentViewModel").map((seg) => {
-    const direct = obj(seg).simpleText;
-    if (typeof direct === "string") return direct;
-    // Field renamed: the spoken line is the longest text that is neither a time stamp nor a setting name.
-    const texts = strings(seg).map(clean).filter((t) => t && !STAMP.test(t) && !/^[A-Z0-9_]+$/.test(t));
-    return texts.sort((a, b) => b.length - a.length)[0] ?? "";
-  });
-  return clean(newer.join(" "));
+  const raw = older.length
+    ? older
+    : findAll(json, "transcriptSegmentViewModel").map((seg) => {
+        const all = strings(seg).map(clean).filter(Boolean);
+        const t = all.map(stampSeconds).find((x) => x !== undefined);
+        const direct = obj(seg).simpleText;
+        if (typeof direct === "string") return { t, text: clean(direct) };
+        // Field renamed: the spoken line is the longest text that is neither a time stamp nor a setting name.
+        const texts = all.filter((x) => !STAMP.test(x) && !/^[A-Z0-9_]+$/.test(x));
+        return { t, text: texts.sort((a, b) => b.length - a.length)[0] ?? "" };
+      });
+  let last = 0;
+  return raw.filter((c) => c.text).map((c) => ({ t: (last = c.t ?? last), text: c.text }));
 }
 
 /** Too short to be a script: a music video's "[Music]", or a failed read. */
 const usable = (text: string | undefined): text is string => !!text && text.split(/\s+/).length >= 20;
 
 export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): Promise<string | undefined> {
+  return cuesToText(await readCaptionCues(fetcher, page));
+}
+
+/** Caption cues as one text, the way the transcript is kept. */
+export function cuesToText(cues: Cue[] | undefined): string | undefined {
+  const text = cues ? clean(cues.map((c) => c.text).join(" ")) : "";
+  return text || undefined;
+}
+
+/** The public caption track as timed lines, when YouTube serves it to a plain request. */
+export async function readCaptionCues(fetcher: PageFetcher, page: WatchPage): Promise<Cue[] | undefined> {
   const open = page.captionTracks.filter((t) => !t.needsToken && t.url);
   const track = open.find((t) => !t.auto) ?? open[0];
   if (!track?.url) return undefined;
   const res = await fetcher(`${track.url}&fmt=json3`);
   if (!res.ok) return undefined;
-  const text = parseJson3(await res.text());
-  return text || undefined;
+  const cues = parseJson3Cues(await res.text());
+  return cues.length ? cues : undefined;
 }
 
 const NO_BUTTON = "the page has no transcript button";
@@ -82,8 +118,8 @@ const REFUSAL = /consent|verification|sign in|HTTP 4\d\d/i;
 export const PARTIAL_FAILED_SHARE = 0.5;
 
 export interface BrowserReader {
-  /** The transcript text, or undefined with a reason. */
-  read(videoId: string): Promise<{ text?: string; reason?: string }>;
+  /** The transcript text and its timed lines, or undefined with a reason. */
+  read(videoId: string): Promise<{ text?: string; cues?: Cue[]; reason?: string }>;
   close(): Promise<void>;
 }
 
@@ -108,14 +144,15 @@ function pressShowTranscript(waitMs: number): Promise<boolean> {
     tick();
   });
 }
-function readPanel(): string {
-  const older = [...document.querySelectorAll("ytd-transcript-segment-renderer .segment-text")].map((n) => n.textContent ?? "");
-  if (older.length) return older.join(" ");
+function readPanel(): { t: string; text: string }[] {
+  const older = [...document.querySelectorAll("ytd-transcript-segment-renderer")].map((n) => ({ t: n.querySelector(".segment-timestamp")?.textContent?.trim() ?? "", text: n.querySelector(".segment-text")?.textContent ?? "" }));
+  if (older.length) return older;
   // The newer panel: each segment shows a time, the same time in words, and the spoken line.
   const stamp = /^(\d+:\d\d(:\d\d)?|\d+ (second|minute|hour)s?(,? \d+ (second|minute|hour)s?)*)$/i;
-  return [...document.querySelectorAll<HTMLElement>("transcript-segment-view-model")]
-    .map((n) => (n.innerText ?? n.textContent ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !stamp.test(l)).join(" "))
-    .join(" ");
+  return [...document.querySelectorAll<HTMLElement>("transcript-segment-view-model")].map((n) => {
+    const lines = (n.innerText ?? n.textContent ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    return { t: lines.find((l) => /^\d+:\d\d(:\d\d)?$/.test(l)) ?? "", text: lines.filter((l) => !stamp.test(l)).join(" ") };
+  });
 }
 /* c8 ignore stop */
 
@@ -154,9 +191,9 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
       try {
         // The page asks for the transcript itself once the button is pressed: get_panel on the current page, get_transcript on the older one.
         const wait = opts.timeoutMs ?? (opts.show ? 120_000 : 20_000);
-        const answers: Promise<string>[] = [];
+        const answers: Promise<Cue[]>[] = [];
         page.on("response", (r) => {
-          if (/\/youtubei\/v1\/(get_transcript|get_panel)/.test(r.url()) && r.ok()) answers.push(r.json().then(parseTranscriptPanel, () => ""));
+          if (/\/youtubei\/v1\/(get_transcript|get_panel)/.test(r.url()) && r.ok()) answers.push(r.json().then(parseTranscriptPanelCues, () => []));
         });
         await page.goto(watchUrl(videoId), { waitUntil: "domcontentloaded", timeout: 30_000 });
         if (/consent\.|\/sorry\//.test(page.url()) && !opts.show) return { reason: "YouTube showed a consent or verification page; run again with --show-browser to answer it" };
@@ -164,10 +201,13 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
         if (!pressed) return { reason: NO_BUTTON };
         // The panel on screen is the proof that the transcript arrived; the answer behind it is the fuller copy when it can be read.
         await page.waitForSelector("ytd-transcript-segment-renderer, transcript-segment-view-model", { timeout: wait, state: "attached" }).catch(() => undefined);
-        const fromAnswers = (await Promise.all(answers)).sort((a, b) => b.length - a.length)[0] ?? "";
-        const onScreen = clean(await page.evaluate(readPanel));
-        const text = fromAnswers.length >= onScreen.length ? fromAnswers : onScreen;
-        return text ? { text } : { reason: "the transcript panel stayed empty" };
+        const joined = (cues: Cue[]) => clean(cues.map((c) => c.text).join(" "));
+        const fromAnswers = (await Promise.all(answers)).sort((a, b) => joined(b).length - joined(a).length)[0] ?? [];
+        let last = 0;
+        const onScreen = (await page.evaluate(readPanel)).map((c) => ({ t: (last = stampSeconds(c.t) ?? last), text: clean(c.text) })).filter((c) => c.text);
+        const cues = joined(fromAnswers).length >= joined(onScreen).length ? fromAnswers : onScreen;
+        const text = joined(cues);
+        return text ? { text, cues } : { reason: "the transcript panel stayed empty" };
       } catch (err) {
         return { reason: err instanceof Error ? err.message.split("\n")[0]! : String(err) };
       } finally {
@@ -176,6 +216,22 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
     },
     close: () => browser.close().catch(() => undefined),
   };
+}
+
+/** The transcript and its times in this machine's cache. Times are kept beside the text so the text format never changes. */
+function keep(id: string, text: string, cues?: Cue[]) {
+  cachePut("transcripts", id, text);
+  if (cues?.length) cachePut("transcript-times", id, JSON.stringify(cues.map((c) => [Math.round(c.t * 10) / 10, c.text])));
+}
+
+function cachedCues(id: string): Cue[] | undefined {
+  try {
+    const raw = cacheGet("transcript-times", id);
+    const rows = raw ? (JSON.parse(raw) as [number, string][]) : undefined;
+    return rows?.length ? rows.map(([t, text]) => ({ t, text })) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** n videos spread evenly over the list (newest first), so that old and new uploads are both compared. */
@@ -189,6 +245,8 @@ export interface TranscriptOptions {
   /** Read these videos, all of them, instead of a spread sample (--deep). */
   only?: string[];
   cache: boolean;
+  /** A cached transcript without times is read again: a draft's own captions need their times (#92). */
+  needCues?: boolean;
   /** Read the public caption track where YouTube still serves it. */
   direct: boolean;
   /** Fall back to the installed Chrome. */
@@ -223,8 +281,11 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const direct = opts.direct && (known.length < 3 || known.some((v) => v.captions === "open"));
   for (const v of wanted) {
     const cached = opts.cache ? cacheGet("transcripts", v.id) : undefined;
-    if (usable(cached)) {
+    const cachedTimes = usable(cached) ? cachedCues(v.id) : undefined;
+    if (usable(cached) && (cachedTimes || !opts.needCues)) {
       v.transcript = cached;
+      const cues = cachedTimes;
+      if (cues) v.transcriptCues = cues;
       v.transcriptSource = "cache";
       counts.cache++;
       continue;
@@ -234,12 +295,14 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
         const page = await fetchWatchPage(pages, v.id);
         // A page that could not be read says nothing about captions: leave it to the browser, never call it "no captions".
         if (page) v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
-        const text = page && v.captions === "open" ? await readCaptionTrack(pages, page) : undefined;
+        const cues = page && v.captions === "open" ? await readCaptionCues(pages, page) : undefined;
+        const text = cues ? clean(cues.map((c) => c.text).join(" ")) : undefined;
         if (usable(text)) {
           v.transcript = text;
+          v.transcriptCues = cues;
           v.transcriptSource = "captions";
           counts.captions++;
-          if (opts.cache) cachePut("transcripts", v.id, text);
+          if (opts.cache) keep(v.id, text, cues);
           continue;
         }
       } catch (err) {
@@ -275,10 +338,11 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
             if (!usable(got.text) && !REFUSAL.test(got.reason ?? "")) got = await reader.read(v.id);
             if (usable(got.text)) {
               v.transcript = got.text;
+              if (got.cues?.length) v.transcriptCues = got.cues;
               v.transcriptSource = "browser";
               counts.browser++;
               misses = 0;
-              if (opts.cache) cachePut("transcripts", v.id, got.text);
+              if (opts.cache) keep(v.id, got.text, got.cues);
             } else if (got.reason === NO_BUTTON && v.captions !== "locked") {
               // A page that offers no transcript is a video without captions, not a failed read.
               v.transcriptStatus = "no-captions";

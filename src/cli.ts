@@ -9,6 +9,7 @@ import { channelCheck, compare, detectTarget, draftCheck, gate, readChannel, rep
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { validateDeclarations } from "./gate/draft.ts";
+import { historyLine } from "./report-draft-html.ts";
 import { STAGES } from "./gate/index.ts";
 import { draftHeadline, render } from "./report.ts";
 import { renderChannelHtml, verdictLine } from "./report-html.ts";
@@ -50,6 +51,9 @@ Draft check (all optional; the check never asks anything)
   --ai-label on|off       Facts about the video. Each one stated hides its note and lets
                           the cut rules check it. The same keys can go under draft: in
                           unslop.config.yaml, or in draft.yaml next to the script
+  --fresh                 Start a new history for this draft. A rerun of the same draft
+                          otherwise shows what changed since its first check (kept on this
+                          machine, without the script text; --no-cache keeps nothing)
 
 Options
   --format md|json|html   Output format. In a terminal with neither --format nor --out, a
@@ -154,6 +158,7 @@ async function main(argv: string[]): Promise<number> {
       "no-browser": { type: "boolean" },
       "show-browser": { type: "boolean" },
       "no-cache": { type: "boolean" },
+      fresh: { type: "boolean" },
       genre: { type: "string" },
       draft: { type: "boolean" },
       channel: { type: "string" },
@@ -213,10 +218,12 @@ async function main(argv: string[]): Promise<number> {
           vs: values.vs,
           declared: validateDeclarations({ voice: values.voice, presenter: values.presenter, footage: values.footage, aiLabel: values["ai-label"] }, "flags"),
           channel: { maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined, deep: values.deep, ...reads },
+          history: values.fresh ? "fresh" : "on",
         });
         report.detected.reason = detected.reason;
         if (reads.onProgress) process.stderr.write("\r\x1b[K");
         process.stderr.write(`${draftHeadline(report)}\n`);
+        if (report.history) process.stderr.write(`${historyLine(report.history)}\n`);
         emitDraft(report, format, values);
         return resultCode(report.result === "block" ? 2 : report.result === "warn" ? 1 : 0);
       }

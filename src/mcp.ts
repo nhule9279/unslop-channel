@@ -12,6 +12,9 @@ import { renderChannelFragment, renderChannelHtml, reportData } from "./report-h
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { render } from "./report.ts";
+import { draftHeadlineText, fixListMarkdown, renderDraftFragment, renderDraftHtml } from "./report-draft-html.ts";
+
+const DRAFT_LEVEL = { pass: "pass", warn: "review", block: "fail", skipped: "skipped" } as const;
 import { VERSION } from "./version.ts";
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -85,7 +88,7 @@ export function createMcpServer(): McpServer {
     "open_report",
     {
       title: "Open the full report",
-      description: "Open an HTML report written by audit_channel in the user's browser. Only for the inline report view.",
+      description: "Open an HTML report written by audit_channel or check_video_draft in the user's browser. Only for the inline report view.",
       inputSchema: { path: z.string() },
       _meta: { ui: { resourceUri: REPORT_VIEW_URI, visibility: ["app"] } },
     },
@@ -97,12 +100,13 @@ export function createMcpServer(): McpServer {
     },
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "check_video_draft",
     {
       title: "Check a video draft",
       description:
-        "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Pass channel (the creator's @handle) when known, so a local draft's outline is compared with the channel's recent videos. Returns No flags, Fix first or Stop per stage, up to three fixes, notes, an ads section that never changes the result, and the judgment items for a second reviewer. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
+        "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Pass channel (the creator's @handle) when known, so a local draft's outline is compared with the channel's recent videos. Returns No flags, Fix first or Stop per stage, up to three fixes (each with its time in the script and the earlier video it matches), what is the creator's own (measured), notes, an ads section that never changes the result, the script in timed segments with marks, and the 10 questions for a reviewer. On a rerun of the same draft it also returns history: before and after, fixed, open and new fixes. Present the fixes with their times and suggest a rewrite for each in your own words; the tool writes none. Then answer the 10 questions yourself from the script and call again with answers: they are shown as the agent's judgment and never change the result. Never call the result a pass, safe or a guarantee. Also writes the full HTML report to a local file and returns its path; hosts with MCP Apps show it inline. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
       inputSchema: {
         path: z.string().optional().describe("Draft folder, script file or unlisted video link"),
         stage: z.enum(["pitch", "script", "cut"]).optional().describe("Run one stage of the old gate on dir instead"),
@@ -117,21 +121,43 @@ export function createMcpServer(): McpServer {
         previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline"),
         channel: z.string().optional().describe("The creator's channel (@handle or link), to compare a local draft's outline with its recent videos"),
         judgmentsPath: z.string().optional(),
+        answers: z
+          .array(z.object({ id: z.string(), verdict: z.enum(["pass", "review", "fail"]), note: z.string() }))
+          .optional()
+          .describe("Your answers to the 10 reviewer questions, by id from judgments: pass (yes), review (unsure) or fail (no), with a one-line reason. Shown labelled as the agent's judgment; never change the result"),
+        fresh: z.boolean().optional().describe("Start a new history for this draft instead of comparing with earlier checks"),
         configPath: z.string().optional(),
         format,
       },
       annotations: { readOnlyHint: true },
+      _meta: { ui: { resourceUri: REPORT_VIEW_URI } },
     },
-    (a) =>
-      reply(async () => {
-        if (a.stage) return render(gate({ stage: a.stage, dir: a.dir ?? a.path ?? ".", configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir }), a.format);
+    async (a) => {
+      try {
+        if (a.stage) return { content: [{ type: "text" as const, text: render(gate({ stage: a.stage, dir: a.dir ?? a.path ?? ".", configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir }), a.format) }] };
         const target = a.path ?? a.dir;
         if (!target) throw new Error("Give path: a draft folder, a script file or a link to an unlisted video.");
         const detected = await detectTarget(target, "draft");
-        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel } });
+        const answers = (a.answers ?? []).map((x) => ({ ...x, assessor: "agent" }));
+        // Answers come on a second call for the same draft: that call is not a new check in its history.
+        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel }, answers, history: a.fresh ? "fresh" : answers.length ? "peek" : "on" });
         report.detected.reason = detected.reason;
-        return render(report, a.format);
-      }),
+        const text = { type: "text" as const, text: render(report, a.format) };
+        try {
+          const file = reportPath(report.inputs.title?.value ?? report.draft, tmpdir(), localDate());
+          writeFileSync(file, renderDraftHtml(report));
+          written.add(file);
+          return {
+            content: [text, { type: "text" as const, text: `Full HTML report, with the annotated script: ${file}` }],
+            structuredContent: { summary: { verdict: report.verdict, headline: draftHeadlineText(report) }, reportPath: file, card: { level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(report).split("\n").filter(Boolean) }, html: renderDraftFragment(report) },
+          };
+        } catch {
+          return { content: [text] };
+        }
+      } catch (err) {
+        return { content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }], isError: true };
+      }
+    },
   );
 
   server.registerTool(
