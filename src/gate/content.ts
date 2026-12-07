@@ -1,7 +1,7 @@
 import type { Config } from "../config.ts";
 import { compareScripts, type Doc } from "../checks/scripts.ts";
 import type { Evidence, GateCheck } from "../types.ts";
-import { STOPWORDS, lcs, maskedTokens, round, sentences, shingles, jaccard, words } from "../text.ts";
+import { STOPWORDS, lcs, maskedTokens, plainTokens, round, sentences, shingles, jaccard, words } from "../text.ts";
 
 /**
  * Content checks for a draft (#90, spec 2026-12-07-draft-content-checks): the same template as the
@@ -136,6 +136,89 @@ export function closestPhrasing(narration: string, previous: Doc[], config: Conf
   if (!previous.length) return 0;
   const { pairs } = compareScripts([{ ref: "draft", label: "draft", text: narration }, ...previous], config.thresholds.scriptRepetition);
   return pairs.find((p) => p.a === "draft" || p.b === "draft")?.similarity ?? 0;
+}
+
+// --- 2. Copying a competitor's video ---------------------------------------------
+
+/** A competing video: its transcript when it could be read, else why not. */
+export interface Competitor {
+  ref: string;
+  label: string;
+  text?: string;
+  unreadable?: string;
+}
+
+/**
+ * The script without quoted passages: text in quotation marks, and lines labelled "Quote:". Quoting
+ * with commentary is allowed, so it is left out of the word-for-word share.
+ */
+export function withoutQuotes(script: string): string {
+  return script
+    .split("\n")
+    .filter((l) => !/^\s*(>|quote\s*:)/i.test(l))
+    .join("\n")
+    .replace(/["“”][^"“”]{1,800}["“”]/g, " ");
+}
+
+/** Share of the draft's words inside runs of runWords or more words found word for word in the other text. */
+export function verbatimShare(draft: string, other: string, runWords: number): { share: number; sample?: string } {
+  const d = plainTokens(draft);
+  if (d.length < runWords) return { share: 0 };
+  const grams = shingles(plainTokens(other), runWords);
+  const covered = new Array<boolean>(d.length).fill(false);
+  let first = -1;
+  for (let i = 0; i + runWords <= d.length; i++)
+    if (grams.has(d.slice(i, i + runWords).join(" "))) {
+      if (first < 0) first = i;
+      for (let k = i; k < i + runWords; k++) covered[k] = true;
+    }
+  return { share: round(covered.filter(Boolean).length / d.length, 3), ...(first >= 0 ? { sample: d.slice(first, first + runWords).join(" ") } : {}) };
+}
+
+/**
+ * The draft against competing videos on the same topic (spec item 2): word for word (quotes left out),
+ * reworded (masked 5-word sequences) and the same outline. Fix first at most until calibration
+ * (thresholds.competitorCopy.scored); word for word at verbatim.blockShare is the only route to Stop.
+ */
+export function competitorCheck(narration: string, competitors: Competitor[], config: Config): GateCheck | null {
+  if (!competitors.length) return null;
+  const base = { id: "script.competitor-copy", title: "Not a competitor's video re-read or reworded", kind: "measured" as const };
+  const readable = competitors.filter((c) => c.text && words(c.text).length >= 50);
+  if (!readable.length)
+    return { ...base, status: "skipped", message: `None of the ${competitors.length} competing video(s) had a readable transcript.`, evidence: [], metrics: { compared: 0, unreadable: competitors.length } };
+  const v = config.thresholds.verbatim;
+  const rep = config.thresholds.scriptRepetition;
+  const ol = config.thresholds.outline;
+  const own = withoutQuotes(narration);
+  const rows = readable.map((c) => {
+    const vb = verbatimShare(own, c.text!, v.runWords);
+    const { pairs } = compareScripts([{ ref: "draft", label: "draft", text: narration }, { ref: c.ref, label: c.label, text: c.text! }], rep);
+    const reworded = pairs[0]?.similarity ?? 0;
+    const outline = punctuated(narration, ol.maxWordsPerSentence) && punctuated(c.text!, ol.maxWordsPerSentence) ? outlineShare(narration, c.text!, ol.skeletonTokens).share : 0;
+    return { c, verbatim: vb.share, sample: vb.sample, reworded, outline };
+  });
+  const top = [...rows].sort((a, b) => b.verbatim - a.verbatim || b.reworded - a.reworded)[0]!;
+  const copied = rows.filter((r) => r.verbatim >= v.warnShare);
+  const alike = rows.filter((r) => r.verbatim < v.warnShare && (r.reworded >= rep.review || r.outline >= ol.review));
+  const stop = config.thresholds.competitorCopy.scored && top.verbatim >= v.blockShare;
+  const flagged = [...copied, ...alike];
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  return {
+    ...base,
+    status: stop ? "block" : flagged.length ? "warn" : "pass",
+    message: copied.length
+      ? `${pct(top.verbatim)} of the script repeats "${top.c.label}" word for word (runs of ${v.runWords}+ words, quotes left out).`
+      : alike.length
+        ? `The script is close to ${alike.length} competing video(s) once reworded: ${alike.map((r) => `"${r.c.label}" (${pct(r.reworded)} shared phrasing, ${pct(r.outline)} same outline)`).join(", ")}. Popular topics share facts and order, so this is a weak sign.`
+        : `Compared with ${readable.length} competing video(s): at most ${pct(top.verbatim)} word for word and ${pct(Math.max(...rows.map((r) => r.reworded)))} shared phrasing.`,
+    fix: copied.length
+      ? `${pct(top.verbatim)} of the script repeats "${top.c.label}" word for word. Write it from your own research, and add what you think, found or tested.`
+      : alike.length
+        ? "Check the script against these videos and build it from your own research and angle, not their order and phrasing."
+        : undefined,
+    evidence: flagged.slice(0, 3).map((r) => ({ ref: r.c.ref, label: r.c.label, detail: r.sample ? `"${r.sample} ..."` : `${pct(r.reworded)} shared phrasing, ${pct(r.outline)} same outline` })),
+    metrics: { compared: readable.length, unreadable: competitors.length - readable.length, maxVerbatimShare: top.verbatim, maxReworded: Math.max(...rows.map((r) => r.reworded)), maxOutline: Math.max(...rows.map((r) => r.outline)) },
+  };
 }
 
 // --- 3. Title vs script -----------------------------------------------------------

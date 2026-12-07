@@ -73,6 +73,8 @@ Options
   --no-comments           Do not read viewer comments of the sampled videos
   --no-transcripts        Do not look for transcripts beyond the files you pass
   --no-browser            Never start Chrome to read a video's transcript panel
+  --no-search             Draft check: do not search YouTube for competing videos
+                          (only --vs links are compared)
   --show-browser          Start that Chrome with a visible window, to watch it or to
                           answer a check from YouTube by hand
   --no-cache              Do not read or write the cache on this machine
@@ -156,6 +158,7 @@ async function main(argv: string[]): Promise<number> {
       "feed-only": { type: "boolean" },
       "no-transcripts": { type: "boolean" },
       "no-browser": { type: "boolean" },
+      "no-search": { type: "boolean" },
       "show-browser": { type: "boolean" },
       "no-cache": { type: "boolean" },
       fresh: { type: "boolean" },
@@ -210,6 +213,7 @@ async function main(argv: string[]): Promise<number> {
           target: rest[0],
           page: detected.page,
           channelRef: values.channel,
+          noSearch: values["no-search"],
           configPath: values.config,
           judgmentsPath: values.judgments,
           previousDir: values.previous,

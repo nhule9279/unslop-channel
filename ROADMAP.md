@@ -41,6 +41,8 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.
 Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
 
 - [x] Round 1: `check <folder | script file | unlisted link>`, any script format including .docx, notes instead of questions, missing input is Not checked (#84)
+- [x] Content checks: same outline as the channel's recent videos (Fix first at most, calibration did not separate), title vs script, ads on this video in its own section (#90, [spec](design/specs/2026-12-07-draft-content-checks.md))
+- [x] Competitor copying: `--vs` links or an automatic search of YouTube's public search page for the title (`--no-search` turns it off); word for word, reworded and same outline against competitors' transcripts, Fix first until calibrated (#90)
 - [ ] Round 2: read the local video file (ffmpeg), its own spec
 
 ### 2b. Full history, frames and comments without a key

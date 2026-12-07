@@ -22,7 +22,7 @@ npx -y unslop-channel check <folder | script file | unlisted video link> --forma
 - A link to an unlisted YouTube video is compared with the channel's published videos: shared script, title template, look-alike thumbnail. It reads public pages only.
 - The first line says which check ran and why. `--draft` or a bare `--channel` forces it.
 - Pass `previousDir` (`--previous`) with the channel's earlier scripts when you have them: a script reused with the subject swapped is a Stop.
-- Pass `channel` (`--channel @handle`) when you know the creator's channel: a local draft's outline is compared with the channel's recent videos (Fix first at most). The report also carries `ads`, the ads-on-this-video estimate. Report it in its own line, never as part of the result and never as a fix.
+- Pass `channel` (`--channel @handle`) when you know the creator's channel: a local draft's outline is compared with the channel's recent videos (Fix first at most). The report also carries `ads`, the ads-on-this-video estimate. Report it in its own line, never as part of the result and never as a fix. Without `vs`, the engine searches YouTube's public search page for the draft's title to find competing videos; pass `noSearch: true` when the user asks for no network requests beyond the draft.
 
 **Never ask the user questions to fill in inputs.** What the engine cannot determine comes back as `notes`. Pass `voice`, `presenter`, `footage` or `aiLabel` only when the user has already said them. A stated fact hides its note and lets the cut rules check it (`voice: cloned` with no recorded permission is a Stop).
 

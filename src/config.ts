@@ -35,6 +35,8 @@ export interface Config {
     browser: boolean;
     /** Keep fetched transcripts, preview-frame hashes, the upload list and older videos' comments in this machine's cache folder so that the next run only reads new videos. */
     cache: boolean;
+    /** May a draft check search YouTube's public search page for competing videos when none are given (--no-search turns it off). */
+    search: boolean;
   };
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
@@ -65,6 +67,8 @@ export interface Config {
      */
     outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean; maxWordsPerSentence: number };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
+    /** The draft against competing videos (#90 item 2). Stop on word-for-word copying only once calibrated. */
+    competitorCopy: { scored: boolean; max: number; maxAgeYears: number; minSeconds: number };
   };
   script: {
     /** Label (or labels) that introduce narration inside a section, as in "**Narration:**". Common labels in several languages are recognised without being listed. */
@@ -88,7 +92,7 @@ export const DEFAULT_CONFIG: Config = {
   recentVideos: 20,
   mostViewedVideos: 10,
   minVideos: 5,
-  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true },
+  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true, search: true },
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
@@ -103,6 +107,7 @@ export const DEFAULT_CONFIG: Config = {
     reuse: { warnShare: 0.5, blockShare: 0.8 },
     outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false, maxWordsPerSentence: 60 },
     verbatim: { runWords: 12, warnShare: 0.05, blockShare: 0.2 },
+    competitorCopy: { scored: false, max: 5, maxAgeYears: 3, minSeconds: 240 },
   },
   script: {
     narrationLabel: "Narration",
