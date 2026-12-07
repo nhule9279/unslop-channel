@@ -148,8 +148,10 @@ ctx.font="600 30px "+font;wrap(ctx,opt("name")?D.name:"My channel",48,72,410,36,
 ctx.font="800 50px "+font;wrap(ctx,D.headline,48,190,410,56,4);
 if(D.measured){ctx.font="800 150px "+font;ctx.fillText(String(D.flagged),44,540);ctx.font="500 22px "+font;ctx.fillText("of "+D.measured+" measured rules flagged",48,580)}
 ctx.fillStyle="#111";let y=80;
-if(opt("rules")){ctx.font="500 24px "+font;for(const r of D.rules){ctx.fillStyle="#111";ctx.fillText(r[0],548,y);ctx.fillStyle=r[2]==="pass"?"#1a7f37":r[2]==="review"?"#9a6700":"#c4321f";ctx.font="700 24px "+font;ctx.textAlign="right";ctx.fillText(r[1],1152,y);ctx.textAlign="left";ctx.font="500 24px "+font;ctx.fillStyle="#e6e6e6";ctx.fillRect(548,y+14,604,2);y+=50}}
-ctx.fillStyle="#111";ctx.font="500 22px "+font;let by=Math.max(y+10,470);
+// The rows share what the lines under them and the footer leave free, so any number of rules fits above the footer at y=580.
+const low=(opt("read")?34:0)+(opt("fix")&&D.fixing.length?68:0),n=Math.max(1,D.rules.length),pitch=Math.min(50,Math.floor((540-low-y)/n)),fs=Math.min(24,pitch-10);
+if(opt("rules")){for(const r of D.rules){ctx.font="500 "+fs+"px "+font;ctx.fillStyle="#111";ctx.fillText(r[0],548,y);ctx.fillStyle=r[2]==="pass"?"#1a7f37":r[2]==="review"?"#9a6700":"#c4321f";ctx.font="700 "+fs+"px "+font;ctx.textAlign="right";ctx.fillText(r[1],1152,y);ctx.textAlign="left";ctx.fillStyle="#e6e6e6";ctx.fillRect(548,y+Math.round(pitch*.28),604,2);y+=pitch}}
+ctx.fillStyle="#111";ctx.font="500 22px "+font;let by=Math.min(Math.max(y+10,470),550-low);
 if(opt("read")){ctx.fillText("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" comments":""),548,by);by+=34}
 if(opt("fix")&&D.fixing.length){ctx.font="600 22px "+font;by+=34*(wrap(ctx,"Fixing next: "+D.fixing.join(", "),548,by,604,30,2)-1)+34}
 ctx.fillStyle="#666";ctx.font="400 18px "+font;ctx.fillText("Checked with Unslop, open source · "+D.date+" · v"+D.version,548,580);ctx.fillText("Not YouTube data. Not affiliated with YouTube.",548,606)}

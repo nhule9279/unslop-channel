@@ -9,9 +9,12 @@ export function autoHtml(values: { format?: string; out?: string }, stdoutIsTTY:
 }
 
 /** unslop-<channel>-<YYYY-MM-DD>.html in the current folder, or the temp folder when this one is not writable. */
-export function reportPath(title: string, dir = process.cwd()): string {
-  const d = new Date();
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Today's date on this machine, as the report file name and the share card print it. */
+export function localDate(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function reportPath(title: string, dir = process.cwd(), date = localDate()): string {
   const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "channel";
   let base = dir;
   try {

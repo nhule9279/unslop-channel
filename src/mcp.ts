@@ -6,7 +6,7 @@ import { z } from "zod";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { channelCheck, compare, gate, reportThumbnails } from "./actions.ts";
-import { openFile, reportPath } from "./cli-output.ts";
+import { localDate, openFile, reportPath } from "./cli-output.ts";
 import { REPORT_VIEW_URI, reportViewHtml } from "./mcp-app.ts";
 import { renderChannelFragment, renderChannelHtml, reportData } from "./report-html.ts";
 import { loadConfig } from "./config-file.ts";
@@ -54,17 +54,22 @@ export function createMcpServer(): McpServer {
     async ({ feedOnly, ...a }) => {
       try {
         const report = await channelCheck({ ...a, noHistory: feedOnly, noFrames: feedOnly, noComments: feedOnly, noTranscripts: feedOnly });
-        const thumbnails = a.snapshotPath ? {} : await reportThumbnails(report);
-        const file = reportPath(report.channel.title, tmpdir());
-        writeFileSync(file, renderChannelHtml(report, { thumbnails }));
-        written.add(file);
-        return {
-          content: [
-            { type: "text" as const, text: render(report, a.format) },
-            { type: "text" as const, text: `Full HTML report, with a share card the user can fill: ${file}` },
-          ],
-          structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, file.slice(-15, -5)), html: renderChannelFragment(report, { thumbnails }) },
-        };
+        const text = { type: "text" as const, text: render(report, a.format) };
+        // The report file and the inline view are extras: if they fail, the check result still comes back.
+        try {
+          const date = localDate();
+          // feedOnly reads nothing beyond the public feed, so no thumbnails are fetched for the report either.
+          const thumbnails = a.snapshotPath || feedOnly ? {} : await reportThumbnails(report);
+          const file = reportPath(report.channel.title, tmpdir(), date);
+          writeFileSync(file, renderChannelHtml(report, { thumbnails, date }));
+          written.add(file);
+          return {
+            content: [text, { type: "text" as const, text: `Full HTML report, with a share card the user can fill: ${file}` }],
+            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date), html: renderChannelFragment(report, { thumbnails }) },
+          };
+        } catch {
+          return { content: [text] };
+        }
       } catch (err) {
         return { content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }], isError: true };
       }

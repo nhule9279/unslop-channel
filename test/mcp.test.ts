@@ -44,6 +44,7 @@ test("audit_channel returns a summary, the report path and an inline view for ho
   assert.ok(existsSync(r.structuredContent.reportPath));
   assert.match(readFileSync(r.structuredContent.reportPath, "utf8"), /Share your result/);
   assert.match(r.content[1]!.text, /Full HTML report/);
+  assert.ok(r.structuredContent.reportPath.endsWith(`-${(r.structuredContent.card as unknown as { date: string }).date}.html`));
   assert.match(r.structuredContent.html, /Stop: fix script repetition first/);
   assert.doesNotMatch(r.structuredContent.html, /\/100|<script/i);
 
@@ -57,4 +58,24 @@ test("audit_channel returns a summary, the report path and an inline view for ho
   const refused = await client.callTool({ name: "open_report", arguments: { path: "/etc/passwd" } });
   assert.equal(refused.isError, true);
   await client.close();
+});
+
+test("audit_channel still returns the check when the report file cannot be written", async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const server = createMcpServer();
+  const client = new Client({ name: "test", version: "0" });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = "/nonexistent/unslop-test";
+  try {
+    const r = (await client.callTool({ name: "audit_channel", arguments: { snapshotPath: path("channels/templated-channel.json") } })) as { isError?: boolean; structuredContent?: unknown; content: { text: string }[] };
+    assert.notEqual(r.isError, true);
+    assert.equal(r.content.length, 1);
+    assert.equal(JSON.parse(r.content[0]!.text).overall.level, "fail");
+    assert.equal(r.structuredContent, undefined);
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+    await client.close();
+  }
 });
