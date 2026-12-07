@@ -126,7 +126,7 @@ export function compare(paths: string[], configPath?: string): { pairs: Pair[]; 
  * network request. Read once, when the report is written. A thumbnail that fails is left out.
  */
 export async function reportThumbnails(report: ChannelReport, fetcher: (url: string) => Promise<Uint8Array | null> = defaultImageFetcher): Promise<Record<string, string>> {
-  const ids = [...new Set(report.topFixes.flatMap((f) => f.evidence.map((e) => e.ref)).filter((ref) => /^[\w-]{11}$/.test(ref)))].slice(0, 12);
+  const ids = [...new Set(report.topFixes.flatMap((f) => f.evidence.flatMap((e) => e.ref.split(" + "))).filter((ref) => /^[\w-]{11}$/.test(ref)))].slice(0, 12);
   const out: Record<string, string> = {};
   await Promise.all(
     ids.map(async (id) => {

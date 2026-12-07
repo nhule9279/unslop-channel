@@ -89,3 +89,25 @@ test("the page script parses", () => {
   assert.equal(scripts.length, 1);
   assert.doesNotThrow(() => new Function(scripts[0]!));
 });
+
+test("thumbnails: pairs of videos show both pictures, and only small JPEGs from YouTube are embedded", async () => {
+  const { reportThumbnails } = await import("../src/actions.ts");
+  const r = auditChannel(snap("templated-channel.json"));
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
+  const asked: string[] = [];
+  const thumbs = await reportThumbnails(r, async (url) => {
+    asked.push(url);
+    if (url.includes("tmpl0000009")) return new Uint8Array([0x89, 0x50, 0x4e, 0x47]); // a PNG: refused
+    if (url.includes("tmpl0000010")) return new Uint8Array(200_001).fill(0xff); // too large: refused
+    if (url.includes("tmpl0000011")) throw new Error("offline");
+    return jpeg;
+  });
+  // The ids inside "id + id" pairs are fetched too.
+  assert.ok(asked.some((u) => u.includes("tmpl0000000")));
+  assert.equal(thumbs["tmpl0000009"], undefined);
+  assert.equal(thumbs["tmpl0000010"], undefined);
+  assert.equal(thumbs["tmpl0000011"], undefined);
+  assert.match(thumbs["tmpl0000000"]!, /^data:image\/jpeg;base64,/);
+  const html = renderChannelHtml(r, { thumbnails: thumbs });
+  assert.match(html, /<span class="pair" aria-hidden="true"><img src="data:image\/jpeg;base64,[^"]+" alt=""><img src="data:image\/jpeg/);
+});
