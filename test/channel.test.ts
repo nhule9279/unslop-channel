@@ -180,3 +180,16 @@ test("the CLI exits 0 on a finished run whatever the result, and only reports th
   assert.equal(run("check", "--from", clean, "--exit-code"), 0);
   assert.equal(run("check", "--from", "/no/such/file.json"), 3);
 });
+
+test("a saved snapshot keeps what YouTube blocked, so checking it later is still partial (#44)", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const file = join(mkdtempSync(join(tmpdir(), "unslop-snap-")), "partial.json");
+  writeFileSync(file, JSON.stringify({ ...snap("original-channel.json"), incomplete: ["the upload history: YouTube answered HTTP 429."] }));
+  const report = auditChannel(loadSnapshot(file));
+  assert.equal(report.partial, true);
+  assert.equal(report.verdict, "Not measured");
+  assert.match(render(report, "md"), /> \*\*Partial check:\*\*/);
+  assert.match(render(report, "html"), /Partial check/);
+});

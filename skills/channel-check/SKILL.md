@@ -28,7 +28,7 @@ Read `summary` first: the verdict, the rules measured and flagged, each flagged 
 
 Make it short, specific and worth keeping. In the language the user is writing in:
 
-1. **The verdict in one sentence, with the count behind it**: "Stop: 3 of 7 measured rules flagged" or "No flags on 7 measured rules". With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags".
+1. **The verdict in one sentence, with the count behind it**: "Stop: 3 of 7 measured rules flagged" or "No flags on 7 measured rules". With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags". When `summary.partial` is set, YouTube blocked or lost part of the reads: say that first, name what was missing, never call the result "No flags", and suggest running again later.
 2. **The fixes, in order**, from `topFixes`. Each names its first evidence video by title, with its link, and says what to change. This is the part the creator will act on: lead with it.
 3. **How far to trust each flag.** Every rule carries `calibration`: say plainly which flags are "backed by calibration" and which are "not calibrated yet" (strong hints, not proven). A title or thumbnail pattern standing alone is a note ("Info") and does not set the result.
 4. **With No flags**, say so plainly, add that it is not a guarantee, and name the one thing closest to a line if the report gives one. Do not invent fixes to fill the page.

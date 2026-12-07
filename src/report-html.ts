@@ -27,17 +27,26 @@ function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function notMeasured(r: ChannelReport): string {
+  return r.partial ? "Not measured: YouTube blocked part of the check" : "Not measured: too few videos to judge";
+}
+
+/** One line under the verdict when YouTube blocked or lost part of the reads (#44). Never hidden. */
+export function partialHtml(r: ChannelReport): string {
+  return r.partial ? `<p class="partial"><b>Partial check:</b> YouTube blocked or lost part of the reads (${esc(r.partialReasons!.join(" "))}) Run again later for a full check.</p>` : "";
+}
+
 /** The verdict as one sentence, the way the report and the share card say it. */
 export function verdictLine(r: ChannelReport): string {
   const s = r.summary;
-  if (r.overall.level === "skipped") return "Not measured: too few videos to judge";
+  if (r.overall.level === "skipped") return notMeasured(r);
   if (r.overall.level === "pass") return `No flags on ${s.rulesMeasured} measured rules`;
   return `${r.overall.verdict}: ${s.rulesFlagged} of ${s.rulesMeasured} measured rules flagged`;
 }
 
 /** The headline: the verdict and what to do first. The counts sit beside it. */
 export function headline(r: ChannelReport): string {
-  if (r.overall.level === "skipped") return "Not measured: too few videos to judge";
+  if (r.overall.level === "skipped") return notMeasured(r);
   if (r.overall.level === "pass") return `No flags on ${r.summary.rulesMeasured} measured rules`;
   const first = r.topFixes[0]?.title ?? r.signals.find((x) => x.id === r.overall.worstSignal)?.title;
   return first ? `${r.overall.verdict}: fix ${first.toLowerCase()} first` : verdictLine(r);
@@ -126,6 +135,7 @@ details li{margin:6px 0;color:var(--mut);max-width:80ch}
 footer{font-size:14px;color:var(--mut);padding-block:20px;border-top:1px solid var(--line)}
 @media(max-width:860px){.top,.share{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.cal{grid-column:1/-1;text-align:left}table{font-size:14px}}
+.partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12);max-width:44ch}
 @media print{.share,#copyfix{display:none}}
 `;
 
@@ -206,7 +216,7 @@ ${REPORT_CSS}</style></head>
 <body data-v="${level}">
 <header class="top">
 <div class="field"><div class="ch">${esc(r.channel.title)}<small>Checked ${esc(date)} with unslop-channel ${esc(r.version)}</small></div>
-<h1>${esc(headline(r))}</h1>${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
+<h1>${esc(headline(r))}</h1>${partialHtml(r)}${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
 ${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged. Every finding below names the videos behind it.</span></div>` : ""}</div>
 <div class="rules"><h3>What was checked, and how far to trust each rule</h3>${rows}</div>
 </header>
@@ -267,13 +277,14 @@ export function renderChannelFragment(r: ChannelReport, options: HtmlOptions = {
   const fixes = r.topFixes.length
     ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${esc(f.title)}</b> <em class="chip ${RESULT[f.level][1]}">${RESULT[f.level][0]}</em><p>${esc(f.fix)}</p><div class="vids">${f.evidence.slice(0, 2).map((e) => evidenceHtml(e, thumbs)).join("")}</div></li>`).join("")}</ol>`
     : `<p class="mcalm">Nothing needs fixing in what was measured. That is not a guarantee of monetization.</p>`;
-  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${esc(headline(r))}</h1>${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged</span></div>` : ""}</div><div class="rules">${rows}</div></div>
+  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${esc(headline(r))}</h1>${partialHtml(r)}${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged</span></div>` : ""}</div><div class="rules">${rows}</div></div>
 <div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">Open full report</button><button class="btn ghost" id="save" type="button">Save share card</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">Copy checklist</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
 <p class="note">Runs on your computer. Not YouTube data. Not affiliated with YouTube.</p></div>`;
 }
 
 /** Extra rules for the compact inline view. */
 export const FRAGMENT_CSS = `.mtop{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12)}
 .mtop .field{padding:20px}.mtop .rules{padding-right:20px}.mtop h1{font-size:26px}.mtop .count b{font-size:56px}.mtop .rules{padding:10px 18px}.mtop .row{padding:5px 0}
 .mbody{padding:16px 20px}.mfix{margin:0 0 14px;padding-left:20px}.mfix li{margin:0 0 12px}.mfix p{margin:4px 0 6px}.mfix em{font-style:normal}
 .mcalm{margin:0 0 14px;font-weight:600}
