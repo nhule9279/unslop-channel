@@ -8,7 +8,7 @@
 
 [![Unslop report for a fictional channel: verdict Stop, policy alignment 0 of 100, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
 
-Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên camera sử dụng AI cho kịch bản, hình ảnh hoặc giọng nói. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối kiếm tiền hóa các kênh có video giống nhau, dựa vào công thức lặp đi lặp lại, hoặc tái sử dụng nội dung mà không thêm giá trị gì. Unslop kiểm tra kênh của bạn và từng bản nháp video dựa trên các chính sách đã công bố đó, và cho bạn biết ba điều cần Fix first, kèm bằng chứng.
+Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên camera sử dụng AI cho kịch bản, hình ảnh hoặc giọng nói. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối kiếm tiền hóa các kênh có video giống nhau, dựa vào công thức lặp đi lặp lại, hoặc tái sử dụng nội dung mà không thêm giá trị gì. Unslop kiểm tra kênh của bạn và từng bản nháp video dựa trên các chính sách đã công bố đó, và cho bạn biết ba điều cần sửa trước, kèm bằng chứng.
 
 - **Miễn phí, và chạy trên máy của bạn.** Không cần tài khoản, không cần nhà cung cấp dữ liệu trả phí, không có telemetry.
 - **Không cần API key.** API key miễn phí của YouTube Data API là tùy chọn và mở khóa toàn bộ kênh.
@@ -59,7 +59,7 @@ YouTube nêu rõ các lý do một kênh mất quyền kiếm tiền. Unslop ki�
 | [**Reused content**](https://support.google.com/youtube/answer/1311392) | Review, reaction và cảnh quay được chỉnh sửa lại với bình luận của bạn | Biên tập clip với ít lời tường thuật, đọc bài viết của người khác, tải lên gần như nguyên văn. Áp dụng ngay cả khi có sự cho phép | Đo lường tỷ lệ cảnh quay bên ngoài mà bạn không biến đổi, và văn bản đọc nguyên văn từ nguồn |
 | [**Unsatisfying or Off-putting Content**](https://support.google.com/youtube/answer/1311392) | Sử dụng AI để minh họa câu chuyện bạn tự sáng tạo | Công thức cảm xúc thao túng, clip AI gây sốc, cảnh quay giả mạo chân thực của người thật hoặc thảm họa | Kiểm tra pitch có góc độ thật và video có thực hiện những gì tiêu đề hứa hẹn; rubric đánh giá cho công thức gây sốc |
 | [**AI Personas Related to Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | Avatar AI dẫn chương trình nấu ăn hoặc lịch sử | "Bác sĩ", "luật sư" hoặc "cố vấn tài chính" AI đóng vai chuyên gia thật | Đánh dấu các tuyên bố chuyên gia về sức khỏe, pháp lý, tài chính và chính trị |
-| [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Hoạt hình phong cách hóa; sự trợ giúp AI với kịch bản, tiêu đề và thumbnail | Nội dung tổng hợp chân thực chưa được tiết lộ; người thật bị làm cho nói những gì họ không nói | Chặn cảnh với nội dung chân thực chưa tiết lộ, giọng nói nhân bản hoặc avatar của người thật không có sự cho phép |
+| [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Hoạt hình phong cách hóa; sự trợ giúp AI với kịch bản, tiêu đề và thumbnail | Nội dung tổng hợp chân thực chưa được tiết lộ; người thật bị làm cho nói những gì họ không nói | Chặn bản cut có nội dung chân thực chưa tiết lộ, giọng nói nhân bản hoặc avatar của người thật không có sự cho phép |
 | [**Spam**](https://support.google.com/youtube/answer/2801973) | Upload đều đặn do bạn tự làm | Sản xuất tự động hàng loạt, nội dung scrape, trốn tránh phát hiện, clickbait lừa đảo | Đánh dấu upload đột ngột và mô tả boilerplate; không bao giờ gợi ý cách trốn tránh phát hiện |
 
 YouTube không công bố con số nào cho bất kỳ chính sách nào trong số này: không có phần trăm tương đồng, không có số lượng video, không có giới hạn upload. Ngưỡng của Unslop là riêng của nó, là mở, và được ghi nhãn là ước tính. Bản đồ đầy đủ với các nguồn nằm trong [docs/policy-map.md](../policy-map.md).
@@ -119,7 +119,7 @@ Mỗi giai đoạn trả về **No flags**, **Fix first** hoặc **Stop**, và v
 
 ## Tại sao bạn có thể tin tưởng con số này
 
-**Measured hoặc judged, luôn được ghi nhãn.** Bất cứ điều gì có thể đếm được đều được đếm bằng code. Các câu hỏi cần người đánh giá ("video này có thêm gì mới không?") được liệt kê dưới dạng judgment item với rubric cố định, được trả lời bởi agent hoặc một người của bạn, và hiển thị riêng. Chúng không bao giờ thay đổi điểm số.
+**Measured hoặc judged, luôn được ghi nhãn.** Bất cứ điều gì có thể đếm được đều được đếm bằng code. Các câu hỏi cần người đánh giá ("video này có thêm gì mới không?") được liệt kê dưới dạng judgment item với rubric cố định, được trả lời bởi agent của bạn hoặc một người, và hiển thị riêng. Chúng không bao giờ thay đổi điểm số.
 
 **Được xây dựng để tránh cảnh báo sai.** Các mẫu bề mặt dễ đọc sai, vì vậy:
 
@@ -278,4 +278,4 @@ Nơi an toàn nhất để bắt đầu là các fixture channel phơi bày cả
 
 Code: [Apache-2.0](../../LICENSE). Rubric trong `skills/*/references/`: CC BY 4.0.
 
-Không liên kết, được xác nhận bởi hoặc được tài trợ bởi YouTube hoặc Google. Các kênh, video và nguồn ví dụ trong repository này là hư cấu.
+Không liên kết với YouTube hay Google, và không được YouTube hay Google xác nhận hoặc tài trợ. Các kênh, video và nguồn ví dụ trong repository này là hư cấu.
