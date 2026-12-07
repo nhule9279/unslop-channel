@@ -12,6 +12,7 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 | 0.1.1 | First npm release. Calibration on real channels: repeated title patterns anywhere in the title, exact duplicate titles, upload bursts, and shop, social or self-promo links no longer counted as sources |
 | 0.1.2 | Small title templates added together, `title-promise` judgment, automatic publish and release when the version changes on `main` |
 | 0.1.3 | Ready for MCP and plugin directories (`server.json`, pinned launcher), each release listed on the official MCP Registry |
+| 0.2.0 | Look-alike thumbnail check with a perceptual hash. Fix first at most, never Stop by itself |
 
 ## Now
 
@@ -24,17 +25,9 @@ Be findable where creators and agent users already look.
 - [ ] awesome-mcp-servers (after Glama is live)
 - [ ] Claude plugin directory (deferred until the account meets the directory's verification requirement)
 
-### 2. Look-alike thumbnail check (0.2.0)
-
-In progress. Compares a channel's thumbnails with a perceptual hash and reports look-alike groups with evidence.
-
-- Measured by code, no model.
-- Highest verdict is **Fix first**. Thumbnail patterns have no official example of their own, so this check can never return Stop by itself.
-- Ships with false-positive tests for brand frames and series layouts.
-
 ## Next
 
-### 3. Transcripts and repeated scripts
+### 2. Transcripts and repeated scripts
 
 Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item makes it the normal path.
 
@@ -43,7 +36,7 @@ Script repetition is the signal with the strongest basis in policy, and today it
 - No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
 - Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
 
-### 4. Hosted MCP for chat apps
+### 3. Hosted MCP for chat apps
 
 For creators who use ChatGPT or Claude on the web and have no terminal.
 
@@ -61,6 +54,7 @@ Not ordered yet. Each needs written requirements first.
 - Policy change watch
 - Open dataset of scores and outcomes, opt-in only
 - Measuring reused footage from the video file, beyond the declared manifest
+- Thumbnails that share a style without being the same picture, if a way is found that does not flag consistent branding
 - More languages for stock phrases, sensitive-topic detection and rubrics
 
 ## What will not be on this roadmap

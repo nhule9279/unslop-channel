@@ -1,6 +1,6 @@
 # Product requirements: Unslop, AI Channel Check
 
-Status: living document. Describes version 0.1.3 as shipped and the requirements for what comes next. The order of upcoming work is in [ROADMAP.md](../ROADMAP.md).
+Status: living document. Describes version 0.2.0 as shipped and the requirements for what comes next. The order of upcoming work is in [ROADMAP.md](../ROADMAP.md).
 
 Last updated: 2026-12-07.
 
@@ -67,7 +67,7 @@ These are requirements, not preferences. A change that breaks one is not merged.
 8. **Open thresholds.** Every threshold is our own estimate, labelled that way, printed by `explain` and overridable per channel.
 9. **Read-only.** Unslop never posts, edits or changes anything on a channel.
 
-## 6. What ships today (0.1.3)
+## 6. What ships today (0.2.0)
 
 ### 6.1 Channel check
 
@@ -87,6 +87,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 | Signal | Policy area | Type | Highest verdict | Basis in policy |
 |---|---|---|---|---|
 | Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | Flag by itself; counts toward Stop only when scripts repeat too | Weak |
+| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | Fix first at most; cleared when the scripts differ | Weak |
 | Script repetition (needs transcripts): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
@@ -131,14 +132,14 @@ Each stage returns No flags, Fix first or Stop, with exit code 0, 1 or 2, so it 
 |---|---|---|
 | Golden set (`golden/`) | One fictional case per example YouTube publishes as allowed or not allowed | Every allowed case returns "No flags" with no single check raised. Every not-allowed case fires the named check. The build fails otherwise |
 | Calibration fixtures | Invented channels that reproduce gaps found on real channels | Each gap stays closed; the clean control stays "No flags" |
-| Real-channel runs | 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, stock or reused footage) and 1 of our own | No new false positives on the last run. Channels are not named, because a report is for the channel's owner |
+| Real-channel runs | 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, stock or reused footage) and 1 of our own. The thumbnail threshold was tried on 54 more public channels | No new false positives on the last run. None of the 54 reached the thumbnail flag. Channels are not named, because a report is for the channel's owner |
 | Version consistency | `package.json`, `src/version.ts`, plugin manifest, `server.json` | Tests fail if they disagree |
 
 ## 7. Known gaps
 
 Stated plainly, because being clear about limits is part of the product.
 
-1. **Unslop cannot see the video.** It reads titles, dates, descriptions and whatever transcripts and manifests the user provides. It does not see visuals, reused footage, audio or thumbnails. A channel can come back "No flags" and still be visually interchangeable.
+1. **Unslop cannot see the video.** It reads titles, dates, descriptions and whatever transcripts and manifests the user provides. It does not see visuals, reused footage or audio. Since 0.2.0 it compares thumbnails, but only catches ones that are nearly the same picture, not a shared style. A channel can come back "No flags" and still be visually interchangeable.
 2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
 3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
 4. **There is no ground truth.** No dataset links scores to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
@@ -155,26 +156,29 @@ Order and status are in [ROADMAP.md](../ROADMAP.md). Each item below must also m
 
 Goal: a creator searching for a YouTube or originality tool in the place they already look finds Unslop.
 
-- Listed on Glama, then on awesome-mcp-servers, then in the Claude plugin directory once the account requirement is met.
+- Already on the official MCP Registry. Listed on Glama, then on awesome-mcp-servers, then in the Claude plugin directory once the account requirement is met.
 - Each listing uses the same one-line description and the same four tool names as the README.
 - The README install section stays the single source of truth; listings link to it.
 
 Done when: each listing is live and installs the current version.
 
-### R2. Look-alike thumbnail check
+### R2. Look-alike thumbnail check (shipped in 0.2.0)
 
 Goal: close the first part of gap 1. Thumbnails are metadata the policy page says reviewers may look at.
 
-- Compares the channel's thumbnails with a perceptual hash. No model.
-- Type: measured. Highest verdict: **Fix first**. Basis: weak (no official example names thumbnail patterns), so it can never reach Stop by itself.
-- Reports counts and names the look-alike pairs or groups as evidence.
-- False-positive tests required for: a consistent brand frame or logo, a series with a shared layout and a different subject, and a channel with too few thumbnails to compare.
-- A channel whose thumbnails cannot be fetched gets a clear "not checked" line, not a silent pass and not a failure.
-- New golden cases: the allowed set still returns "No flags".
-- `explain` gains an entry with thresholds and known false positives. Thresholds live in `src/config.ts`.
-- Network: thumbnails are public images; the Data section of the README must list the new host.
+What shipped:
 
-Done when: released, with the calibration run on the real channels showing no new false positives.
+- Compares the channel's thumbnails with a 64-bit perceptual hash. No model. The picture is not saved.
+- Type: measured. Highest verdict: **Fix first**. Basis: weak (no official example names thumbnail patterns), so it can never reach Stop by itself, and it is cleared when transcripts show the scripts differ.
+- Reports counts and the look-alike group as evidence.
+- The same font, colours and logo on a different picture each time is branding and passes.
+- Thresholds live in `src/config.ts` (`thumbnailSimilarity`) and are printed by `explain`.
+- Reads public thumbnails from `i.ytimg.com`, listed in the README's data section.
+
+Still open:
+
+- The threshold is strict on purpose, so a channel with one visual style and different pictures is not caught. Loosening it flagged a legitimate on-camera channel in calibration.
+- The live thumbnail fetch in the CLI was verified with simulated responses. It needs one confirmed run against YouTube.
 
 ### R3. Transcripts and repeated scripts
 
