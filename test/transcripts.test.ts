@@ -225,3 +225,14 @@ test("most transcripts lost to a block marks the snapshot incomplete (#44)", asy
     assert.match(blocked.incomplete!.join(" "), /transcripts: .*could not be read/);
   });
 });
+
+test("transcripts too short to compare are counted apart, so the not-measured line agrees with the check (#70)", () => {
+  // Three videos have a transcript, but two are a few words long (a jingle, a one-line short): only one can be compared.
+  const short = "music plays over the closing card";
+  const snap = snapshot(8);
+  snap.videos = snap.videos.map((v, i) => (i === 0 ? { ...v, transcript: script(0), transcriptSource: "captions" as const } : i < 3 ? { ...v, transcript: short, transcriptSource: "captions" as const } : { ...v, transcriptStatus: "no-captions" as const }));
+  const scripts = auditChannel(snap).signals.find((s) => s.id === "script-repetition")!;
+  assert.equal(scripts.verdict, "Not measured");
+  assert.match(scripts.summary, /not measured: 1 usable transcript\(s\) were found and at least 2 are needed\. 2 more were too short to compare \(under 50 words\)\./);
+  assert.doesNotMatch(scripts.summary, /3 usable/);
+});
