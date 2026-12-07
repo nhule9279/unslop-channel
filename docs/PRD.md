@@ -223,14 +223,14 @@ Done when: a creator can run one command on a channel handle and get a script re
 
 ### R4. Hosted MCP for chat apps (paid service)
 
-**Decided (2026-12-07):** the hosted version is the commercial offering. The engine, CLI, MCP server and skills stay free and open source under the same license, with the same checks and thresholds. The hosted service charges for convenience and operation, never for a better verdict.
+**Decided (2026-12-07):** the hosted version is the commercial offering. The engine, CLI, MCP server and skills stay free and open source under the same license. At launch the hosted service runs the same checks and thresholds as the free tools. Features that exist only in the hosted service may be added later, and each will be specified here first.
 
 Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 
 - A remote MCP endpoint exposing the same four read-only tools, running the same engine and version as the npm package.
 - Channel check works from a handle or link. The video gate works on text the user pastes; nothing reads the user's disk.
 - Transcripts on this surface come from text the user or their agent provides. Public caption fetching (R3) is expected to be blocked from server addresses, so it must not be relied on here; test before launch and state the result.
-- The hosted service runs the published open-source engine unchanged, so a user can reproduce any hosted result with the free CLI.
+- At launch the hosted service runs the published open-source engine unchanged, so a user can reproduce a hosted result with the free CLI. A later hosted-only feature must be labelled as such in the report.
 - Accounts and billing exist only on this surface. The CLI never asks for either.
 - Privacy statement written for this surface: what the server receives, what is kept for the account and for how long, and that channel data is not sold or used for anything but the report. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
 - Abuse limits: rate limit per client, and a cap on channel size per request.
@@ -278,7 +278,7 @@ What cannot be measured today: whether a channel that followed the report kept o
 | A report is used to attack someone else's channel | Reputational harm to a creator | Reports are framed for the owner; real channels are never named in the repository |
 | The tool is used to tune content to pass | Becomes an evasion aid | Every suggested fix adds value (a source, an angle, original material, disclosure); evasion features are refused |
 | Hosted endpoint weakens the privacy claim | Loss of trust | Separate, explicit privacy statement for the hosted surface |
-| A paid hosted version makes the free tool look like a teaser | Loss of trust in an open-source project | Same engine, checks and thresholds in both; nothing is held back from the free CLI; hosted results are reproducible locally |
+| A paid hosted version makes the free tool look like a teaser | Loss of trust in an open-source project | Same engine, checks and thresholds in both at launch; hosted-only features are added on top and labelled, and the free tools stay free and open source |
 | Thresholds are wrong | Missed cases or false alarms | Open thresholds, per-channel overrides, wrong-call reports become fixtures |
 
 ## 11. Open questions

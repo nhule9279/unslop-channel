@@ -43,7 +43,7 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 - The same four read-only tools and the same engine as the npm package.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
 - Public caption fetching is likely blocked from servers, so transcripts here come from what the user or their agent provides.
-- This is the commercial offering. The CLI, MCP server and skills stay free and open source, with the same checks and thresholds.
+- This is the commercial offering. The CLI, MCP server and skills stay free and open source. At launch both run the same checks and thresholds; hosted-only features may come later.
 
 ## Later
 
@@ -64,7 +64,6 @@ Not ordered yet. Each needs written requirements first.
 - Generating videos, scripts, voices or thumbnails.
 - Revenue, RPM or virality prediction.
 - Telemetry in the CLI, MCP server or skills.
-- A check or threshold that exists only in the paid hosted version.
 - A judgment item that can block. Only rules checked by code can return Stop.
 
 ## How the order is decided
