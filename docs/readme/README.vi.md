@@ -89,7 +89,7 @@ Transcript không cần thiết lập gì. Các file của bạn luôn được 
 | Mass-production patterns: upload đột ngột, mô tả boilerplate | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona về sức khỏe, pháp lý, tài chính hoặc chính trị | AI Personas Related to Sensitive Topics | hard rule |
 | Khiếu nại của người xem trong bình luận công khai (trọng số thấp nhất) | Những gì người xem nói, không phải test chính sách | measured |
-| Dấu hiệu của công việc con người thật: nguồn trích dẫn, sửa chữa, trang About | Bonus, không bao giờ trừ điểm | measured |
+| Dấu hiệu của công việc con người thật: nguồn trích dẫn, sửa chữa, trang About. Báo cáo xác định thể loại của kênh (factual, story, music) và chỉ yêu cầu nguồn từ các kênh factual | Bonus; ghi chú trên các kênh factual không có nguồn, không bao giờ trừ điểm | measured |
 | Video có thể thay thế, mới lạ, tái sử dụng, công thức cảm xúc, persona, AI disclosure | Nhiều lĩnh vực | judgment |
 
 Bạn có thể dán `@handle`, channel ID (`UC...`), bất kỳ URL kênh nào, hoặc link đến một trong các video của kênh.
