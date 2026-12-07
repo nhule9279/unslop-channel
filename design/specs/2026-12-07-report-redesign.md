@@ -1,14 +1,14 @@
 # Report redesign: findings first, no score, a report worth sharing
 
-Issue: to be opened on approval (agent:claude). PRD: new requirement R7, to be added to the PRD and the Notion page on approval. Related: #29 and #66 (browser extension shows the same report), PR #69 (extension part 1, built on the current report), #71 (score near-still frames), #50 (viewer complaints on videos about AI), #21 (0.3.0 calibration).
+Issue: to be opened on approval (agent:claude). PRD: new requirement R7, to be added to the PRD and the Notion page on approval. Related: R4 (hosted, now also home of the judgment questions), #29 and #66 (browser extension shows the same report), PR #69 (extension part 1, built on the current report), #71 (score near-still frames), #50 (viewer complaints on videos about AI), #21 (0.3.0 calibration).
 
-Mockup, rendered from the real Kurzgesagt run and the fictional templated channel: https://claude.ai/artifact/2uXzsSLNBoauZ7mPw1jh1M. Approved by the maintainer on 2026-12-07, with the decision to drop the 0-100 score everywhere.
+Mockup (judgment section removed after the maintainer's decision), rendered from the real Kurzgesagt run and the fictional templated channel: https://claude.ai/artifact/2uXzsSLNBoauZ7mPw1jh1M. Approved by the maintainer on 2026-12-07, with the decision to drop the 0-100 score everywhere.
 
 ## Why
 
 1. **The score does not mean what it looks like.** On 59 popularity-matched pairs of demonetized and monetized channels (0.3.0, 2026-12-07), the overall number did not tell them apart (29 worse / 26 better, sign test p 0.79, AUC 0.56). A large "89/100" on top of a report reads as a prediction. Only mass-production separated clearly (19 / 4, p 0.003); look-alike thumbnails were weak but pointed the right way; title templating, visual reuse, script repetition, expert persona and viewer complaints did not separate.
 2. **The current report is a table of tables.** Verdict, score, five-column signal table, seven unanswered judgment questions, limits. Nothing is worth sharing, and the useful part (what to fix, in which videos) is not what the eye lands on.
-3. **Judgment items read as homework.** Seven "not answered" rows on every channel, most with no reason to look.
+3. **Judgment items read as homework.** Seven "not answered" rows on every channel, most with no reason to look. They move to the hosted version (see 4).
 
 ## What changes
 
@@ -42,34 +42,25 @@ Labels change only in a calibration pull request that states the numbers. The re
 2. **One row per rule.** Name, policy area, result (No flags, Fix first, Stop, Info) and calibration label. No bars, no numbers.
 3. **What was read.** Videos listed, videos checked closely, scripts compared, comments read, run time, and whether an API key was used.
 4. **Fix these first.** Up to three, as now, as a checklist the reader can tick (state kept in the browser's local storage for this file). Each names its videos with links. "Copy checklist" gives Markdown tasks. With nothing to fix: one line, plus the rule closest to a flag in plain words (for Kurzgesagt: 15 of 560 comments say the videos look made by AI).
-5. **Worth a quick look** (replaces "Judgment items", see 4).
-6. **Share your result** (see 5).
-7. **Every rule, with what was found.** The current signal summaries, with the result and calibration label.
-8. **How this was checked, and its limits.** Folded. Same lines as today, minus the score lines, plus one calibration line.
+5. **Share your result** (see 5).
+6. **Every rule, with what was found.** The current signal summaries, with the result and calibration label.
+7. **How this was checked, and its limits.** Folded. Same lines as today, minus the score lines, plus one calibration line.
 
-The Markdown report keeps the same order without the interactive parts (no share card, no toggles). The terminal output is unchanged except as in 7.
+The Markdown report keeps the same order without the interactive parts (no share card, no checkboxes). The terminal output is unchanged except as in 7.
 
 The HTML is one self-contained file: system fonts, inline CSS and script, thumbnails embedded as small JPEG data URIs. Opening it makes no network request. It must work offline, from `file://`, in light and dark mode, and at 360 px wide.
 
-### 4. "Worth a quick look" (judgment items, reworked)
+### 4. Judgment items leave the local product
 
-- A question is shown only when code found a trigger and can name the videos behind it. At most three, in a fixed order of policy weight. With no trigger, the section is not shown; one line under the rule table says how many questions had no trigger and points to the `channel-check` skill.
-- `JudgmentItem.trigger` becomes `{ reason: string; evidence: Evidence[] }`. JSON and MCP still return every item (agents answer all of them); `trigger: null` marks the ones the report hides.
-- Triggers, all computed by code from data the check already has:
+Maintainer decision, 2026-12-07: the seven channel judgment questions belong only to the planned hosted version (R4), where the service's AI answers them itself. The free local product (CLI, MCP server, extension, library output) keeps only what code measures.
 
-| Question | Trigger |
-|---|---|
-| Does each video add something? | script repetition or title templating flagged (the closest pairs) |
-| Is the material the channel's own? | reused footage flagged (the videos with the most shared frames) |
-| Is it built on a repeated emotional formula? | the fixed distress word list in three or more recent titles |
-| Do the titles promise what the videos deliver? | the existing title-promise hint |
-| Is the presenter who they claim to be? | the existing persona hit |
-| Is realistic synthetic content disclosed? | viewer complaints flagged with "made by AI" as the main complaint (after #50) |
-| Reviewer's view: could you tell the videos apart? | two or more repetition rules flagged |
-
-- Each shown item: the question, one line on why, up to three videos (thumbnail, title, link), two buttons "Looks fine" and "Needs a fix" kept in local storage for this file, and "Copy AI prompt". An item marked "Needs a fix" is added to "Copy checklist". None of this changes the verdict, and the report says so.
-- "Copy AI prompt" copies: the question and its rubric, the video titles and links, and up to 400 characters of the shared transcript lines when the trigger came from scripts. It asks for a per-video answer and "Looks fine" or "Needs a fix". It includes nothing the report does not already show.
-- Links go to the video. Linking to the timestamp of the shared passage needs caption cue timings, which ingestion drops today: a follow-up, not part of this change.
+- The channel report (Markdown, HTML, JSON, MCP) has no judgment section, no "not answered" rows and no limits line about them.
+- `check --judgments` and the MCP `judgmentsPath` parameter of `check_channel` are removed. Passing `--judgments` to `check` fails with a one-line message that judgment answers are no longer part of the channel check. A judgment can therefore no longer move a channel result to Fix first.
+- Code-detectable checks stay as they are, including the expert-persona hard rule and the title-promise hint, which becomes a line in the title templating finding when it fires.
+- `CHANNEL_JUDGMENTS` (questions and rubrics) stays in the engine, unexported from the public types, so the hosted service can build on it. `ChannelReport.judgments` is removed from the public type.
+- `skills/channel-check`: step 2 ("Answer the judgment items") and `references/judgment-rubric.md` are removed. The skill runs the check and explains measured results only.
+- The video gate (`gate`, `skills/video-gate`) keeps its own judgment items for now: the decision was about the channel report. To confirm with the maintainer.
+- PRD and ROADMAP: under R4 (hosted), add "Judgment questions answered by the service's AI, shown apart from measured results and never able to return Stop". No hosted work is part of this spec.
 
 ### 5. Share card
 
@@ -96,15 +87,15 @@ The HTML is one self-contained file: system fonts, inline CSS and script, thumbn
 
 ## Surfaces to update in the same release
 
-- `src/types.ts`, `src/channel.ts`, `src/report.ts` (new HTML renderer in the core so the CLI and the extension render the same thing), `src/judgments.ts`, `src/config.ts`, `src/explain.ts`, `src/cli.ts`, `src/mcp.ts` (tool description: no "scores"), `src/text.ts` (`levelFromScore` reads `strength`).
-- `skills/channel-check/SKILL.md`: drop "Never invent or adjust a score" in favour of "never invent or change a result"; answer every judgment item, starting with the triggered ones.
+- `src/types.ts`, `src/channel.ts`, `src/report.ts` (new HTML renderer in the core so the CLI and the extension render the same thing), `src/judgments.ts` (kept, no longer in channel output), `src/config.ts`, `src/explain.ts`, `src/cli.ts`, `src/mcp.ts` (tool description: no "scores"), `src/text.ts` (`levelFromScore` reads `strength`).
+- `skills/channel-check/SKILL.md`: drop "Never invent or adjust a score" in favour of "never invent or change a result"; drop the judgment step (see 4).
 - README, `docs/PRD.md`, `ROADMAP.md`, `assets/hero.png` (regenerated from the new HTML report of the fictional channel). `docs/readme/README.vi.md` is Grok's: an `agent:grok` issue after this merges.
 - Browser extension (#29 spec, #66, PR #69): the spec's "verdict, policy-alignment score" becomes "the same report as the CLI"; the panel renders the core's HTML renderer instead of its own layout; the parity test compares output without a score; "Download report" can also save the share card. PR #69 should not merge on the old report: either it rebases after this lands, or it merges first and the panel switch is a small follow-up. The maintainer decides; this spec recommends merging #69 first (it is about ingestion and permissions, not layout) and switching the panel in #67.
 
 ## What it must not do
 
 - Show or return a 0-100 number, a probability, or any wording that predicts monetization.
-- Let a judgment answer, a toggle or the share card change the verdict.
+- Let a checkbox or the share card change the verdict.
 - Make a network request when the report is opened.
 - Put anything on the share card that the reader did not choose, or remove the not-YouTube line.
 - Hide a rule because it passed: every measured rule keeps its row.
@@ -113,8 +104,8 @@ The HTML is one self-contained file: system fonts, inline CSS and script, thumbn
 
 - JSON, MCP and Markdown output of the golden set and examples contain no `score` key, no "/100" and no "alignment".
 - Verdicts and fixes of the golden set and examples are unchanged (same verdict, same fix order).
-- HTML report: one file, no `http` in `src` or `href` except video links and the repository link; the verdict field class follows the verdict; zero triggers means no "Worth a quick look" section.
-- Each judgment trigger has a fixture where it fires and a fictional clean channel where it does not.
+- HTML report: one file, no `http` in `src` or `href` except video links and the repository link; the verdict field class follows the verdict.
+- Channel output of the golden set has no `judgments` key and no judgment text; `check --judgments` exits 3 with the message; the gate's judgments still work.
 - Share card text never contains the words listed under 5.
 - CLI: auto-open is skipped when stdout is not a terminal, with `--no-open`, `--format` or `--out` (opener is injected, so the test does not open a browser).
 - `--deep` asks the transcript reader for every closely checked video (fake reader).
