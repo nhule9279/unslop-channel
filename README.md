@@ -87,7 +87,7 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 | Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
-| Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
+| Signs of real human work: cited sources, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources | Bonus; a note on factual channels without sources, never scored down | measured |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.

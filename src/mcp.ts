@@ -37,6 +37,7 @@ export function createMcpServer(): McpServer {
         configPath: z.string().optional(),
         feedOnly: z.boolean().optional().describe("Read only the public feed and thumbnails: no upload history page, no preview frames, no comments, no transcripts"),
         noBrowser: z.boolean().optional().describe("Never start the Chrome installed on this machine (hidden, temporary profile) to read transcript panels of public video pages"),
+        genre: z.enum(["factual", "story", "music"]).optional().describe("Override the detected genre. Only factual channels are asked for sources"),
         format,
       },
       annotations: { readOnlyHint: true },
