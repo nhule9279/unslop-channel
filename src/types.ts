@@ -7,7 +7,7 @@ export type Level = "pass" | "review" | "fail" | "info" | "skipped";
  * The wording shown to people. "No flags" means none of the checked rules fired;
  * it is never called a pass, because it is not a guarantee of anything.
  */
-export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured";
+export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured" | "Not checked";
 
 export function verdictOf(x: Level | GateStatus): Verdict {
   if (x === "pass") return "No flags";
@@ -189,6 +189,52 @@ export interface GateReport {
   result: "pass" | "warn" | "block";
   verdict: Verdict;
   checks: GateCheck[];
+  judgments: JudgmentItem[];
+  topFixes: Fix[];
+  limits: string[];
+}
+
+/** What the user said about the draft, when they chose to. Never asked for. */
+export interface Declarations {
+  voice?: "human" | "ai" | "cloned";
+  presenter?: "none" | "self" | "ai-avatar" | "real-person";
+  footage?: "none" | "stock" | "third-party";
+  aiLabel?: "on" | "off";
+}
+
+export interface DraftNote {
+  id: string;
+  text: string;
+}
+
+export interface DraftStage {
+  stage: Stage;
+  verdict: Verdict;
+  /** Why the stage did not run, or what would let it run. */
+  reason?: string;
+}
+
+/** One report for a video draft checked with `check <folder|file|link>`. */
+export interface DraftReport {
+  tool: "unslop-channel";
+  version: string;
+  type: "video-draft";
+  draft: string;
+  /** Which check ran and why, as printed on the first line. */
+  detected: { check: "draft"; reason: string };
+  inputs: {
+    script: string | null;
+    video: null;
+    link: string | null;
+    title: { value: string; from: "flag" | "script" | "file name" | "pitch" | "video page" } | null;
+    sources: "table" | "links in the script" | "none";
+    declared: Declarations;
+  };
+  result: "pass" | "warn" | "block" | "skipped";
+  verdict: Verdict;
+  stages: DraftStage[];
+  checks: GateCheck[];
+  notes: DraftNote[];
   judgments: JudgmentItem[];
   topFixes: Fix[];
   limits: string[];

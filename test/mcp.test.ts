@@ -22,6 +22,12 @@ test("the MCP server exposes the engine and returns the same verdicts as the CLI
   const gate = JSON.parse(text(await client.callTool({ name: "check_video_draft", arguments: { stage: "script", dir: path("drafts/good-draft") } })));
   assert.equal(gate.result, "pass");
 
+  // Without a stage it is the draft check: only a path, no questions, declarations hide their notes (#84).
+  const draft = JSON.parse(text(await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human" } })));
+  assert.equal(draft.type, "video-draft");
+  assert.equal(draft.verdict, "No flags");
+  assert.equal(draft.detected.reason, `${path("drafts/good-draft")} is a folder`);
+
   const bad = await client.callTool({ name: "check_video_draft", arguments: { stage: "cut", dir: path("drafts/nope") } });
   assert.equal(bad.isError, true);
   await client.close();

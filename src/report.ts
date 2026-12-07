@@ -1,4 +1,4 @@
-import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
+import type { ChannelReport, DraftReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
 import { CALIBRATION_LABEL } from "./config.ts";
 import { renderChannelHtml } from "./report-html.ts";
@@ -88,6 +88,47 @@ export function gateReportMarkdown(r: GateReport): string {
   return lines.join("\n") + "\n";
 }
 
+const STAGE_NAME: Record<string, string> = { pitch: "Idea", script: "Script", cut: "Cut" };
+const TITLE_FROM: Record<string, string> = { flag: "from --title", pitch: "from the pitch", script: "from the script; change with --title", "file name": "from the file name; change with --title", "video page": "from the video page" };
+
+/** The first line of a draft check: which check ran and why. */
+export const draftHeadline = (r: DraftReport) => `Draft check: ${r.detected.reason}`;
+
+export function draftReportMarkdown(r: DraftReport): string {
+  const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const lines = [
+    `# Unslop draft check: ${r.inputs.title?.value ?? r.draft}`,
+    "",
+    `${draftHeadline(r)}.${r.inputs.title ? ` Title: "${r.inputs.title.value}" (${TITLE_FROM[r.inputs.title.from]}).` : ""}`,
+    "",
+    `**${r.verdict}**${r.result === "pass" ? " · none of the rules checked fired" : r.result === "skipped" ? " · nothing could be checked from what was given" : ""}`,
+    "",
+    ...r.stages.map((s) => `- ${STAGE_NAME[s.stage]}: ${s.verdict === "Not checked" ? `Not checked yet (${s.reason})` : s.verdict}`),
+    "",
+    "## Fix these first",
+    "",
+    ...fixesMd(r.topFixes),
+    "",
+    "## Checks",
+    "",
+    "| Check | Result | Type | What was found |",
+    "|---|---|---|---|",
+    ...r.checks.map((c) => `| ${c.title} | ${c.verdict ?? LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${cell(c.message)} |`),
+    "",
+    ...(r.notes.length ? ["## Notes (they never change the result)", "", ...r.notes.map((n) => `- ${n.text}`), ""] : []),
+    "## Needs a second pair of eyes",
+    "",
+    ...judgmentsMd(r.judgments),
+    "",
+    "## Limits",
+    "",
+    ...r.limits.map((l) => `- ${l}`),
+    "",
+    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+  ];
+  return lines.join("\n") + "\n";
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function inline(s: string): string {
@@ -153,8 +194,12 @@ ${out.join("\n")}
 `;
 }
 
-export function render(report: ChannelReport | GateReport, format: "json" | "md" | "html"): string {
+export function render(report: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html"): string {
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";
+  if (report.type === "video-draft") {
+    const md = draftReportMarkdown(report);
+    return format === "md" ? md : markdownToHtml(md, `Unslop draft check: ${report.inputs.title?.value ?? report.draft}`);
+  }
   const md = report.type === "channel-check" ? channelReportMarkdown(report) : gateReportMarkdown(report);
   if (format === "md") return md;
   if (report.type === "channel-check") return renderChannelHtml(report);

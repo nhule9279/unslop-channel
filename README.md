@@ -100,22 +100,27 @@ YouTube says its reviewers may focus on a channel's newest and most viewed video
 
 ### 2. Video gate
 
-*"Is this video original enough to make?"* Asked three times, each at the stage where it is cheapest to fix:
+*"Is this video original enough to make?"* Point `check` at whatever exists. Nothing to fill in, and it never asks a question:
 
 ```bash
-npx unslop-channel init drafts/my-video           # writes commented templates
-npx unslop-channel check pitch  drafts/my-video   # is the topic worth making?
-npx unslop-channel check script drafts/my-video   # is the content real and clean?
-npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to publish?
+npx unslop-channel check drafts/my-video                 # a folder with the script
+npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt or .vtt
+npx unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
 ```
 
-| Stage | Blocks when |
-|---|---|
-| `pitch` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
-| `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
-| `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
+The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or `--channel` forces it. A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
 
-Each stage returns **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+The title comes from the script's first heading or line (`--title` changes it), and links in the script become its source list. Each stage runs when there is enough to check, and the others say **Not checked** and what would let them run:
+
+| Stage | Runs when | Stops when |
+|---|---|---|
+| Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Fix first |
+| Script | there is a script | it reads a quoted source out word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) |
+| Cut | you state facts about the video (or a `manifest.yaml`) | a real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
+
+What the tool cannot know (an AI voice clone, a real person's face on an avatar, outside footage, the synthetic content label, missing sources) is listed as **notes**: what applies if it is true. A note never changes the result. State a fact to hide its note and let the rules check it: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, or the same keys under `draft:` in `unslop.config.yaml` for the whole channel.
+
+The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. The one-stage commands from earlier versions (`init`, then `check pitch|script|cut <folder>` with `pitch.yaml`, `sources.csv` and `manifest.yaml`) still work and still block on missing input, for CI that relies on it.
 
 ## Why you can trust the result
 
@@ -206,7 +211,7 @@ The server is listed on [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-ch
 
 </details>
 
-Then ask: *"Check my channel @handle"* or *"Run the script gate on drafts/my-video"*.
+Then ask: *"Check my channel @handle"* or *"Check my draft in drafts/my-video"*.
 
 To make your agent run the gate without being asked, paste [examples/AGENTS-snippet.md](examples/AGENTS-snippet.md) into your production repo.
 

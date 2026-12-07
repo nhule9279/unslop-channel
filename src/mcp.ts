@@ -5,7 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { channelCheck, compare, gate, reportThumbnails } from "./actions.ts";
+import { channelCheck, compare, detectTarget, draftCheck, gate, reportThumbnails } from "./actions.ts";
 import { localDate, openFile, reportPath } from "./cli-output.ts";
 import { REPORT_VIEW_URI, reportViewHtml } from "./mcp-app.ts";
 import { renderChannelFragment, renderChannelHtml, reportData } from "./report-html.ts";
@@ -100,20 +100,37 @@ export function createMcpServer(): McpServer {
   server.registerTool(
     "check_video_draft",
     {
-      title: "Gate a video draft",
+      title: "Check a video draft",
       description:
-        "Run the pre-publish gate on a local draft folder at one production stage: pitch (pitch.yaml), script (script.md + sources.csv) or cut (manifest.yaml). Returns pass, warn or block with the reason and fix for each check. Needs no network.",
+        "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Returns No flags, Fix first or Stop per stage, up to three fixes, notes and the judgment items for a second reviewer. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
       inputSchema: {
-        stage: z.enum(["pitch", "script", "cut"]),
-        dir: z.string().describe("Path to the draft folder"),
-        previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline (script stage)"),
+        path: z.string().optional().describe("Draft folder, script file or unlisted video link"),
+        stage: z.enum(["pitch", "script", "cut"]).optional().describe("Run one stage of the old gate on dir instead"),
+        dir: z.string().optional().describe("Draft folder, for stage"),
+        title: z.string().optional(),
+        idea: z.string().optional().describe("The video's question or point of view, in one sentence"),
+        vs: z.array(z.string()).optional().describe("Links to 1-3 competing videos you opened"),
+        voice: z.enum(["human", "ai", "cloned"]).optional(),
+        presenter: z.enum(["none", "self", "ai-avatar", "real-person"]).optional(),
+        footage: z.enum(["none", "stock", "third-party"]).optional(),
+        aiLabel: z.enum(["on", "off"]).optional(),
+        previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline"),
         judgmentsPath: z.string().optional(),
         configPath: z.string().optional(),
         format,
       },
       annotations: { readOnlyHint: true },
     },
-    (a) => reply(() => render(gate(a), a.format)),
+    (a) =>
+      reply(async () => {
+        if (a.stage) return render(gate({ stage: a.stage, dir: a.dir ?? a.path ?? ".", configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir }), a.format);
+        const target = a.path ?? a.dir;
+        if (!target) throw new Error("Give path: a draft folder, a script file or a link to an unlisted video.");
+        const detected = await detectTarget(target, "draft");
+        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel } });
+        report.detected.reason = detected.reason;
+        return render(report, a.format);
+      }),
   );
 
   server.registerTool(

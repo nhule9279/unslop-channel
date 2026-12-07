@@ -1,3 +1,4 @@
+import type { Declarations } from "./types.ts";
 
 /**
  * Every threshold lives here and can be overridden per channel in
@@ -67,6 +68,8 @@ export interface Config {
     maxSectionSeconds: number | null;
     minSources: number;
   };
+  /** Facts about every draft of this channel, so their notes are hidden. Optional; never asked for. */
+  draft: Declarations;
   useDefaultBannedPhrases: boolean;
   /** Channel-specific phrases to flag in scripts, on top of the defaults. */
   bannedPhrases: string[];
@@ -100,6 +103,7 @@ export const DEFAULT_CONFIG: Config = {
     maxSectionSeconds: null,
     minSources: 3,
   },
+  draft: {},
   useDefaultBannedPhrases: true,
   bannedPhrases: [],
 };
@@ -132,7 +136,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /** Keys that have no default, so they are absent from DEFAULT_CONFIG but still valid. */
-const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre"]);
+const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre", "draft.voice", "draft.presenter", "draft.footage", "draft.aiLabel"]);
 
 function merge<T>(base: T, over: unknown, path: string): T {
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T;

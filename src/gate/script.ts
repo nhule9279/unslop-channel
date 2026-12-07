@@ -39,7 +39,7 @@ export function parseScript(markdown: string, narrationLabel: string | string[] 
 
 const ENCYCLOPEDIA = /(^|\.)(wikipedia\.org|britannica\.com|wikimedia\.org|fandom\.com)$/;
 
-function figuresIn(text: string): string[] {
+export function figuresIn(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
     const raw = m[0].replace(/,/g, "");

@@ -4,6 +4,10 @@ import { findAll, getPage, jsonAfter, pageConfig, tokensIn, continuation, type P
 export interface WatchPage {
   id: string;
   title?: string;
+  /** The channel that published the video. */
+  channelId?: string;
+  /** The page marks the video unlisted: anyone with the link can watch it, but it is not on the channel. */
+  unlisted?: boolean;
   /** The YouTube category the creator picked. */
   category?: string;
   publishedAt?: string;
@@ -50,6 +54,8 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
   return {
     id,
     title: text(details.title),
+    channelId: text(details.channelId),
+    ...(micro.isUnlisted === true ? { unlisted: true } : {}),
     category: text(micro.category),
     publishedAt: published && !Number.isNaN(Date.parse(published)) ? new Date(Date.parse(published)).toISOString() : undefined,
     description: text(details.shortDescription),
