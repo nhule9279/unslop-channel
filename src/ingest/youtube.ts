@@ -3,7 +3,7 @@ import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
 import { paced, Refused, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
-import { fetchUploads } from "./uploads.ts";
+import { fetchUploadsCached } from "./uploads.ts";
 
 /**
  * Two ways to list a public channel's videos:
@@ -198,7 +198,7 @@ export interface FetchOptions {
   /** Read the first page of public comments of the sampled videos. Default true. */
   comments?: boolean;
   maxSheetsPerVideo?: number;
-  /** Reuse preview frames cached on this machine and keep new ones. Default true, false with a stand-in page fetcher. */
+  /** Reuse the upload history and preview frames cached on this machine and keep new ones. Default true, false with a stand-in page fetcher. */
   cache?: boolean;
   recentVideos?: number;
   mostViewedVideos?: number;
@@ -228,7 +228,9 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
   if (!opts.apiKey && wants(opts.history)) {
     try {
       opts.onProgress?.("Reading the upload history");
-      snapshot = mergeUploads(snapshot, await fetchUploads(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000));
+      const history = await fetchUploadsCached(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000, { cache: wants(opts.cache) });
+      snapshot = mergeUploads(snapshot, history.videos);
+      if (history.note) snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), history.note] };
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
       snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `The upload history could not be read (${err.message}) Only the newest videos from the public feed were checked.`] };

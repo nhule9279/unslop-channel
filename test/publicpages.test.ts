@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import jpeg from "jpeg-js";
 import { Refused, findAll, jsonAfter, paced, pageConfig } from "../src/ingest/pages.ts";
-import { fetchUploads, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
+import { fetchUploads, fetchUploadsCached, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
 import { parseComments, parseWatchPage } from "../src/ingest/watch.ts";
 import { fetchChannel } from "../src/ingest/youtube.ts";
 import { isHash } from "../src/phash.ts";
@@ -231,6 +231,79 @@ test("frame cache: an entry read with another sheet limit, another format or a b
     assert.equal(after.urls.length, 4);
     assert.equal(snap.videos.filter((v) => v.frames).length, 3);
   });
+});
+
+// Upload history cache (#42). Every test uses its own temporary cache folder.
+const DAY = 86_400_000;
+const historyOnce = (fetcher: Parameters<typeof fetchUploadsCached>[0], opts: { cache?: boolean; max?: number; now?: number } = {}) =>
+  fetchUploadsCached(fetcher, CH, opts.max ?? 2000, { cache: opts.cache ?? true, now: opts.now ?? Date.parse("2026-12-07T10:00:00Z") });
+const withNew = (n: number) => page({ contents: [...Array.from({ length: n }, (_, i) => lockup(100 + i)), ...Array.from({ length: 20 - n }, (_, i) => lockup(i)), more("page-2")] });
+
+test("history cache: a second run reads one page and returns the same list", async () => {
+  await inCache(async () => {
+    const first = stub();
+    const a = await historyOnce(first.fetcher);
+    assert.equal(first.calls.length, 2);
+    assert.equal(a.note, undefined);
+    const second = stub();
+    const b = await historyOnce(second.fetcher, { now: Date.parse("2026-12-09T10:00:00Z") });
+    assert.equal(second.calls.length, 1);
+    assert.deepEqual(b.videos, a.videos);
+    assert.match(b.note!, /Upload history: 0 new videos read, the rest from this machine's cache \(read 2 days ago\)/);
+  });
+});
+
+test("history cache: new videos on top are read and put first, with no duplicates", async () => {
+  await inCache(async () => {
+    const a = await historyOnce(stub().fetcher);
+    const second = stub({ "/playlist?list=UU": () => ({ status: 200, body: withNew(3) }) });
+    const b = await historyOnce(second.fetcher);
+    assert.equal(second.calls.length, 1);
+    assert.deepEqual(b.videos.slice(0, 3).map((v) => v.id), [vid(100), vid(101), vid(102)]);
+    assert.deepEqual(b.videos.slice(3).map((v) => v.id), a.videos.map((v) => v.id));
+    assert.equal(new Set(b.videos.map((v) => v.id)).size, b.videos.length);
+    assert.match(b.note!, /3 new videos read/);
+  });
+});
+
+test("history cache: an old, partial, other-limit or broken entry is not used", async () => {
+  await inCache(async (dir) => {
+    await historyOnce(stub().fetcher);
+    const old = stub();
+    await historyOnce(old.fetcher, { now: Date.parse("2026-12-07T10:00:00Z") + 8 * DAY });
+    assert.equal(old.calls.length, 2);
+    // Read with a limit of 10: not read to the end. A run with the same limit uses it, one with another limit does not.
+    rmSync(join(dir, "uploads"), { recursive: true, force: true });
+    await historyOnce(stub().fetcher, { max: 10, now: Date.parse("2026-12-15T10:00:00Z") });
+    const same = stub();
+    assert.equal((await historyOnce(same.fetcher, { max: 10, now: Date.parse("2026-12-15T10:30:00Z") })).videos.length, 10);
+    assert.equal(same.calls.length, 1);
+    const other = stub();
+    const c = await historyOnce(other.fetcher, { now: Date.parse("2026-12-15T11:00:00Z") });
+    assert.equal(other.calls.length, 2);
+    assert.equal(c.videos.length, 25);
+    const files = readdirSync(join(dir, "uploads"));
+    writeFileSync(join(dir, "uploads", files[0]!), "{not json");
+    const broken = stub();
+    await historyOnce(broken.fetcher, { now: Date.parse("2026-12-15T12:00:00Z") });
+    assert.equal(broken.calls.length, 2);
+  });
+});
+
+test("history cache: with the cache off every page is read and nothing is written", async () => {
+  await inCache(async (dir) => {
+    const off = stub();
+    await historyOnce(off.fetcher, { cache: false });
+    await historyOnce(off.fetcher, { cache: false });
+    assert.equal(off.calls.length, 4);
+    assert.ok(!existsSync(join(dir, "uploads")));
+  });
+});
+
+test("history cache: a sampled video is checked with the title on its own page", async () => {
+  const snap = await fetchChannel(CH, { fetcher: stub().fetcher, history: true, frames: false, comments: true, cache: false, recentVideos: 5, mostViewedVideos: 0 });
+  const v4 = snap.videos.find((v) => v.id === vid(4))!;
+  assert.equal(v4.title, "Harbour story number 4");
 });
 
 test("watch page: comments turned off are told apart from comments that were not read", () => {

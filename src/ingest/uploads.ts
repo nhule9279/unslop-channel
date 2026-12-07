@@ -1,4 +1,5 @@
 import { continuation, findAll, getPage, jsonAfter, pageConfig, tokensIn, type PageFetcher } from "./pages.ts";
+import { cacheGet, cachePut } from "./cache.ts";
 import type { Video } from "../types.ts";
 
 /**
@@ -46,6 +47,14 @@ export function parseUploads(json: unknown): Video[] {
 
 /** Read the uploads playlist, following "load more" until it ends or max videos are listed. */
 export async function fetchUploads(fetcher: PageFetcher, channelId: string, max: number): Promise<Video[]> {
+  return (await readPages(fetcher, channelId, max)).videos;
+}
+
+/**
+ * Read pages newest first. With `known`, stop at the first page that holds a known video:
+ * everything after it is already in the cache.
+ */
+async function readPages(fetcher: PageFetcher, channelId: string, max: number, known?: Set<string>): Promise<{ videos: Video[]; reachedEnd: boolean; hitKnown: boolean }> {
   const html = await getPage(fetcher, `https://www.youtube.com/playlist?list=UU${channelId.slice(2)}`);
   let data = jsonAfter(html, "var ytInitialData = ");
   const cfg = pageConfig(html);
@@ -58,9 +67,64 @@ export async function fetchUploads(fetcher: PageFetcher, channelId: string, max:
       seen.add(v.id);
       videos.push(v);
     }
+    if (known && fresh.some((v) => known.has(v.id))) return { videos, reachedEnd: false, hitKnown: true };
     const token = tokensIn(data).pop();
-    if (!token || !cfg || !fresh.length || videos.length >= max) break;
+    if (videos.length >= max) return { videos: videos.slice(0, max), reachedEnd: false, hitKnown: false };
+    if (!token || !cfg || !fresh.length) break;
     data = await continuation(fetcher, cfg, "browse", token);
   }
-  return videos.slice(0, max);
+  return { videos: videos.slice(0, max), reachedEnd: true, hitKnown: false };
+}
+
+export const UPLOADS_CACHE_VERSION = 1;
+const UPLOADS_CACHE_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+interface CachedUploads {
+  version: number;
+  readAt: string;
+  /** The video limit the list was read with, and whether the list ended before it. */
+  max: number;
+  reachedEnd: boolean;
+  videos: Pick<Video, "id" | "title" | "durationSeconds" | "views">[];
+}
+
+function cachedUploads(channelId: string, max: number, now: number): CachedUploads | undefined {
+  try {
+    const raw = cacheGet("uploads", channelId);
+    if (!raw) return undefined;
+    const c = JSON.parse(raw) as CachedUploads;
+    const age = now - Date.parse(c.readAt);
+    if (c.version !== UPLOADS_CACHE_VERSION || !Array.isArray(c.videos) || !(age >= 0 && age < UPLOADS_CACHE_DAYS * DAY_MS)) return undefined;
+    if (!c.reachedEnd && c.max !== max) return undefined;
+    if (!c.videos.every((v) => v && typeof v.id === "string" && typeof v.title === "string")) return undefined;
+    return c;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The upload history, kept on this machine between runs (#42). The first page is always read;
+ * paging stops at the first page that holds a video already kept. A kept list older than 7 days,
+ * or one read with another video limit before it ended, is read again in full.
+ */
+export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string, max: number, opts: { cache: boolean; now?: number }): Promise<{ videos: Video[]; note?: string }> {
+  if (!opts.cache) return { videos: await fetchUploads(fetcher, channelId, max) };
+  const now = opts.now ?? Date.now();
+  const kept = cachedUploads(channelId, max, now);
+  const read = await readPages(fetcher, channelId, max, kept ? new Set(kept.videos.map((v) => v.id)) : undefined);
+  if (kept && read.hitKnown) {
+    const ids = new Set(read.videos.map((v) => v.id));
+    const keptIds = new Set(kept.videos.map((v) => v.id));
+    // The whole merged list is kept, even past this run's limit, so a later run with a higher limit can use it.
+    const all = [...read.videos, ...kept.videos.filter((v) => !ids.has(v.id)).map((v) => ({ ...v }))];
+    const videos = all.slice(0, max);
+    const fresh = read.videos.filter((v) => !keptIds.has(v.id)).length;
+    cachePut("uploads", channelId, JSON.stringify({ ...kept, videos: all } satisfies CachedUploads));
+    const days = Math.floor((now - Date.parse(kept.readAt)) / DAY_MS);
+    return { videos, note: `Upload history: ${fresh} new video${fresh === 1 ? "" : "s"} read, the rest from this machine's cache (read ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}). Run with --no-cache to read it again.` };
+  }
+  cachePut("uploads", channelId, JSON.stringify({ version: UPLOADS_CACHE_VERSION, readAt: new Date(now).toISOString(), max, reachedEnd: read.reachedEnd, videos: read.videos } satisfies CachedUploads));
+  return { videos: read.videos };
 }

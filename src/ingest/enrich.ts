@@ -91,6 +91,8 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       v.description ??= page.description;
       v.durationSeconds ??= page.durationSeconds;
       v.category ??= page.category;
+      // The page is read now; a listed title or view count may come from a cached upload history.
+      if (page.title) v.title = page.title;
       if (page.views !== undefined) v.views = page.views;
       v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
       if (opts.frames && images && page.storyboardSpec && !v.frames) {
