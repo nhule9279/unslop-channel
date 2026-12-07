@@ -154,3 +154,14 @@ test("storyboard: a sheet is cut into frames; equal frames hash alike, flat fram
   assert.ok(hashDistance(fromWebp[0]!, hashes[0]!) <= 4);
   assert.ok(hashDistance(fromWebp[3]!, hashes[3]!) <= 4);
 });
+
+test("comments turned off: the skipped line says so instead of only counting what was read", () => {
+  const off: Video[] = Array.from({ length: 29 }, (_, i) => ({ id: `off${i}`, title: `Launch ${i}`, commentsOff: true }));
+  const open: Video = { id: "open1", title: "Launch open", comments: Array.from({ length: 20 }, (_, k) => `Great launch number ${k}`) };
+  const r = checkComments([...off, open], DEFAULT_CONFIG);
+  assert.equal(r.level, "skipped");
+  assert.match(r.summary, /Comments are turned off on 29 of 30 videos read/);
+  assert.equal(r.metrics!.videosCommentsOff, 29);
+  // With comments open everywhere, the line is the one it was.
+  assert.doesNotMatch(checkComments([open], DEFAULT_CONFIG).summary, /turned off/);
+});
