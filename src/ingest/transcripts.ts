@@ -29,17 +29,33 @@ export function parseJson3(body: string): string {
   }
 }
 
-/** Transcript text from the answer the page gets when a viewer opens "Show transcript". */
+const STAMP = /^(\d+:\d\d(:\d\d)?|\d+ (second|minute|hour)s?(,? \d+ (second|minute|hour)s?)*)$/i;
+
+/** Every string under a node, in order. */
+function strings(node: unknown, out: string[] = []): string[] {
+  if (typeof node === "string") out.push(node);
+  else if (Array.isArray(node)) for (const x of node) strings(x, out);
+  else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) if (!/tracking|params|endpoint|command|accessib|a11y|label/i.test(k)) strings(v, out);
+  return out;
+}
+
+/**
+ * Transcript text from the answer the page gets when a viewer opens "Show transcript".
+ * Two shapes are known: the older transcriptSegmentRenderer, and the newer panel whose
+ * segments are transcriptSegmentViewModel. The newer one is read loosely (the spoken line
+ * is the longest text in a segment that is not a time stamp), so a renamed field does not break it.
+ */
 export function parseTranscriptPanel(json: unknown): string {
-  return clean(
-    findAll(json, "transcriptSegmentRenderer")
-      .map((seg) => {
-        const snippet = obj(obj(seg).snippet);
-        const runs = Array.isArray(snippet.runs) ? snippet.runs.map((r) => String(obj(r).text ?? "")).join("") : String(snippet.simpleText ?? "");
-        return runs;
-      })
-      .join(" "),
-  );
+  const older = findAll(json, "transcriptSegmentRenderer").map((seg) => {
+    const snippet = obj(obj(seg).snippet);
+    return Array.isArray(snippet.runs) ? snippet.runs.map((r) => String(obj(r).text ?? "")).join("") : String(snippet.simpleText ?? "");
+  });
+  if (older.length) return clean(older.join(" "));
+  const newer = findAll(json, "transcriptSegmentViewModel").map((seg) => {
+    const texts = strings(seg).map(clean).filter((t) => t && !STAMP.test(t));
+    return texts.sort((a, b) => b.length - a.length)[0] ?? "";
+  });
+  return clean(newer.join(" "));
 }
 
 /** Too short to be a script: a music video's "[Music]", or a failed read. */
@@ -83,7 +99,13 @@ function pressShowTranscript(waitMs: number): Promise<boolean> {
   });
 }
 function readPanel(): string {
-  return [...document.querySelectorAll("ytd-transcript-segment-renderer .segment-text, transcript-segment-view-model .yt-core-attributed-string")].map((n) => n.textContent ?? "").join(" ");
+  const older = [...document.querySelectorAll("ytd-transcript-segment-renderer .segment-text")].map((n) => n.textContent ?? "");
+  if (older.length) return older.join(" ");
+  // The newer panel: each segment shows a time, the same time in words, and the spoken line.
+  const stamp = /^(\d+:\d\d(:\d\d)?|\d+ (second|minute|hour)s?(,? \d+ (second|minute|hour)s?)*)$/i;
+  return [...document.querySelectorAll<HTMLElement>("transcript-segment-view-model")]
+    .map((n) => (n.innerText ?? n.textContent ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !stamp.test(l)).join(" "))
+    .join(" ");
 }
 /* c8 ignore stop */
 
@@ -120,19 +142,21 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
     async read(videoId) {
       const page = await context.newPage();
       try {
-        const answer = page
-          .waitForResponse((r) => r.url().includes("/youtubei/v1/get_transcript"), { timeout: opts.timeoutMs ?? (opts.show ? 120_000 : 25_000) })
-          .then(async (r) => (r.ok() ? ((await r.json()) as unknown) : undefined))
-          .catch(() => undefined);
+        // The page asks for the transcript itself once the button is pressed: get_panel on the current page, get_transcript on the older one.
+        const wait = opts.timeoutMs ?? (opts.show ? 120_000 : 20_000);
+        const answers: Promise<string>[] = [];
+        page.on("response", (r) => {
+          if (/\/youtubei\/v1\/(get_transcript|get_panel)/.test(r.url()) && r.ok()) answers.push(r.json().then(parseTranscriptPanel, () => ""));
+        });
         await page.goto(watchUrl(videoId), { waitUntil: "domcontentloaded", timeout: 30_000 });
         if (/consent\.|\/sorry\//.test(page.url()) && !opts.show) return { reason: "YouTube showed a consent or verification page; run again with --show-browser to answer it" };
         const pressed = await page.evaluate(pressShowTranscript, opts.timeoutMs ?? 12_000);
         if (!pressed) return { reason: "the page has no transcript button" };
-        let text = parseTranscriptPanel(await answer);
-        if (!text) {
-          await page.waitForSelector("ytd-transcript-segment-renderer, transcript-segment-view-model", { timeout: 5_000 }).catch(() => undefined);
-          text = clean(await page.evaluate(readPanel));
-        }
+        // The panel on screen is the proof that the transcript arrived; the answer behind it is the fuller copy when it can be read.
+        await page.waitForSelector("ytd-transcript-segment-renderer, transcript-segment-view-model", { timeout: wait, state: "attached" }).catch(() => undefined);
+        const fromAnswers = (await Promise.all(answers)).sort((a, b) => b.length - a.length)[0] ?? "";
+        const onScreen = clean(await page.evaluate(readPanel));
+        const text = fromAnswers.length >= onScreen.length ? fromAnswers : onScreen;
         return text ? { text } : { reason: "the transcript panel stayed empty" };
       } catch (err) {
         return { reason: err instanceof Error ? err.message.split("\n")[0]! : String(err) };

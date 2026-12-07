@@ -38,6 +38,9 @@ test("caption formats and the spread of the sample", () => {
   assert.equal(parseJson3(""), "");
   assert.equal(parseTranscriptPanel({ actions: [{ x: { transcriptSegmentRenderer: { snippet: { runs: [{ text: "first" }, { text: " line" }] } } } }, { transcriptSegmentRenderer: { snippet: { simpleText: "second line" } } }] }), "first line second line");
   assert.equal(parseTranscriptPanel({ error: { code: 400 } }), "");
+  // The newer panel: the spoken line sits beside a time and the same time in words, under field names that may change.
+  const seg = (at: string, words: string, line: string) => ({ timelineItemViewModel: { contentItems: [{ transcriptSegmentViewModel: { startTimeText: { content: at }, accessibilityLabel: `${words} ${line}`, simpleTimestampA11y: words, body: { content: line }, onTap: { innertubeCommand: { watchEndpoint: { videoId: "a-long-identifier-that-is-not-speech-at-all" } } } } }] } });
+  assert.equal(parseTranscriptPanel({ content: [seg("0:00", "0 seconds", "the tide comes in"), seg("1:07", "1 minute, 7 seconds", "and goes out again")] }), "the tide comes in and goes out again");
   assert.deepEqual(pickSpread([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3), [0, 5, 10]);
   assert.deepEqual(pickSpread([1, 2], 5), [1, 2]);
 });
@@ -137,11 +140,15 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
   const html = (kind: string) =>
     kind === "none"
       ? "<html><body><p>No captions here</p></body></html>"
+      : kind === "modern"
+        ? `<html><body><ytd-video-description-transcript-section-renderer><button onclick="fetch('/youtubei/v1/get_panel',{method:'POST'}).then(()=>{document.getElementById('p').hidden=false})">Show transcript</button></ytd-video-description-transcript-section-renderer>
+           <div id="p" hidden><transcript-segment-view-model><div>0:00</div><div>0 seconds</div><span>a newer panel</span></transcript-segment-view-model><transcript-segment-view-model><div>0:07</div><div>7 seconds</div><span>read from the screen</span></transcript-segment-view-model></div></body></html>`
       : `<html><body><div id="description-inline-expander"><button id="expand" onclick="document.getElementById('more').hidden=false">more</button></div>
          <div id="more" hidden><button aria-label="Show transcript" onclick="${kind === "dom" ? "document.getElementById('panel').hidden=false" : "fetch('/youtubei/v1/get_transcript',{method:'POST'})"}">Show transcript</button></div>
          <div id="panel" hidden><ytd-transcript-segment-renderer><div class="segment-text">read from</div></ytd-transcript-segment-renderer><ytd-transcript-segment-renderer><div class="segment-text">the panel itself</div></ytd-transcript-segment-renderer></div></body></html>`;
   const server = createServer((req, res) => {
-    if (req.url?.includes("get_transcript")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(panel));
+    if (req.url?.includes("get_panel")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ responseContext: { visitorData: "x" } }));
+    else if (req.url?.includes("get_transcript")) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(panel));
     else res.writeHead(200, { "content-type": "text/html" }).end(html(req.url!.slice(1)));
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -151,6 +158,7 @@ test("the installed Chrome reads a transcript panel from a page, hidden, and lea
     if ("reason" in browser) return t.skip(browser.reason);
     assert.deepEqual(await browser.read("answer"), { text: "the tide comes in and goes out again" });
     assert.deepEqual(await browser.read("dom"), { text: "read from the panel itself" });
+    assert.deepEqual(await browser.read("modern"), { text: "a newer panel read from the screen" });
     assert.deepEqual(await browser.read("none"), { reason: "the page has no transcript button" });
   } finally {
     if (!("reason" in browser)) await browser.close();
