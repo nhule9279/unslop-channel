@@ -5,3 +5,4 @@ dist/
 .env.*
 .unslop-cache/
 .DS_Store
+.worktrees/
