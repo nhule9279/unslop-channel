@@ -1,5 +1,7 @@
 import type { Config } from "./config.ts";
 import { DEFAULT_CONFIG } from "./config.ts";
+import { checkComments } from "./checks/comments.ts";
+import { checkFootage } from "./checks/footage.ts";
 import { checkHumanSignals } from "./checks/human.ts";
 import { checkPersona } from "./checks/persona.ts";
 import { checkProduction } from "./checks/production.ts";
@@ -13,7 +15,7 @@ import type { ChannelReport, ChannelSnapshot, Fix, JudgmentItem, JudgmentVerdict
 import { VERSION } from "./version.ts";
 
 /** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
-export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity"]);
+export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "viewer-complaints"]);
 
 const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
@@ -52,7 +54,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const scripts = checkScripts(docs, config);
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
-  const signals: SignalResult[] = [titles, thumbnails, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
+  const signals: SignalResult[] = [titles, thumbnails, checkFootage(recent, config), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
   // A hint for the reviewer, never a score: code cannot tell whether a video keeps its promise.
@@ -84,12 +86,14 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
 
   const limits = [
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
-    "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization. A title or thumbnail pattern standing alone is shown as a note and does not set the score.",
+    "The channel score is the worst measured signal, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, viewer complaints) is shown as a note and does not set the score.",
   ];
   if (!enough) limits.unshift(`Not enough data: ${snapshot.videos.length} public video(s) were found and at least ${config.minVideos} are needed. No verdict or score is given.`);
   if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
   limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
-  if (snapshot.source === "rss") limits.push("No API key was used, so only the newest videos from the public feed were read (about 15), without durations or the About page.");
+  if (snapshot.source === "rss") limits.push("Only the newest videos from the public feed were read (about 15), without durations or the About page.");
+  if (snapshot.source === "public-pages") limits.push(`No API key was used. ${snapshot.videos.length} videos were listed from the channel's public pages; exact dates, frames and comments were read for the sampled videos only, and the About page was not read.`);
+  for (const note of snapshot.notes ?? []) limits.push(note);
   if (scripts.level === "skipped") limits.push("No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
   if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);

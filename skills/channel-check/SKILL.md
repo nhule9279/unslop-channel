@@ -18,7 +18,7 @@ npx -y unslop-channel check <channel> --format json
 
 `<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos.
 
-- No API key is needed. Without one the engine reads the newest ~15 videos from the public feed. If `YOUTUBE_API_KEY` is set it reads the whole channel. Do not ask for a key up front; mention `npx -y unslop-channel setup` only if the user wants a full-channel check.
+- No API key is needed. Without one the engine lists the whole upload history from the channel's public pages and, for the sampled videos, reads preview frames and the first page of comments. This takes a minute or two. Pass `feedOnly` (CLI: `--feed-only`) to read only the newest ~15 videos from the feed. If `YOUTUBE_API_KEY` is set the video list comes from the official API. Do not ask for a key up front. Viewer complaints are the weakest signal: quote them as what viewers wrote, never as proof.
 - If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Without transcripts, script repetition is not measured and title templating is only a flag. Say so; do not guess.
 - Do not download captions or scrape pages yourself to fill the gap.
 

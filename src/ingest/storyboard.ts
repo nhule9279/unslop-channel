@@ -1,9 +1,9 @@
-import jpeg from "jpeg-js";
+import { decodeImage } from "./image.ts";
 import { perceptualHash } from "../phash.ts";
 
 /**
  * YouTube shows small preview pictures when a viewer hovers over the progress bar.
- * They are served as public "storyboard" sheets from the image host: one JPEG holding
+ * They are served as public "storyboard" sheets from the image host: one picture (WebP, sometimes JPEG) holding
  * a grid of frames a few seconds apart. Reading them gives hundreds of frames of a video
  * without downloading the video. Each frame is reduced to a 64-bit hash; no picture is kept.
  */
@@ -74,28 +74,25 @@ export function framesInSheet(level: StoryboardLevel, sheet: number): number {
  * (black card, fade) gives "", so that it never matches another video's black card.
  * Returns [] when the bytes are not a picture that can be read.
  */
-export function hashSheet(bytes: Uint8Array, level: Pick<StoryboardLevel, "cols" | "rows">, frames: number): string[] {
-  let img: { data: Uint8Array; width: number; height: number };
-  try {
-    img = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: false, maxResolutionInMP: 8, maxMemoryUsageInMB: 128 });
-  } catch {
-    return [];
-  }
+export async function hashSheet(bytes: Uint8Array, level: Pick<StoryboardLevel, "cols" | "rows">, frames: number): Promise<string[]> {
+  const img = await decodeImage(bytes);
+  if (!img) return [];
+  const ch = img.channels;
   const w = Math.floor(img.width / level.cols);
   const h = Math.floor(img.height / level.rows);
   if (w < 8 || h < 8) return [];
   const out: string[] = [];
-  const cell = new Uint8Array(w * h * 3);
+  const cell = new Uint8Array(w * h * ch);
   for (let k = 0; k < Math.min(frames, level.cols * level.rows); k++) {
     const x0 = (k % level.cols) * w;
     const y0 = Math.floor(k / level.cols) * h;
     let sum = 0;
     let sumSq = 0;
     for (let y = 0; y < h; y++) {
-      const from = ((y0 + y) * img.width + x0) * 3;
-      cell.set(img.data.subarray(from, from + w * 3), y * w * 3);
+      const from = ((y0 + y) * img.width + x0) * ch;
+      cell.set(img.data.subarray(from, from + w * ch), y * w * ch);
       for (let x = 0; x < w; x++) {
-        const p = from + x * 3;
+        const p = from + x * ch;
         const lum = 0.299 * img.data[p]! + 0.587 * img.data[p + 1]! + 0.114 * img.data[p + 2]!;
         sum += lum;
         sumSq += lum * lum;
@@ -103,7 +100,7 @@ export function hashSheet(bytes: Uint8Array, level: Pick<StoryboardLevel, "cols"
     }
     const mean = sum / (w * h);
     const spread = Math.sqrt(Math.max(0, sumSq / (w * h) - mean * mean));
-    out.push(spread < 6 ? "" : perceptualHash(cell, w, h, 3));
+    out.push(spread < 6 ? "" : perceptualHash(cell, w, h, ch));
   }
   return out;
 }

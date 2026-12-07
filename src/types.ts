@@ -61,9 +61,11 @@ export interface Video {
 
 export interface ChannelSnapshot {
   channel: { id: string; title: string; url?: string; about?: string };
-  /** Where the data came from: "rss", "youtube-data-api", or "file". */
+  /** Where the data came from: "public-pages", "rss" (feed only), "youtube-data-api", or "file". */
   source: string;
   fetchedAt?: string;
+  /** What the reader could not get, in plain words. Shown under the report's limits. */
+  notes?: string[];
   videos: Video[];
 }
 

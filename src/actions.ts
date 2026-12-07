@@ -27,12 +27,29 @@ export interface ChannelCheckInput {
   judgmentsPath?: string;
   maxVideos?: number;
   apiKey?: string;
+  /** Turn off one kind of public-page reading for this run. The config file can turn them off for good. */
+  noHistory?: boolean;
+  noFrames?: boolean;
+  noComments?: boolean;
+  onProgress?: (message: string) => void;
 }
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {
   if (!input.channel && !input.snapshotPath) throw new Error("Give a channel (ID, URL or @handle) or a snapshot file.");
   const { config } = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]);
-  let snapshot = input.snapshotPath ? loadSnapshot(input.snapshotPath) : await fetchChannel(input.channel!, { apiKey: input.apiKey ?? process.env.YOUTUBE_API_KEY, maxVideos: input.maxVideos });
+  let snapshot = input.snapshotPath
+    ? loadSnapshot(input.snapshotPath)
+    : await fetchChannel(input.channel!, {
+        apiKey: input.apiKey ?? process.env.YOUTUBE_API_KEY,
+        maxVideos: input.maxVideos,
+        history: config.fetch.history && !input.noHistory,
+        frames: config.fetch.frames && !input.noFrames,
+        comments: config.fetch.comments && !input.noComments,
+        maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
+        recentVideos: config.recentVideos,
+        mostViewedVideos: config.mostViewedVideos,
+        onProgress: input.onProgress,
+      });
   if (input.transcriptsDir) snapshot = attachTranscripts(snapshot, input.transcriptsDir);
   return auditChannel(snapshot, config, loadVerdicts(input.judgmentsPath));
 }

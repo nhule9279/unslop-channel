@@ -50,7 +50,8 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 - "Humanizing" content or helping it evade detection.
 - Generating videos, scripts, voices or thumbnails.
 - Predicting revenue, RPM, virality or the probability of demonetization.
-- Downloading video or audio from YouTube. (Public captions are read as text from version R3 on; see section 8.)
+- Downloading video or audio from YouTube. Preview frames are read as small public pictures, never the video. Caption text is not read while YouTube serves it only to a verified browser (see R3).
+- Getting around a block: no proxy rotation, no generated browser-verification tokens, no pretending to be another YouTube app.
 - Publishing verdicts on other people's channels.
 
 ## 5. Product principles
@@ -60,7 +61,7 @@ These are requirements, not preferences. A change that breaks one is not merged.
 1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. A reviewer's judgment (agent or person) can raise a warning, never a block, and never changes the score.
 2. **Measured or judged, always labelled.** Each finding is marked as measured, hard rule or judgment.
 3. **Worst signal wins.** The policy alignment number is the worst measured signal, not an average, because one policy area is enough to lose monetization. A weak-basis signal standing alone does not take part (see 4).
-4. **Weak basis means flag only.** A signal with weak support in published policy (title patterns, thumbnails) can reach "Fix first" at most. It cannot reach "Stop" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Fix first".)
+4. **Weak basis means flag only.** A signal with weak support in published policy, or with numbers not yet checked against outcomes (title patterns, thumbnails, reused footage from preview frames, viewer complaints) can reach "Fix first" at most. It cannot reach "Stop" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Fix first".)
 5. **Every check ships with a false-positive test.** A legitimate channel that looks similar on the surface must pass.
 6. **No promises.** Reports say "alignment with the published policy". They never say "safe" or "guaranteed". "No flags" is not a pass.
 7. **Say so when nothing is wrong.** If no rule fires, the report says "No flags" and stops.
@@ -77,8 +78,9 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 | Mode | Data source | Coverage |
 |---|---|---|
-| No key | Public channel feed on `youtube.com` | About the 15 newest videos |
-| `YOUTUBE_API_KEY` set | Official YouTube Data API | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
+| No key | Public pages on `youtube.com`: the feed, the uploads playlist page, and the video page of each sampled video | Whole upload history; exact dates, preview frames and comments for the sample (20 newest plus 10 most viewed by default) |
+| `--feed-only` | Public channel feed only | About the 15 newest videos |
+| `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
 | `--from file.json` | Local snapshot | Offline |
 | `--transcripts dir` | The user's own transcript files | Enables script repetition |
 
@@ -88,9 +90,11 @@ Question answered: "Is this channel at risk of losing monetization?"
 |---|---|---|---|---|
 | Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
 | Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
+| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds). Still-picture share is reported, never scored | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
 | Script repetition (needs transcripts): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
+| Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Fix first at most, with another weak signal | Weak, lowest weight |
 | Signs of real human work: outside sources per video, corrections, About page | Bonus | measured | Never scored down | Medium |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment | Warning only | n/a |
 
@@ -139,11 +143,11 @@ Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit 
 
 Stated plainly, because being clear about limits is part of the product.
 
-1. **Unslop cannot see the video.** It reads titles, dates, descriptions and whatever transcripts and manifests the user provides. It does not see visuals, reused footage or audio. Since 0.2.0 it compares thumbnails, but only catches ones that are nearly the same picture, not a shared style. A channel can come back "No flags" and still be visually interchangeable.
+1. **Unslop sees the video only through small preview frames.** One 320 x 180 frame every 1 to 10 seconds is enough to find shots shared between videos and long still pictures, but not fast cuts, short reused clips, or footage taken from other channels. It hears no audio. Thumbnails are compared since 0.2.0, but only ones that are nearly the same picture, not a shared style.
 2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
 3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
 4. **There is no ground truth.** No dataset links scores to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
-5. **Without a key, the sample is about 15 videos**, and the most viewed videos are not included.
+5. **Without a key, older videos have no exact date and rounded view counts** until they are sampled, and the About page is not read. The sample itself now covers the whole history.
 6. **English first.** Narration labels are recognised in several languages, but stock-phrase lists, topic detection for sensitive personas and the rubrics are tuned for English.
 7. **Users without a terminal are not served.**
 8. **Out of scope for now:** Community Guidelines beyond spam, advertiser-friendly guidelines for single videos, external links and copyright.
@@ -181,6 +185,17 @@ Still open:
 - The live thumbnail fetch in the CLI was verified with simulated responses. It needs one confirmed run against YouTube.
 
 ### R3. Transcripts and repeated scripts
+
+**Status (2026-12-07): default fetching is blocked.** A test from a home connection on 8 videos of 4 channels found that every caption track is served only to a verified browser: the caption address returned an empty body 16 times out of 16, and the page's own "Show transcript" request was refused 3 times out of 3. The open-source tools that still fetch captions do it by generating the verification token or by presenting themselves as another YouTube app, which the requirement below ("no technique whose purpose is to get around a block") rules out. Until a decision is taken, Unslop detects that captions exist, says in the report that it could not read them, and keeps script repetition on user-provided transcripts.
+
+### R5a. Upload history, frames and comments without a key (built, not released)
+
+- **Upload history.** The public uploads playlist page lists every video with its length and a rounded view count. Exact dates come from the feed for the newest 15 and from the video page for the sample.
+- **Frames.** The preview pictures YouTube shows over the progress bar are public storyboard sheets on the image host: 40 to 300 frames a video, up to 320 x 180, 15 to 40 KB a sheet. The whole video is covered, the video itself is never downloaded, and each frame is kept only as a 64-bit hash. Downloading videos with a separate tool was considered and rejected: 50 to 500 MB and minutes per video, more blocking, and against the non-goal above.
+- **Comments.** The first page of public comments per sampled video, text only, no author names. Lowest weight of any signal.
+- **Rules for all three.** One request at a time, no retries, stop at the first refusal and say so in the report. Switches: `--no-history`, `--no-frames`, `--no-comments`, `--feed-only`, and `fetch:` in the config. No third-party data service at runtime.
+- **Open before release.** Thresholds for reused footage and viewer complaints are first estimates; the calibration run decides whether they stay.
+
 
 Goal: close gap 2. Make the strongest signal run for most users instead of the few who prepare a transcript folder.
 
@@ -272,7 +287,7 @@ What cannot be measured today: whether a channel that followed the report kept o
 | Risk | Effect | Mitigation |
 |---|---|---|
 | YouTube changes the policy wording or headings | Checks cite text that no longer exists | `docs/policy-map.md` records the read date; policy change watch is on the roadmap |
-| The public feed or page lookup changes | No-key mode breaks | API key mode is the stable path; ingest has its own tests |
+| The public feed, uploads page, video page or storyboard format changes, or YouTube refuses the requests | History, frames or comments stop being read | Each reader is its own module with tests, fails to a plain line in the report, and can be switched off; `--feed-only` and API key mode remain |
 | Public caption fetching is blocked, breaks, or is challenged under YouTube's terms | Script repetition stops running by default; reputational risk for a compliance tool | Off switch, file and agent routes as fallback, no block evasion, plain disclosure in the README. See R3 |
 | A report is read as a guarantee | A creator trusts "No flags" and loses monetization anyway | Fixed wording: "No flags" is not a pass; the number is labelled as an estimate |
 | A report is used to attack someone else's channel | Reputational harm to a creator | Reports are framed for the owner; real channels are never named in the repository |

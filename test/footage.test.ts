@@ -86,6 +86,8 @@ test("comments: complaints on most videos are a flag at most; one grumpy comment
   assert.equal(checkComments(bad.slice(0, 3), DEFAULT_CONFIG).level, "skipped");
 });
 
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import jpeg from "jpeg-js";
 import { framesInSheet, hashSheet, parseStoryboardSpec, pickLevel, sheetsToRead } from "../src/ingest/storyboard.ts";
 import { hashDistance, isHash } from "../src/phash.ts";
@@ -106,7 +108,7 @@ test("storyboard: the spec is read into levels, and a level is picked that fits 
   assert.deepEqual(parseStoryboardSpec("garbage"), []);
 });
 
-test("storyboard: a sheet is cut into frames; equal frames hash alike, flat frames are left blank", () => {
+test("storyboard: a sheet is cut into frames; equal frames hash alike, flat frames are left blank", async () => {
   // 2 x 2 sheet of 64 x 36 frames: waves, the same waves, a flat black card, a checkerboard.
   const [w, h] = [64, 36];
   const data = new Uint8Array(w * 2 * h * 2 * 4);
@@ -124,12 +126,31 @@ test("storyboard: a sheet is cut into frames; equal frames hash alike, flat fram
   paint(2, () => 0);
   paint(3, (x, y) => Math.round(128 + 90 * Math.cos(x / 5 + y / 11) - x + y));
   const bytes = jpeg.encode({ data, width: w * 2, height: h * 2 }, 90).data;
-  const hashes = hashSheet(bytes, { cols: 2, rows: 2 }, 4);
+  const hashes = await hashSheet(bytes, { cols: 2, rows: 2 }, 4);
   assert.equal(hashes.length, 4);
   assert.ok(isHash(hashes[0]) && isHash(hashes[3]));
   assert.ok(hashDistance(hashes[0]!, hashes[1]!) <= 4);
   assert.equal(hashes[2], "");
   assert.ok(hashDistance(hashes[0]!, hashes[3]!) > 10);
-  assert.deepEqual(hashSheet(new Uint8Array([1, 2, 3]), { cols: 2, rows: 2 }, 4), []);
-  assert.equal(hashSheet(bytes, { cols: 2, rows: 2 }, 3).length, 3);
+  assert.deepEqual(await hashSheet(new Uint8Array([1, 2, 3]), { cols: 2, rows: 2 }, 4), []);
+  assert.equal((await hashSheet(bytes, { cols: 2, rows: 2 }, 3)).length, 3);
+  // YouTube serves these sheets as WebP whatever the file name says. The same picture as WebP gives the same frames.
+  (globalThis as { ImageData?: unknown }).ImageData ??= class {
+    data: Uint8ClampedArray;
+    width: number;
+    height: number;
+    constructor(data: Uint8ClampedArray, width: number, height: number) {
+      this.data = data;
+      this.width = width;
+      this.height = height;
+    }
+  };
+  const enc = (await import("@jsquash/webp/encode.js")) as { default(img: { data: Uint8ClampedArray; width: number; height: number }, o?: object): Promise<ArrayBuffer>; init(m: WebAssembly.Module): Promise<void> };
+  await enc.init(await WebAssembly.compile(readFileSync(createRequire(import.meta.url).resolve("@jsquash/webp/codec/enc/webp_enc.wasm"))));
+  const webp = new Uint8Array(await enc.default({ data: new Uint8ClampedArray(data.buffer), width: w * 2, height: h * 2 }, { quality: 90 }));
+  assert.equal(String.fromCharCode(...webp.subarray(8, 12)), "WEBP");
+  const fromWebp = await hashSheet(webp, { cols: 2, rows: 2 }, 4);
+  assert.equal(fromWebp[2], "");
+  assert.ok(hashDistance(fromWebp[0]!, hashes[0]!) <= 4);
+  assert.ok(hashDistance(fromWebp[3]!, hashes[3]!) <= 4);
 });
