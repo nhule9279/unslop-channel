@@ -1,6 +1,6 @@
 # Report redesign: findings first, no score, a report worth sharing
 
-Issue: to be opened on approval (agent:claude). PRD: new requirement R7, to be added to the PRD and the Notion page on approval. Related: R4 (hosted, now also home of the judgment questions), #29 and #66 (browser extension shows the same report), PR #69 (extension part 1, built on the current report), #71 (score near-still frames), #50 (viewer complaints on videos about AI), #21 (0.3.0 calibration).
+Issues: #74 (engine and output), #75 (HTML report, share card, auto-open, --deep), #76 (agents). PRD: new requirement R7, to be added to the PRD and the Notion page on approval. Related: R4 (hosted, now also home of the judgment questions), #29 and #66 (browser extension shows the same report), PR #69 (extension part 1, built on the current report), #71 (score near-still frames), #50 (viewer complaints on videos about AI), #21 (0.3.0 calibration).
 
 Mockup (judgment section removed after the maintainer's decision), rendered from the real Kurzgesagt run and the fictional templated channel: https://claude.ai/artifact/2uXzsSLNBoauZ7mPw1jh1M. Approved by the maintainer on 2026-12-07, with the decision to drop the 0-100 score everywhere.
 
