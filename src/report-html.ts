@@ -65,7 +65,13 @@ export function postText(r: ChannelReport, opts: { name: boolean; read: boolean;
 function evidenceHtml(e: Evidence, thumbs: Record<string, string>): string {
   const url = videoUrl(e.ref);
   const thumb = thumbs[e.ref];
-  const pic = thumb ? `<img src="${esc(thumb)}" alt="" width="96" height="54">` : `<span class="ph" aria-hidden="true"></span>`;
+  // A pair of videos ("id + id", as script repetition reports them) shows both thumbnails, one over the other.
+  const pair = e.ref.split(" + ").map((id) => thumbs[id]);
+  const pic = thumb
+    ? `<img src="${esc(thumb)}" alt="" width="96" height="54">`
+    : pair.length === 2 && pair[0] && pair[1]
+      ? `<span class="pair" aria-hidden="true"><img src="${esc(pair[0])}" alt=""><img src="${esc(pair[1])}" alt=""></span>`
+      : `<span class="ph" aria-hidden="true"></span>`;
   const body = `${pic}<span>${esc(e.label)}${e.detail ? `<small>${esc(e.detail)}</small>` : ""}</span>`;
   return url ? `<a class="vid" href="${esc(url)}" target="_blank" rel="noopener">${body}</a>` : `<span class="vid">${body}</span>`;
 }
@@ -163,6 +169,7 @@ h1{font-size:clamp(32px,4.2vw,48px);margin:4px 0 0;text-wrap:balance}
 .vid{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;flex:1 1 16em;color:inherit;text-decoration:none;border-radius:8px;padding:4px;font-size:14px;line-height:1.3}
 a.vid:hover{background:var(--soft)}
 .vid img,.vid .ph{width:96px;height:54px;border-radius:5px;object-fit:cover;display:block;background:var(--soft)}
+.vid .pair{position:relative;width:96px;height:54px;flex:none}.vid .pair img{position:absolute;width:68px;height:38px;box-shadow:0 0 0 2px #fff}.vid .pair img+img{right:0;bottom:0}
 .vid small{display:block;color:var(--mut);font-size:13px}
 .calm{border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:6px}.calm b{font-size:19px}
 .btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
