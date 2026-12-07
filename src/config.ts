@@ -39,6 +39,13 @@ export interface Config {
     thumbnailSimilarity: { maxDistance: number; reviewShare: number };
     /** maxDistance: hash bits two frames may differ by and still be the same shot. edgeSeconds: start and end of a video left out, where an intro or outro sits. */
     visualReuse: { maxDistance: number; edgeSeconds: number; reviewShare: number };
+    /**
+     * Held pictures (#71). minHoldSeconds: a picture shown this long counts as held. videoShare: a video is slideshow-like when held
+     * pictures fill this share of it and it has at least max(3, minDistinctPer10Min per 10 minutes) different ones. reviewShare: share of
+     * sampled videos that are slideshow-like for a flag (Fix first at most, weak basis). scored: false keeps the signal at Info
+     * ("being calibrated"); the 0.3.0 matched-pairs run did not show held pictures separating channels well enough to score them.
+     */
+    stillFrames: { minHoldSeconds: number; videoShare: number; minDistinctPer10Min: number; reviewShare: number; scored: boolean };
     /** minPerVideo: complaint comments a video needs before it counts. */
     viewerComplaints: { minPerVideo: number; reviewShare: number };
     /** factualNoteShare: below this share of sampled videos citing sources, a factual channel gets a note. Never a result. */
@@ -75,6 +82,7 @@ export const DEFAULT_CONFIG: Config = {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
     visualReuse: { maxDistance: 6, edgeSeconds: 20, reviewShare: 0.3 },
+    stillFrames: { minHoldSeconds: 4, videoShare: 0.5, minDistinctPer10Min: 8, reviewShare: 0.5, scored: false },
     viewerComplaints: { minPerVideo: 2, reviewShare: 0.3 },
     sourceCiting: { factualNoteShare: 0.2 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },

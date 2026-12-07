@@ -166,3 +166,79 @@ test("comments turned off: the skipped line says so instead of only counting wha
   // With comments open everywhere, the line is the one it was.
   assert.doesNotMatch(checkComments([open], DEFAULT_CONFIG).summary, /turned off/);
 });
+
+// ---- Still frames (#71). Frames every 2 s; 20 s of edges are dropped on each side (10 frames).
+import { checkStills, heldImages } from "../src/checks/stills.ts";
+import { resolveConfig } from "../src/config.ts";
+/** Scoring on, as a calibration run that supports it would set. */
+const SCORED = resolveConfig({ thresholds: { stillFrames: { scored: true } } });
+
+/** The same picture with `bits` low bits flipped: a small drift of the hash. */
+function near(h: string, bits: number): string {
+  const n = BigInt("0x" + h) ^ ((1n << BigInt(bits)) - 1n);
+  return n.toString(16).padStart(16, "0");
+}
+/** A video of `pictures` different pictures, each held for `hold` frames, with 10 frames of intro and outro. */
+const slideshow = (v: number, pictures: number, hold: number) => [...own(v, 10, 900), ...Array.from({ length: pictures }, (_, p) => Array<string>(hold).fill(hash(v * 1000 + p))).flat(), ...own(v, 10, 950)];
+const still = (v: number, hashes: string[], durationSeconds?: number): Video => ({ ...video(v, hashes), ...(durationSeconds ? { durationSeconds } : {}) });
+
+test("stills: held pictures, their number and the pictures needed follow the video's length", () => {
+  const h = heldImages({ intervalSeconds: 2, hashes: slideshow(1, 36, 5) }, DEFAULT_CONFIG.thresholds.stillFrames, 6, 20);
+  assert.equal(h.heldShare, 1);
+  assert.equal(h.distinct, 36);
+  assert.equal(h.minutes, 6);
+  assert.equal(h.need, 5);
+  // A 4-minute body needs max(3, ceil(8 x 4 / 10)) = 4 pictures.
+  assert.equal(heldImages({ intervalSeconds: 2, hashes: slideshow(2, 24, 5) }, DEFAULT_CONFIG.thresholds.stillFrames, 6, 20).need, 4);
+  // One frame per picture is not a held picture.
+  assert.equal(heldImages({ intervalSeconds: 2, hashes: own(3, 140) }, DEFAULT_CONFIG.thresholds.stillFrames, 6, 20).heldShare, 0);
+  // A drift past the distance and back, and cutaways back to the same frame, stay a few pictures.
+  const a = hash(7);
+  const drift = [...own(4, 10, 900), ...Array.from({ length: 6 }, (_, k) => [...Array<string>(15).fill(a), ...Array<string>(5).fill(near(a, 8)), ...Array<string>(3).fill(hash(8))]).flat(), ...own(4, 10, 950)];
+  assert.ok(heldImages({ intervalSeconds: 2, hashes: drift }, DEFAULT_CONFIG.thresholds.stillFrames, 6, 20).distinct <= 3);
+});
+
+test("stills: by default the signal is Info, being calibrated, and lists the slideshow videos", () => {
+  const r = checkStills(Array.from({ length: 8 }, (_, v) => still(v, slideshow(v, 36, 5))), DEFAULT_CONFIG);
+  assert.equal(r.level, "info");
+  assert.equal(r.strength, null);
+  assert.match(r.summary, /8 of 8 sampled videos are mostly still pictures.*Being calibrated: reported only, it does not change the result\./);
+  assert.equal(r.evidence.length, 5);
+});
+
+test("stills: with scoring on, a slideshow channel is flagged, never above Fix first", () => {
+  const r = checkStills(Array.from({ length: 8 }, (_, v) => still(v, slideshow(v, 36, 5))), SCORED);
+  assert.equal(r.id, "still-frames");
+  assert.equal(r.level, "review");
+  assert.ok(r.strength! >= 41);
+  assert.equal(r.metrics.slideshowVideos, 8);
+  assert.ok(r.evidence.length > 0 && r.evidence.length <= 5);
+  assert.match(r.summary, /8 of 8 sampled videos are mostly still pictures, one after another/);
+  assert.match(r.fix!, /A still picture under narration is allowed/);
+});
+
+test("stills: with scoring on, fixed camera, drifting camera, podcast cover, fast cuts and a few slideshow videos are not flagged", () => {
+  const a = hash(7);
+  const fixed = Array.from({ length: 8 }, (_, v) => still(v, [...own(v, 10, 900), ...Array<string>(180).fill(hash(v)), ...own(v, 10, 950)]));
+  const drift = Array.from({ length: 8 }, (_, v) => still(v, [...own(v, 10, 900), ...Array.from({ length: 6 }, () => [...Array<string>(15).fill(a), ...Array<string>(5).fill(near(a, 8)), ...Array<string>(3).fill(hash(8))]).flat(), ...own(v, 10, 950)]));
+  const podcast = Array.from({ length: 8 }, (_, v) => still(v, Array<string>(300).fill(hash(42))));
+  const fastCuts = Array.from({ length: 8 }, (_, v) => still(v, own(v, 200)));
+  const mixed = Array.from({ length: 30 }, (_, v) => still(v, v < 3 ? slideshow(v, 36, 5) : own(v, 200)));
+  for (const [name, set] of Object.entries({ fixed, drift, podcast, fastCuts, mixed })) assert.equal(checkStills(set, SCORED).level, "pass", name);
+});
+
+test("stills: music is Info, Shorts are left out, and under 5 videos with frames is Not measured", () => {
+  const show = Array.from({ length: 8 }, (_, v) => still(v, slideshow(v, 36, 5)));
+  const music = checkStills(show, DEFAULT_CONFIG, "music");
+  assert.equal(music.level, "info");
+  assert.match(music.summary, /not used for music channels/);
+  const shorts = checkStills(Array.from({ length: 8 }, (_, v) => still(v, slideshow(v, 36, 5), 55)), DEFAULT_CONFIG);
+  assert.equal(shorts.level, "skipped");
+  assert.equal(checkStills(show.slice(0, 4), DEFAULT_CONFIG).level, "skipped");
+});
+
+test("visual reuse no longer reports still pictures in its finding, and keeps the measure for calibration", () => {
+  const r = checkFootage(Array.from({ length: 6 }, (_, v) => video(v, own(v, 100))), DEFAULT_CONFIG);
+  assert.doesNotMatch(r.summary, /same picture as the moment before/);
+  assert.equal(typeof r.metrics.meanStillShare, "number");
+});
