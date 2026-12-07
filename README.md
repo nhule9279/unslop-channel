@@ -6,7 +6,7 @@
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Unslop HTML report for a fictional channel: verdict Stop, fix script repetition first, 4 of 5 measured rules flagged, every rule with how far calibration backs it, the first fix with the videos behind it, and the share card](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Two Unslop HTML reports for fictional channels, side by side: on the left, Stop: fix script repetition first, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 

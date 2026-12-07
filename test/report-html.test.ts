@@ -31,6 +31,9 @@ test("the verdict sets the page colour, and a clean channel says there is nothin
   assert.match(clean, /<body data-v="pass">/);
   assert.match(clean, /Nothing to fix first/);
   assert.match(clean, /No flags on 5 measured rules/);
+  // With nothing flagged there are no findings below to point to.
+  assert.doesNotMatch(clean, /Every finding below names the videos/);
+  assert.match(stop, /Every finding below names the videos/);
 });
 
 test("a partial check says so under the verdict and never reads No flags, on the page or the share card (#44)", () => {
