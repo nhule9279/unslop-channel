@@ -1,0 +1,289 @@
+# Product requirements: Unslop, AI Channel Check
+
+Status: living document. Describes version 0.2.0 as shipped and the requirements for what comes next. The order of upcoming work is in [ROADMAP.md](../ROADMAP.md).
+
+Last updated: 2026-12-07.
+
+## 1. Summary
+
+Unslop tells a YouTube creator what would get a faceless or AI-assisted channel demonetized, before they publish. It checks a channel and each video draft against the monetization policies YouTube has published, and returns a verdict with the three things to fix first and the evidence for each.
+
+It is a free, open-source engine that runs on the creator's machine, behind a CLI, an MCP server and two agent skills. Scores are computed by code. The agent explains the result; it does not produce it.
+
+## 2. Problem
+
+YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Creators have three problems with that:
+
+1. **The policy has no numbers.** YouTube publishes no similarity percentage, no video count and no upload limit. Creators cannot tell where they stand.
+2. **The decision comes with no evidence.** A channel that loses monetization is not told which videos caused it. Creators guess, and the guesses spread as folklore ("show your face", "AI voice is the risk").
+3. **The feedback arrives too late.** A creator learns about the problem after months of uploads, when the cheapest fix (a different pitch) is no longer available.
+
+The tools that exist today mostly go the wrong way. They either claim to detect AI, which the policy does not care about, or they help content slip past detection, which the Spam policy names as a violation.
+
+## 3. Who it is for
+
+| User | What they need | How they use Unslop |
+|---|---|---|
+| Faceless or AI-avatar channel owner, already producing with an agent | A check that runs inside the production workflow and stops a bad video early | Video gate at pitch, script and cut; channel check before applying to the Partner Program |
+| On-camera creator who uses AI for scripts, b-roll or dubbing | Reassurance that is based on the policy, not on rumor | Channel check, mostly expecting "No flags" |
+| Creator who lost monetization or was rejected | A list of what to fix, with evidence, before re-applying | Channel check with transcripts |
+| Agency or operator running several channels | The same check on every channel, in CI | CLI exit codes, JSON output, per-channel config |
+| Creator with no terminal (ChatGPT or Claude on the web) | The same report without installing anything | Not served today. A hosted version is planned as a paid service. See the roadmap |
+
+Not a target user: someone who wants a channel to look less AI-made without changing the content.
+
+## 4. Goals and non-goals
+
+### Goals
+
+- **G1. Policy-grounded.** Every check maps to a published YouTube policy, and says how strong that basis is.
+- **G2. Deterministic.** The same input always gives the same score. No model call inside a check.
+- **G3. No false alarms on allowed content.** A legitimate creator being told to "fix" allowed content is the worst failure the product can have.
+- **G4. Evidence first.** Every finding quotes the titles, videos or lines it counted.
+- **G5. Early.** The video gate asks the question at the stage where the fix is cheapest.
+- **G6. Private and free.** The CLI, MCP server and skills run locally, with no account, no paid data provider and no telemetry, and stay free and open source. The planned hosted version is a separate paid service (R4).
+- **G7. Agent-neutral.** One engine, reachable from any agent or MCP client.
+
+### Non-goals
+
+- Detecting whether AI made something.
+- "Humanizing" content or helping it evade detection.
+- Generating videos, scripts, voices or thumbnails.
+- Predicting revenue, RPM, virality or the probability of demonetization.
+- Downloading video or audio from YouTube. (Public captions are read as text from version R3 on; see section 8.)
+- Publishing verdicts on other people's channels.
+
+## 5. Product principles
+
+These are requirements, not preferences. A change that breaks one is not merged.
+
+1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. A reviewer's judgment (agent or person) can raise a warning, never a block, and never changes the score.
+2. **Measured or judged, always labelled.** Each finding is marked as measured, hard rule or judgment.
+3. **Worst signal wins.** The policy alignment number is the worst measured signal, not an average, because one policy area is enough to lose monetization.
+4. **Weak basis means flag only.** A signal with weak support in published policy (title patterns, thumbnails) can reach "Fix first" at most. It cannot reach "Stop" by itself.
+5. **Every check ships with a false-positive test.** A legitimate channel that looks similar on the surface must pass.
+6. **No promises.** Reports say "alignment with the published policy". They never say "safe" or "guaranteed". "No flags" is not a pass.
+7. **Say so when nothing is wrong.** If no rule fires, the report says "No flags" and stops.
+8. **Open thresholds.** Every threshold is our own estimate, labelled that way, printed by `explain` and overridable per channel.
+9. **Read-only.** Unslop never posts, edits or changes anything on a channel.
+
+## 6. What ships today (0.2.0)
+
+### 6.1 Channel check
+
+Question answered: "Is this channel at risk of losing monetization?"
+
+**Input.** An `@handle`, a channel ID, a channel URL, a video link, or a JSON snapshot.
+
+| Mode | Data source | Coverage |
+|---|---|---|
+| No key | Public channel feed on `youtube.com` | About the 15 newest videos |
+| `YOUTUBE_API_KEY` set | Official YouTube Data API | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
+| `--from file.json` | Local snapshot | Offline |
+| `--transcripts dir` | The user's own transcript files | Enables script repetition |
+
+**Signals.**
+
+| Signal | Policy area | Type | Highest verdict | Basis in policy |
+|---|---|---|---|---|
+| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | Flag by itself; counts toward Stop only when scripts repeat too | Weak |
+| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | Fix first at most; cleared when the scripts differ | Weak |
+| Script repetition (needs transcripts): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
+| Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
+| Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
+| Signs of real human work: outside sources per video, corrections, About page | Bonus | measured | Never scored down | Medium |
+| Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment | Warning only | n/a |
+
+A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
+
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**), policy alignment 0 to 100 (labelled as an Unslop estimate), the three things to fix first with evidence, then judgment items listed separately.
+
+### 6.2 Video gate
+
+Question answered: "Is this video original enough to make?" Asked three times.
+
+| Stage | Reads | Blocks when |
+|---|---|---|
+| `pitch` | `pitch.yaml` | No idea is stated, no competing videos are listed, or no concrete advantage over them is named |
+| `script` | `script.md`, `sources.csv` | Facts and figures have no row in the source table, research is one encyclopedia page, the script reads a source word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
+| `cut` | `manifest.yaml` | Most of the running time is outside footage with nothing of the creator's own, outside material has no license, a real person's likeness or voice is generated without permission (cloned voice, real-face avatar), or realistic synthetic content is not disclosed |
+
+Each stage returns No flags, Fix first or Stop, with exit code 0, 1 or 2, so it works in CI. `init` writes commented templates for a new draft.
+
+### 6.3 Surfaces
+
+| Surface | What it is |
+|---|---|
+| CLI | `npx unslop-channel check ...`, `init`, `explain`, `setup` |
+| MCP server | `npx -y unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
+| Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders with judgment rubrics. Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
+| Claude Code plugin | Marketplace manifest in the repository installs both skills and the MCP server |
+| Library | `import` from `unslop-channel` |
+
+### 6.4 Distribution and release
+
+- npm package `unslop-channel`.
+- Listed on the official MCP Registry as `io.github.nhule9279/unslop-channel`.
+- Merging a pull request that bumps the version publishes to npm through trusted publishing, tags the release, and lists it on the MCP Registry. No token is stored in the repository.
+
+### 6.5 Quality bar
+
+| Layer | What it holds | Rule |
+|---|---|---|
+| Golden set (`golden/`) | One fictional case per example YouTube publishes as allowed or not allowed | Every allowed case returns "No flags" with no single check raised. Every not-allowed case fires the named check. The build fails otherwise |
+| Calibration fixtures | Invented channels that reproduce gaps found on real channels | Each gap stays closed; the clean control stays "No flags" |
+| Real-channel runs | 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, stock or reused footage) and 1 of our own. The thumbnail threshold was tried on 54 more public channels | No new false positives on the last run. None of the 54 reached the thumbnail flag. Channels are not named, because a report is for the channel's owner |
+| Version consistency | `package.json`, `src/version.ts`, plugin manifest, `server.json` | Tests fail if they disagree |
+
+## 7. Known gaps
+
+Stated plainly, because being clear about limits is part of the product.
+
+1. **Unslop cannot see the video.** It reads titles, dates, descriptions and whatever transcripts and manifests the user provides. It does not see visuals, reused footage or audio. Since 0.2.0 it compares thumbnails, but only catches ones that are nearly the same picture, not a shared style. A channel can come back "No flags" and still be visually interchangeable.
+2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
+3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
+4. **There is no ground truth.** No dataset links scores to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
+5. **Without a key, the sample is about 15 videos**, and the most viewed videos are not included.
+6. **English first.** Narration labels are recognised in several languages, but stock-phrase lists, topic detection for sensitive personas and the rubrics are tuned for English.
+7. **Users without a terminal are not served.**
+8. **Out of scope for now:** Community Guidelines beyond spam, advertiser-friendly guidelines for single videos, external links and copyright.
+
+## 8. Requirements for upcoming work
+
+Order and status are in [ROADMAP.md](../ROADMAP.md). Each item below must also meet every principle in section 5.
+
+### R1. Directory listings
+
+Goal: a creator searching for a YouTube or originality tool in the place they already look finds Unslop.
+
+- Already on the official MCP Registry. Listed on Glama, then on awesome-mcp-servers, then in the Claude plugin directory once the account requirement is met.
+- Each listing uses the same one-line description and the same four tool names as the README.
+- The README install section stays the single source of truth; listings link to it.
+
+Done when: each listing is live and installs the current version.
+
+### R2. Look-alike thumbnail check (shipped in 0.2.0)
+
+Goal: close the first part of gap 1. Thumbnails are metadata the policy page says reviewers may look at.
+
+What shipped:
+
+- Compares the channel's thumbnails with a 64-bit perceptual hash. No model. The picture is not saved.
+- Type: measured. Highest verdict: **Fix first**. Basis: weak (no official example names thumbnail patterns), so it can never reach Stop by itself, and it is cleared when transcripts show the scripts differ.
+- Reports counts and the look-alike group as evidence.
+- The same font, colours and logo on a different picture each time is branding and passes.
+- Thresholds live in `src/config.ts` (`thumbnailSimilarity`) and are printed by `explain`.
+- Reads public thumbnails from `i.ytimg.com`, listed in the README's data section.
+
+Still open:
+
+- The threshold is strict on purpose, so a channel with one visual style and different pictures is not caught. Loosening it flagged a legitimate on-camera channel in calibration.
+- The live thumbnail fetch in the CLI was verified with simulated responses. It needs one confirmed run against YouTube.
+
+### R3. Transcripts and repeated scripts
+
+Goal: close gap 2. Make the strongest signal run for most users instead of the few who prepare a transcript folder.
+
+**Decided (2026-12-07):**
+
+- **No sign-in.** Unslop will not ask a creator to sign in to their YouTube account, even for their own captions. The official API offers no other way to download captions: it requires the owner's authorization.
+- **Unslop reads public captions itself, by default.** For each sampled video it reads the caption track that YouTube shows to any viewer, with no key and no account.
+
+**Requirements:**
+
+- Fetching is on by default in the channel check. A flag and a config key turn it off, for users who want only official API traffic.
+- Order of sources for each video: a file the user provided (their own script, or a caption file in `.srt`, `.vtt` or plain text) wins; then a transcript handed over by the agent; then the public caption track.
+- Only caption text is read. No video or audio is downloaded. Text is used in memory for the comparison and is not written to disk unless the user asks for it.
+- Requests are paced, limited to the sampled videos, and never retried in a loop. No proxy rotation and no technique whose purpose is to get around a block: when YouTube refuses, Unslop stops and says so.
+- The report separates the cases that look alike, and never treats any of them as "No flags":
+  - **Not available.** The video has no caption track.
+  - **Could not be fetched.** The request was refused or the format changed. The report says how to bring a file instead.
+  - **Could not be read.** A file was provided but could not be parsed or matched to a video.
+  - **No speech.** The video has no narration to compare. Script repetition does not apply.
+- When too few of the sampled videos have a transcript, the script repetition line reads "not enough to judge".
+- Automatic captions are noisy. Thresholds must be recalibrated on auto-generated text before script repetition from fetched captions is allowed to reach Stop, and the false-positive tests must include two different scripts on the same topic as auto-captions.
+- The fetcher is isolated in `src/ingest/`, with its own tests, so a change on YouTube's side breaks one module and degrades to "could not be fetched".
+
+**Documentation that must change in the same release:**
+
+- README, "What it will not do": remove the line about not downloading captions from channels you do not own, and replace it with what is true (reads public caption text, downloads no video or audio).
+- README, "Your data": list the caption requests, state that they go to `youtube.com` outside the official API, and show how to turn them off.
+- `explain`: say where each transcript came from.
+
+**Accepted risks of this decision.** Recorded so they are not rediscovered later.
+
+| Risk | Detail |
+|---|---|
+| Terms of service | YouTube's terms restrict automated access outside its API. The no-key channel lookup already makes one such request; this adds one or more per video |
+| Breakage | The caption interface is undocumented and has changed before. Expect periods where fetching fails until a fix ships |
+| Blocking | YouTube blocks most cloud provider addresses and rate-limits heavy home use. This is likely to make fetching unusable on the hosted endpoint (R4) |
+| Trust and listings | A policy-compliance tool that reads YouTube outside the API may be questioned by directories or by users. The README must describe it plainly |
+
+Done when: a creator can run one command on a channel handle and get a script repetition result, or a clear line saying why not.
+
+### R4. Hosted MCP for chat apps (paid service)
+
+**Decided (2026-12-07):** the hosted version is the commercial offering. The engine, CLI, MCP server and skills stay free and open source under the same license. At launch the hosted service runs the same checks and thresholds as the free tools. Features that exist only in the hosted service may be added later, and each will be specified here first.
+
+Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
+
+- A remote MCP endpoint exposing the same four read-only tools, running the same engine and version as the npm package.
+- Channel check works from a handle or link. The video gate works on text the user pastes; nothing reads the user's disk.
+- Transcripts on this surface come from text the user or their agent provides. Public caption fetching (R3) is expected to be blocked from server addresses, so it must not be relied on here; test before launch and state the result.
+- At launch the hosted service runs the published open-source engine unchanged, so a user can reproduce a hosted result with the free CLI. A later hosted-only feature must be labelled as such in the report.
+- Accounts and billing exist only on this surface. The CLI never asks for either.
+- Privacy statement written for this surface: what the server receives, what is kept for the account and for how long, and that channel data is not sold or used for anything but the report. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
+- Abuse limits: rate limit per client, and a cap on channel size per request.
+- The same golden and calibration tests run against the hosted build before each deploy.
+- Open questions: whose YouTube API quota it uses and where it is hosted. Pricing and plans are not part of this document.
+
+Done when: a user with no terminal gets the same report for the same channel as the CLI gives.
+
+### R5. Later candidates
+
+Not yet specified in detail. Each needs its own requirements before work starts.
+
+| Item | One-line intent |
+|---|---|
+| Evidence pack export | A document a creator can attach to a Partner Program application or appeal: what was checked, what was fixed, with evidence |
+| `fix-plan` skill | Turn a channel report into a plan for the next ten videos |
+| Policy change watch | Notice when the policy pages change and flag the checks that depend on the changed text |
+| Open outcomes dataset | Opt-in only. Scores paired with what happened to the channel. The only route to closing gap 4 |
+| Visual reuse and footage checks | Measuring reused footage from the file, beyond the declared manifest |
+| More languages | Stock phrases, sensitive-topic detection and rubrics beyond English |
+
+## 9. Success measures
+
+Unslop has no telemetry and will not add any, so every measure comes from public or in-repository sources.
+
+| Measure | Source | Target |
+|---|---|---|
+| False positives on the allowed golden set | `npm test` | Zero, always. Release blocker |
+| Not-allowed golden cases flagged | `npm test` | All that code can check. Release blocker |
+| New false positives on the real-channel run | Manual run before each minor release | Zero |
+| Wrong-call reports turned into fixtures | GitHub issues with the wrong-call template | Every confirmed report |
+| Reach | npm downloads, GitHub stars, directory listings live | Track the trend; no target set yet |
+| Real channels checked in calibration | Calibration notes | Grow beyond 10, across more styles and languages |
+
+What cannot be measured today: whether a channel that followed the report kept or regained monetization. That needs the opt-in outcomes dataset.
+
+## 10. Risks
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| YouTube changes the policy wording or headings | Checks cite text that no longer exists | `docs/policy-map.md` records the read date; policy change watch is on the roadmap |
+| The public feed or page lookup changes | No-key mode breaks | API key mode is the stable path; ingest has its own tests |
+| Public caption fetching is blocked, breaks, or is challenged under YouTube's terms | Script repetition stops running by default; reputational risk for a compliance tool | Off switch, file and agent routes as fallback, no block evasion, plain disclosure in the README. See R3 |
+| A report is read as a guarantee | A creator trusts "No flags" and loses monetization anyway | Fixed wording: "No flags" is not a pass; the number is labelled as an estimate |
+| A report is used to attack someone else's channel | Reputational harm to a creator | Reports are framed for the owner; real channels are never named in the repository |
+| The tool is used to tune content to pass | Becomes an evasion aid | Every suggested fix adds value (a source, an angle, original material, disclosure); evasion features are refused |
+| Hosted endpoint weakens the privacy claim | Loss of trust | Separate, explicit privacy statement for the hosted surface |
+| A paid hosted version makes the free tool look like a teaser | Loss of trust in an open-source project | Same engine, checks and thresholds in both at launch; hosted-only features are added on top and labelled, and the free tools stay free and open source |
+| Thresholds are wrong | Missed cases or false alarms | Open thresholds, per-channel overrides, wrong-call reports become fixtures |
+
+## 11. Open questions
+
+1. Does public caption fetching work from the hosted endpoint at all, and if not, what does the hosted report say about scripts (R3, R4)?
+2. On whose API quota does the hosted service run, and what does it keep per account (R4)?
+3. What is the smallest outcomes dataset that would let a threshold be checked against reality, and how is consent recorded?
+4. Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?

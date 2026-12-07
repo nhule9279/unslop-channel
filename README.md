@@ -238,6 +238,8 @@ npm run build
 
 ## Roadmap
 
+The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it are in [docs/PRD.md](docs/PRD.md).
+
 - [x] v0.1: engine, CLI, MCP server, `channel-check` and `video-gate` skills
 - [x] Golden set built from YouTube's published allowed and not-allowed examples
 - [x] AI avatar presenters in the cut gate
@@ -245,7 +247,7 @@ npm run build
 - [ ] Evidence pack export for Partner Program applications and appeals
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch
-- [ ] Free hosted MCP for chat apps without a terminal
+- [ ] Hosted MCP for chat apps without a terminal, as a paid service. The CLI, MCP server and skills stay free and open source
 - [ ] Open dataset of scores and outcomes, opt-in only
 
 ## Prior art

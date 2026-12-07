@@ -1,0 +1,75 @@
+# Roadmap
+
+Where Unslop is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
+
+Last updated: 2026-12-07. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+
+## Shipped
+
+| Version | What |
+|---|---|
+| 0.1.0 | Engine, CLI, MCP server, `channel-check` and `video-gate` skills. Golden set built from YouTube's published allowed and not-allowed examples. AI avatar presenters in the cut gate |
+| 0.1.1 | First npm release. Calibration on real channels: repeated title patterns anywhere in the title, exact duplicate titles, upload bursts, and shop, social or self-promo links no longer counted as sources |
+| 0.1.2 | Small title templates added together, `title-promise` judgment, automatic publish and release when the version changes on `main` |
+| 0.1.3 | Ready for MCP and plugin directories (`server.json`, pinned launcher), each release listed on the official MCP Registry |
+| 0.2.0 | Look-alike thumbnail check with a perceptual hash. Fix first at most, never Stop by itself |
+
+## Now
+
+### 1. Directory listings
+
+Be findable where creators and agent users already look.
+
+- [x] Official MCP Registry
+- [ ] Glama (submitted, waiting for review)
+- [ ] awesome-mcp-servers (after Glama is live)
+- [ ] Claude plugin directory (deferred until the account meets the directory's verification requirement)
+
+## Next
+
+### 2. Transcripts and repeated scripts
+
+Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item makes it the normal path.
+
+- Unslop reads the public caption text of each sampled video by default. No sign-in, no key, and a switch to turn it off.
+- A file the creator provides (their own script or a caption file) always wins over fetched captions.
+- No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
+- Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
+
+### 3. Hosted MCP for chat apps (paid service)
+
+For creators who use ChatGPT or Claude on the web and have no terminal.
+
+- The same four read-only tools and the same engine as the npm package.
+- Its own privacy statement. The CLI keeps running fully on the user's machine.
+- Public caption fetching is likely blocked from servers, so transcripts here come from what the user or their agent provides.
+- This is the commercial offering. The CLI, MCP server and skills stay free and open source. At launch both run the same checks and thresholds; hosted-only features may come later.
+
+## Later
+
+Not ordered yet. Each needs written requirements first.
+
+- Evidence pack export for Partner Program applications and appeals
+- `fix-plan` skill: turn a channel report into a plan for the next ten videos
+- Policy change watch
+- Open dataset of scores and outcomes, opt-in only
+- Measuring reused footage from the video file, beyond the declared manifest
+- Thumbnails that share a style without being the same picture, if a way is found that does not flag consistent branding
+- More languages for stock phrases, sensitive-topic detection and rubrics
+
+## What will not be on this roadmap
+
+- AI detection, or anything that guesses whether AI made something.
+- "Humanizing" or any feature whose purpose is to evade detection.
+- Generating videos, scripts, voices or thumbnails.
+- Revenue, RPM or virality prediction.
+- Telemetry in the CLI, MCP server or skills.
+- A judgment item that can block. Only rules checked by code can return Stop.
+
+## How the order is decided
+
+1. Closing a gap in what Unslop can see comes before adding a new surface.
+2. A signal with a strong basis in published policy comes before a weak one, unless the weak one is much cheaper.
+3. Nothing ships without a false-positive test and a clean run of the golden set.
+
+Think the order is wrong, or have a case Unslop gets wrong? Open a [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md) or an issue.
