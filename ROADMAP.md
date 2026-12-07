@@ -13,6 +13,7 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 | 0.1.2 | Small title templates added together, `title-promise` judgment, automatic publish and release when the version changes on `main` |
 | 0.1.3 | Ready for MCP and plugin directories (`server.json`, pinned launcher), each release listed on the official MCP Registry |
 | 0.2.0 | Look-alike thumbnail check with a perceptual hash. Fix first at most, never Stop by itself |
+| 0.3.0 | Without a key: the whole upload history, reused footage measured on preview frames, viewer complaints in public comments, and transcripts read by Unslop itself (files, cache, caption track, then the installed Chrome, hidden). A weak signal standing alone is a note; fewer than 5 videos is "Not measured"; a finished run exits 0 unless `--exit-code` is passed |
 
 ## Now
 
