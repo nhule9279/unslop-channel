@@ -36,7 +36,7 @@ Unchanged: the extension shows what the core returns. It cannot return a verdict
 ## False positives it must not produce
 
 - A different result from the CLI for the same snapshot and version. A test runs the whole golden set and the calibration fixtures through the browser build (in a headless browser in CI) and compares with the Node results.
-- A report that looks complete when YouTube refused part of the reads: the same limits lines as the CLI must appear.
+- A report that looks complete when YouTube refused part of the reads: the same limits lines as the CLI must appear. Without cookies some users (for example in the EU) may get the consent page instead of YouTube's data; that is shown as "not readable" in the limits, never read as an empty channel.
 
 ## Risks
 
