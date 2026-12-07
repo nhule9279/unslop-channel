@@ -19,7 +19,7 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 | What | Where |
 |---|---|
 | Requirements and roadmap (source of truth) | The maintainer's Notion PRD and Roadmap, mirrored in [docs/PRD.md](docs/PRD.md) and [ROADMAP.md](ROADMAP.md). Do not invent requirements; if an issue needs one that is not written, ask. |
-| Work items | GitHub Issues. One issue, one branch, one pull request. |
+| Work items | GitHub Issues, tracked on the maintainer's GitHub Project board (linked from the repository's Projects tab). One issue, one branch, one pull request. |
 | Design specs and implementation plans | `design/specs/` and `design/plans/`. Never under `docs/`: `docs/` is published to npm. |
 | Real channel data used for calibration | Outside this repository. Only fictional or minimized public fixtures go in `test/fixtures/`. |
 
