@@ -6,7 +6,7 @@ import { checkHumanSignals } from "./checks/human.ts";
 import { creditHint, detectGenre } from "./genre.ts";
 import { checkPersona } from "./checks/persona.ts";
 import { checkProduction } from "./checks/production.ts";
-import { checkScripts } from "./checks/scripts.ts";
+import { checkScripts, MIN_SCRIPT_WORDS } from "./checks/scripts.ts";
 import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { sampleVideos } from "./sample.ts";
@@ -74,7 +74,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     scripts.level !== "skipped"
       ? undefined
       : lookedFor.length
-        ? `Script repetition was not measured: ${docs.length} usable transcript(s) were found and at least 2 are needed. ${lookedFor.filter((v) => v.transcriptStatus === "no-captions").length} of the videos tried have no captions and ${lookedFor.filter((v) => v.transcriptStatus === "could-not-fetch").length} could not be read. This is not a "No flags" for scripts.`
+        ? `Script repetition was not measured: ${scripts.metrics?.scripts ?? 0} usable transcript(s) were found and at least 2 are needed.${scripts.metrics?.tooShort ? ` ${scripts.metrics.tooShort} more were too short to compare (under ${MIN_SCRIPT_WORDS} words).` : ""} ${lookedFor.filter((v) => v.transcriptStatus === "no-captions").length} of the videos tried have no captions and ${lookedFor.filter((v) => v.transcriptStatus === "could-not-fetch").length} could not be read. This is not a "No flags" for scripts.`
         : undefined;
   if (notMeasured) scripts.summary = `${notMeasured} Pass transcripts with --transcripts to measure it.`;
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
