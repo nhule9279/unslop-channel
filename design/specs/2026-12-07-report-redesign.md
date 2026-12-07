@@ -79,14 +79,34 @@ Maintainer decision, 2026-12-07: the seven channel judgment questions belong onl
 ### 7. Terminal and auto-open
 
 - After every check the terminal prints one summary line: the verdict, rules flagged, and the path of the report.
-- When stdout is a terminal and neither `--format` nor `--out` is given, the check writes `unslop-<handle>-<YYYY-MM-DD>.html` in the current folder, prints the summary line, and opens the file in the default browser (`open`, `xdg-open` or `start`). `--no-open` skips opening. Piped output and explicit `--format` or `--out` behave as today, so scripts and agents see no change.
+- When stdout is a terminal and neither `--format` nor `--out` is given, the check writes `unslop-<handle>-<YYYY-MM-DD>.html` in the current folder, prints the summary line, and opens the file in the default browser (`open`, `xdg-open` or `start`). `--no-open` skips opening. Piped output and explicit `--format` or `--out` behave as today, so scripts see no change. Approved by the maintainer on 2026-12-07.
 
 ### 8. Still frames
 
 - The share of a video that shows the same picture as the moment before (`visual-reuse.meanStillShare`, already measured) becomes its own Info row, "Still frames", labelled "Being calibrated". It never changes a result. Scoring it is #71.
 
+### 9. In an agent (MCP server and skill)
+
+The maintainer asked that the agent path feel as good as the HTML report. Most creators will meet Unslop inside Claude, ChatGPT, Codex or an editor, not in a terminal.
+
+- **Inline report (MCP Apps).** `check_channel` declares a UI resource (`ui://unslop/report`) under the MCP Apps extension, which Claude, ChatGPT, VS Code and Goose render inline. The resource is the same HTML renderer as the file report, in a compact layout: verdict field, one row per rule, the fixes. Its buttons call back into the local server: "Open full report" (opens the HTML file in the browser), "Save share card" (the server writes the PNG next to the report and returns the path), "Copy checklist". Nothing leaves the machine; the server is still local.
+- **Hosts without MCP Apps** get the same content as text: the tool result starts with a structured summary and the report path.
+- **Structured result.** `check_channel` returns, besides the full report: `summary` with `verdict`, `rulesMeasured`, `rulesFlagged`, `flagged[]` (rule, result, calibration label, up to three evidence videos with links), `fixes[]` (checklist lines), `read` (what was read), and `reportPath` (the HTML file written for this run, in the current folder or the OS temp folder when the folder is not writable). Agents read the summary first and do not have to parse Markdown.
+- **The skill tells the agent how to present it.** `skills/channel-check/SKILL.md` gets a presentation section: lead with the verdict in one sentence and the count of rules flagged; then the fixes in order, each naming its first evidence video; say which findings are backed by calibration and which are not; never quote a number out of 100 or predict monetization; then offer, in one line, the full report, the share card, or a plan for the next uploads. Where the host can show an inline app or an artifact, show the report there instead of repeating it as text.
+- **Example** (fictional channel, as in the mockup's agent section):
+
+  > **3 of 4 rules flagged.** The pattern is one outline reused with the planet swapped. In order:
+  > 1. **Script repetition**: write each script from its own research. Start with "Top 7 Facts About Venus" and "Top 10 Facts About Mars", which share all of their masked phrasing.
+  > 2. **Title templating**: give each video its own question or claim.
+  > 3. **Mass-production patterns**: space uploads out; three went up four minutes apart.
+  >
+  > Only mass-production is backed by calibration so far, so treat the other two as strong hints. Want the full report, the share card, or a plan for your next three uploads?
+
+- Tests: the MCP tool result carries `summary` and `reportPath`; the UI resource is the core renderer's output; the server's save-card tool writes only inside the report's folder.
+
 ## Surfaces to update in the same release
 
+- `src/mcp.ts` also: UI resource, `summary`, `reportPath`, save-card tool (see 9).
 - `src/types.ts`, `src/channel.ts`, `src/report.ts` (new HTML renderer in the core so the CLI and the extension render the same thing), `src/judgments.ts` (kept, no longer in channel output), `src/config.ts`, `src/explain.ts`, `src/cli.ts`, `src/mcp.ts` (tool description: no "scores"), `src/text.ts` (`levelFromScore` reads `strength`).
 - `skills/channel-check/SKILL.md`: drop "Never invent or adjust a score" in favour of "never invent or change a result"; drop the judgment step (see 4).
 - README, `docs/PRD.md`, `ROADMAP.md`, `assets/hero.png` (regenerated from the new HTML report of the fictional channel). `docs/readme/README.vi.md` is Grok's: an `agent:grok` issue after this merges.
