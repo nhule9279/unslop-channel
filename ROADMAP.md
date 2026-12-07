@@ -38,9 +38,10 @@ In progress. Compares a channel's thumbnails with a perceptual hash and reports 
 
 Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item makes it the normal path.
 
-- Accept common caption formats and match files to videos automatically.
-- Report how many sampled videos had a transcript, and say "not enough to judge" when too few did.
-- Still no downloading captions from channels the user does not own.
+- Unslop reads the public caption text of each sampled video by default. No sign-in, no key, and a switch to turn it off.
+- A file the creator provides (their own script or a caption file) always wins over fetched captions.
+- No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
+- Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
 
 ### 4. Hosted MCP for chat apps
 
@@ -48,6 +49,7 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 
 - The same four read-only tools and the same engine as the npm package.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
+- Public caption fetching is likely blocked from servers, so transcripts here come from what the user or their agent provides.
 - Free, with rate limits.
 
 ## Later

@@ -50,7 +50,7 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 - "Humanizing" content or helping it evade detection.
 - Generating videos, scripts, voices or thumbnails.
 - Predicting revenue, RPM, virality or the probability of demonetization.
-- Downloading captions or video from channels the user does not own.
+- Downloading video or audio from YouTube. (Public captions are read as text from version R3 on; see section 8.)
 - Publishing verdicts on other people's channels.
 
 ## 5. Product principles
@@ -139,7 +139,7 @@ Each stage returns No flags, Fix first or Stop, with exit code 0, 1 or 2, so it 
 Stated plainly, because being clear about limits is part of the product.
 
 1. **Unslop cannot see the video.** It reads titles, dates, descriptions and whatever transcripts and manifests the user provides. It does not see visuals, reused footage, audio or thumbnails. A channel can come back "No flags" and still be visually interchangeable.
-2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag.
+2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
 3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
 4. **There is no ground truth.** No dataset links scores to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
 5. **Without a key, the sample is about 15 videos**, and the most viewed videos are not included.
@@ -180,17 +180,42 @@ Done when: released, with the calibration run on the real channels showing no ne
 
 Goal: close gap 2. Make the strongest signal run for most users instead of the few who prepare a transcript folder.
 
-- A documented, low-effort way for an owner to bring their own transcripts: common caption formats (`.srt`, `.vtt`, plain text), and file names matched to videos by ID or title.
-- The report separates three cases that look alike today, and never treats any of them as "No flags":
-  - **Not provided.** The video has speech, but Unslop was not given a transcript for it. This is the normal case today, because Unslop does not fetch transcripts.
-  - **Could not be read.** A file was provided but could not be parsed or matched to a video.
-  - **No speech.** The video has no narration to compare (music, ambience, silent footage). Script repetition does not apply.
-- When too few of the sampled videos have a transcript, the script repetition line reads "not enough to judge".
-- When transcripts are present, repeated titles are confirmed or cleared by the scripts, as today.
-- **Decided: no sign-in.** Unslop will not ask a creator to sign in to their YouTube account, even for their own captions. A sign-in prompt would cost more trust than the convenience is worth. The official API offers no other way to download captions: it requires the owner's authorization.
-- Open question: how transcripts reach Unslop without sign-in. Candidates are the creator's own script or caption files, transcripts handed over by the agent from a tool the creator already uses, and reading public captions directly. The last one conflicts with the "no captions from channels you do not own" line in the README and relies on an undocumented interface, so it needs an explicit decision.
+**Decided (2026-12-07):**
 
-Done when: a creator can go from a channel handle to a script repetition result by following one section of the README.
+- **No sign-in.** Unslop will not ask a creator to sign in to their YouTube account, even for their own captions. The official API offers no other way to download captions: it requires the owner's authorization.
+- **Unslop reads public captions itself, by default.** For each sampled video it reads the caption track that YouTube shows to any viewer, with no key and no account.
+
+**Requirements:**
+
+- Fetching is on by default in the channel check. A flag and a config key turn it off, for users who want only official API traffic.
+- Order of sources for each video: a file the user provided (their own script, or a caption file in `.srt`, `.vtt` or plain text) wins; then a transcript handed over by the agent; then the public caption track.
+- Only caption text is read. No video or audio is downloaded. Text is used in memory for the comparison and is not written to disk unless the user asks for it.
+- Requests are paced, limited to the sampled videos, and never retried in a loop. No proxy rotation and no technique whose purpose is to get around a block: when YouTube refuses, Unslop stops and says so.
+- The report separates the cases that look alike, and never treats any of them as "No flags":
+  - **Not available.** The video has no caption track.
+  - **Could not be fetched.** The request was refused or the format changed. The report says how to bring a file instead.
+  - **Could not be read.** A file was provided but could not be parsed or matched to a video.
+  - **No speech.** The video has no narration to compare. Script repetition does not apply.
+- When too few of the sampled videos have a transcript, the script repetition line reads "not enough to judge".
+- Automatic captions are noisy. Thresholds must be recalibrated on auto-generated text before script repetition from fetched captions is allowed to reach Stop, and the false-positive tests must include two different scripts on the same topic as auto-captions.
+- The fetcher is isolated in `src/ingest/`, with its own tests, so a change on YouTube's side breaks one module and degrades to "could not be fetched".
+
+**Documentation that must change in the same release:**
+
+- README, "What it will not do": remove the line about not downloading captions from channels you do not own, and replace it with what is true (reads public caption text, downloads no video or audio).
+- README, "Your data": list the caption requests, state that they go to `youtube.com` outside the official API, and show how to turn them off.
+- `explain`: say where each transcript came from.
+
+**Accepted risks of this decision.** Recorded so they are not rediscovered later.
+
+| Risk | Detail |
+|---|---|
+| Terms of service | YouTube's terms restrict automated access outside its API. The no-key channel lookup already makes one such request; this adds one or more per video |
+| Breakage | The caption interface is undocumented and has changed before. Expect periods where fetching fails until a fix ships |
+| Blocking | YouTube blocks most cloud provider addresses and rate-limits heavy home use. This is likely to make fetching unusable on the hosted endpoint (R4) |
+| Trust and listings | A policy-compliance tool that reads YouTube outside the API may be questioned by directories or by users. The README must describe it plainly |
+
+Done when: a creator can run one command on a channel handle and get a script repetition result, or a clear line saying why not.
 
 ### R4. Hosted MCP for chat apps
 
@@ -198,6 +223,7 @@ Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 
 - A remote MCP endpoint exposing the same four read-only tools, running the same engine and version as the npm package.
 - Channel check works from a handle or link. The video gate works on text the user pastes; nothing reads the user's disk.
+- Transcripts on this surface come from text the user or their agent provides. Public caption fetching (R3) is expected to be blocked from server addresses, so it must not be relied on here; test before launch and state the result.
 - Privacy statement rewritten for this surface: what the server receives, that nothing is stored, and that there are no accounts. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
 - Abuse limits: rate limit per client, and a cap on channel size per request.
 - The same golden and calibration tests run against the hosted build before each deploy.
@@ -239,6 +265,7 @@ What cannot be measured today: whether a channel that followed the report kept o
 |---|---|---|
 | YouTube changes the policy wording or headings | Checks cite text that no longer exists | `docs/policy-map.md` records the read date; policy change watch is on the roadmap |
 | The public feed or page lookup changes | No-key mode breaks | API key mode is the stable path; ingest has its own tests |
+| Public caption fetching is blocked, breaks, or is challenged under YouTube's terms | Script repetition stops running by default; reputational risk for a compliance tool | Off switch, file and agent routes as fallback, no block evasion, plain disclosure in the README. See R3 |
 | A report is read as a guarantee | A creator trusts "No flags" and loses monetization anyway | Fixed wording: "No flags" is not a pass; the number is labelled as an estimate |
 | A report is used to attack someone else's channel | Reputational harm to a creator | Reports are framed for the owner; real channels are never named in the repository |
 | The tool is used to tune content to pass | Becomes an evasion aid | Every suggested fix adds value (a source, an angle, original material, disclosure); evasion features are refused |
@@ -247,7 +274,7 @@ What cannot be measured today: whether a channel that followed the report kept o
 
 ## 11. Open questions
 
-1. Without sign-in (decided), which route brings transcripts to Unslop (R3)?
+1. Does public caption fetching work from the hosted endpoint at all, and if not, what does the hosted report say about scripts (R3, R4)?
 2. Who pays for and operates the hosted endpoint, and on whose API quota (R4)?
 3. What is the smallest outcomes dataset that would let a threshold be checked against reality, and how is consent recorded?
 4. Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?
