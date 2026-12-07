@@ -38,7 +38,7 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 4. **Verify.** `npm run typecheck`, `npm test` and `npm run build` pass, the golden set is clean, and the example CLI command runs. Do not report work as done before this.
 5. **Live run** (when ingestion changes). Run the built CLI on a few real public channels and report what changed.
 6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after flag counts. A signal may return Stop only after calibration shows it does not flag legitimate channels.
-7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). CI must be green. Merge only after the maintainer approves.
+7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. Merge only after the maintainer approves.
 8. **Release.** A version bump is its own pull request, follows CONTRIBUTING > Releasing, and is merged only with the maintainer's explicit consent: merging it publishes to npm and the MCP Registry.
 9. **Docs.** After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md to match, and tell the maintainer so the Notion pages can be synced.
 
