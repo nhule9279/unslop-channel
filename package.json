@@ -34,7 +34,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "build:extension": "npm run build && tsc -p extension/tsconfig.json && node scripts/build-extension.js",
+    "build:extension": "npm run build && tsc -p extension/tsconfig.json && node scripts/build-extension.js && node scripts/bundle-test.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "prepare": "npm run build"
@@ -74,6 +74,7 @@
   "devDependencies": {
     "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }

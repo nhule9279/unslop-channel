@@ -1,48 +1,115 @@
 /**
- * Parity test: verifies the browser build (core) is deterministic and browser-safe.
+ * Parity test: runs the golden set and examples through the browser build
+ * in headless Chromium and compares with Node `check --from` byte-for-byte.
  * 
- * Full browser execution via Playwright would require bundling the core + dependencies.
- * For now, this test verifies that:
- * 1. The core compiles to valid browser-compatible JS (no node: imports in core.ts)
- * 2. auditChannel + render are deterministic (same input → same output)
- * 3. All golden set and example snapshots produce valid reports
- * 
- * Manual browser testing (loading the extension in Chrome/Edge) verifies end-to-end behavior.
+ * This verifies that the extension's core code (audit + render) produces
+ * identical reports in both browser and Node environments.
  */
 import { test } from "node:test";
 import assert from "node:assert";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createServer } from "node:http";
+import { chromium } from "playwright-core";
 import { auditChannel, render, configurePlatform } from "../dist/core.js";
 import type { ChannelSnapshot } from "../dist/types.js";
 
-test("parity: core produces deterministic reports for all snapshots", () => {
+test("browser parity: golden set and examples match Node byte-for-byte", async () => {
   const snapshots = [
     ...readdirSync("golden").filter((f) => f.endsWith(".json")).map((f) => join("golden", f)),
     ...readdirSync("examples/channels").filter((f) => f.endsWith(".json")).map((f) => join("examples/channels", f)),
   ];
 
-  // Configure with no platform dependencies
+  // Configure Node with no platform dependencies
   configurePlatform({});
 
-  for (const path of snapshots) {
-    const snapshot: ChannelSnapshot = JSON.parse(readFileSync(path, "utf-8"));
+  // Use the bundled test file (all dependencies inline)
+  const bundlePath = join(process.cwd(), "dist-extension", "test-bundle.js");
+  const bundleContent = readFileSync(bundlePath, "utf-8");
+  
+  // Start HTTP server to serve the bundle
+  const server = createServer((req, res) => {
+    const url = req.url || "/";
     
-    // Run twice to verify determinism
-    const report1 = auditChannel(snapshot);
-    const markdown1 = render(report1, "md");
-    
-    const report2 = auditChannel(snapshot);
-    const markdown2 = render(report2, "md");
+    if (url === "/test.html") {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end(`<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body>
+<script type="module">
+import { auditChannel, render, configurePlatform } from './test-bundle.js';
+configurePlatform({});
+window.browserAudit = function(snapshotJson) {
+  const snapshot = JSON.parse(snapshotJson);
+  const report = auditChannel(snapshot);
+  return { markdown: render(report, 'md'), json: render(report, 'json') };
+};
+window.ready = true;
+</script>
+</body>
+</html>`);
+    } else if (url === "/test-bundle.js") {
+      res.writeHead(200, { "Content-Type": "application/javascript" });
+      res.end(bundleContent);
+    } else {
+      res.writeHead(404);
+      res.end("Not found");
+    }
+  });
 
-    assert.strictEqual(markdown1, markdown2, `Core must be deterministic for ${path}`);
-    assert.ok(markdown1.includes("# Unslop channel check"), `Report must be valid for ${path}`);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    console.log(`Starting browser, server at ${baseUrl}`);
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
     
-    // Verify JSON format also works
-    const json1 = render(report1, "json");
-    const json2 = render(report2, "json");
-    assert.strictEqual(json1, json2, `JSON reports must match for ${path}`);
+    page.on("console", (msg) => console.log(`Browser: ${msg.text()}`));
+    page.on("pageerror", (err) => console.error(`Page error: ${err.message}`));
+    
+    console.log("Loading test page...");
+    await page.goto(`${baseUrl}/test.html`);
+    console.log("Waiting for ready...");
+    await page.waitForFunction(() => (window as any).ready === true, { timeout: 5000 });
+    console.log("Ready! Running tests...");
+
+    let passCount = 0;
+    for (const path of snapshots) {
+      const snapshot: ChannelSnapshot = JSON.parse(readFileSync(path, "utf-8"));
+      
+      // Node results
+      const nodeReport = auditChannel(snapshot);
+      const nodeMarkdown = render(nodeReport, "md");
+      const nodeJson = render(nodeReport, "json");
+
+      // Browser results
+      const browserResults = await page.evaluate((snapshotJson: string) => {
+        return (window as any).browserAudit(snapshotJson);
+      }, JSON.stringify(snapshot));
+
+      // Compare byte-for-byte
+      assert.strictEqual(
+        browserResults.markdown,
+        nodeMarkdown,
+        `Browser and Node Markdown must match for ${path}`
+      );
+      
+      assert.strictEqual(
+        browserResults.json,
+        nodeJson,
+        `Browser and Node JSON must match for ${path}`
+      );
+      
+      passCount++;
+    }
+
+    await browser.close();
+    console.log(`✓ Browser parity: ${passCount} snapshots match Node output byte-for-byte`);
+  } finally {
+    server.close();
   }
-
-  console.log(`✓ Verified ${snapshots.length} snapshots produce deterministic reports`);
 });
