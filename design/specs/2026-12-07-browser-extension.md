@@ -1,5 +1,7 @@
 # Browser extension that runs the channel check
 
+Status: approved by the maintainer on 2026-12-07.
+
 Issue: #29. Depends on #26 (scoring core in its own package). PRD: R5 candidates; R3 architecture note ("the scoring core will be split into its own package so that the browser extension and the hosted version can reuse it"). There is no written PRD requirement for the extension yet: the section "Requirements proposed here" below is that requirement, and approving this spec adds it to the PRD as R6.
 
 ## Why
