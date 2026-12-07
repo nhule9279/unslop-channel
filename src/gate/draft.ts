@@ -12,7 +12,7 @@ import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus,
 import { VERSION } from "../version.ts";
 import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "./annotate.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
-import { adSuitability, sameTemplateCheck, titleChecks } from "./content.ts";
+import { adSuitability, competitorCheck, sameTemplateCheck, titleChecks, type Competitor } from "./content.ts";
 import { draftNotes } from "./notes.ts";
 import { gatePitch, type Pitch } from "./pitch.ts";
 import { figuresIn, gateScript, parseScript } from "./script.ts";
@@ -117,6 +117,10 @@ export interface DraftInput {
   noScriptReason?: string;
   /** Checks from comparing a linked video with its channel; the id prefix names the stage. */
   extraChecks?: GateCheck[];
+  /** Competing videos on the same topic, with their transcripts when readable (#90 item 2). */
+  competitors?: Competitor[];
+  /** What the competitor search and reads could not do, for the limits. */
+  competitorLimits?: string[];
 }
 
 const VALUES: { [K in keyof Declarations]-?: readonly string[] } = {
@@ -237,6 +241,8 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   if (stageChecks.script && script) {
     const outline = input.previous?.length ? sameTemplateCheck(narration, input.previous, config) : null;
     if (outline) stageChecks.script.push(outline);
+    const copy = competitorCheck(narration, input.competitors ?? [], config);
+    if (copy) stageChecks.script.push(copy);
     const t2 = titleChecks(title.value, body);
     stageChecks.script.push(...t2.checks);
     promise = t2.promise;
@@ -299,6 +305,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   const pending = judgments.filter((j) => !j.verdict).length;
   if (pending) limits.push(`${pending} judgment item(s) need a second pair of eyes: someone who did not make this draft.`);
   if (input.channelName) limits.push(`The draft was compared with the published videos of ${input.channelName}.`);
+  limits.push(...(input.competitorLimits ?? []));
   if (input.link) limits.push("The linked video was read from its public page on this machine. Only a hash of its thumbnail is kept, never the picture.");
 
   return {

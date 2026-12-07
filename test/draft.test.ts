@@ -214,7 +214,7 @@ test("draft.yaml carries declarations, the idea and competing videos; a bad valu
 
 test("the CLI never prompts: a draft check with a closed stdin finishes and prints the reason first (#84 test 12)", () => {
   const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
-  const res = spawnSync(process.execPath, ["src/cli.ts", "check", dir, "--format", "md"], { cwd: new URL("..", import.meta.url).pathname, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", timeout: 20000 });
+  const res = spawnSync(process.execPath, ["src/cli.ts", "check", dir, "--format", "md", "--no-search"], { cwd: new URL("..", import.meta.url).pathname, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", timeout: 20000 });
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.stderr.split("\n")[0], `Draft check: ${dir} is a folder`);
   assert.match(res.stdout, /^# Unslop draft check/);
@@ -368,7 +368,7 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
     const swapped = PARAS.map((p) => p.replace(/Vell/g, "Orrin").replace(/keeper/g, "warden").replace(/clocks?/g, "bell"));
     writeFileSync(join(prev, "orrin.md"), `# Old\n\n${swapped.join("\n\n")}\n`);
     const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
-    const first = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-05T10:00:00Z") });
+    const first = await draftCheck({ target: dir, previousDir: prev, noSearch: true, now: new Date("2026-12-05T10:00:00Z") });
     assert.equal(first.history, undefined);
     assert.equal(first.verdict, "Stop");
 
@@ -381,7 +381,7 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
       "Both now hang in the square, and every school trip ends in a debate over which dial was honest.",
     ];
     writeFileSync(join(dir, "script.md"), `# ${TITLE}\n\n${rewritten.join("\n\n")}\n`);
-    const second = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-07T10:00:00Z") });
+    const second = await draftCheck({ target: dir, previousDir: prev, noSearch: true, now: new Date("2026-12-07T10:00:00Z") });
     const h = second.history!;
     assert.equal(h.run, 2);
     assert.equal(h.firstRun, "2026-12-05T10:00:00.000Z");
@@ -400,11 +400,11 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
     assert.ok(!stored.includes(dir), "no path in the history file");
 
     // --no-cache: the first-run page, nothing written. --fresh: a new history.
-    const off = await draftCheck({ target: dir, previousDir: prev, channel: { noCache: true } });
+    const off = await draftCheck({ target: dir, previousDir: prev, noSearch: true, channel: { noCache: true } });
     assert.equal(off.history, undefined);
-    const fresh = await draftCheck({ target: dir, previousDir: prev, history: "fresh" });
+    const fresh = await draftCheck({ target: dir, previousDir: prev, noSearch: true, history: "fresh" });
     assert.equal(fresh.history, undefined);
-    const after = await draftCheck({ target: dir, previousDir: prev });
+    const after = await draftCheck({ target: dir, previousDir: prev, noSearch: true });
     assert.equal(after.history!.run, 2);
   } finally {
     delete process.env.UNSLOP_CACHE_DIR;

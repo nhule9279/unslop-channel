@@ -10,7 +10,10 @@ import { runGate } from "./gate/index.ts";
 import { parseHistory, withHistory } from "./gate/history.ts";
 import { cacheGet, cachePut } from "./platform.ts";
 import { sampleVideos } from "./sample.ts";
-import { checkDraft, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
+import { checkDraft, inferTitle, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
+import type { Competitor } from "./gate/content.ts";
+import { searchApi, searchPage, type SearchHit } from "./ingest/search.ts";
+import { Refused } from "./ingest/pages.ts";
 import { isTemplatePair } from "./checks/titles.ts";
 import { hashDistance } from "./phash.ts";
 import { attachTranscripts, loadSnapshot, readTextDir, readTextFile, type Cue } from "./ingest/files.ts";
@@ -189,6 +192,8 @@ export interface DraftCheckInput extends DraftFileOptions {
   judgmentsPath?: string;
   /** The channel a local draft belongs to (--channel @handle), to compare it with what the channel published. */
   channelRef?: string;
+  /** Never search YouTube for competing videos (--no-search); --vs links are still read. */
+  noSearch?: boolean;
   /** Set by detectTarget for a video link. */
   page?: WatchPage;
   /** For tests: stand-ins for the network. */
@@ -233,15 +238,20 @@ async function draftReport(input: DraftCheckInput, local: boolean, config: Confi
     const files = loadDraftFiles(input.target, { ...input, declared });
     // The draft's channel: --channel <handle>, else channel.handle in the config. Never asked (#90).
     const channel = input.channelRef ?? config.channel.handle;
+    let ownChannel: string | undefined;
     if (channel && files.script) {
       const ctx = await channelContext(channel, input, config);
       files.previous = [...ctx.previous, ...(files.previous ?? [])];
       files.channelName = ctx.name;
       files.channelSeconds = ctx.seconds;
+      ownChannel = ctx.id;
     }
-    return checkDraft(files, config, verdicts);
+    const found = await competitorsFor(input, config, files, ownChannel);
+    return checkDraft({ ...files, ...found }, config, verdicts);
   }
-  return checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
+  const fromLink = await draftFromLink(input, input.page!, config, declared);
+  const found = await competitorsFor(input, config, fromLink, input.page!.channelId, input.page!.id);
+  return checkDraft({ ...fromLink, ...found }, config, verdicts);
 }
 
 /**
@@ -315,6 +325,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
 }
 
 interface ChannelContext {
+  id: string;
   name: string;
   /** Transcripts of the channel's published videos, newest first. */
   previous: Doc[];
@@ -329,11 +340,80 @@ async function channelContext(channel: string, input: DraftCheckInput, config: C
   const byDate = [...published].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
   const { newest } = sampleVideos(published, config);
   return {
+    id: snapshot.channel.id,
     name: snapshot.channel.title,
     previous: byDate.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript!, ...(v.transcriptCues?.length ? { cues: v.transcriptCues } : {}) })),
     newest,
     seconds: newest.map((v) => v.durationSeconds ?? 0).filter((x) => x > 60).slice(0, 12),
   };
+}
+
+/**
+ * Competing videos for a draft (#90 item 2): the --vs links, else a search for the draft's title on
+ * YouTube's public search page (or search.list with a key), long videos from other channels in the
+ * last few years. Each is read like a channel check reads a transcript. A refusal stops the search and
+ * is named in the limits; nothing is retried.
+ */
+async function competitorsFor(input: DraftCheckInput, config: Config, draft: DraftInput, ownChannelId?: string, ownVideoId?: string): Promise<{ competitors?: Competitor[]; competitorLimits: string[] }> {
+  const limits: string[] = [];
+  if (!draft.script) return { competitorLimits: limits };
+  const pages = input.fetcher ?? defaultPages();
+  const reads = input.channel ?? {};
+  const cc = config.thresholds.competitorCopy;
+  const given = [...(draft.vs ?? []), ...(draft.pitch?.competitors ?? []).map((c) => c.url ?? "")].filter((l) => /^https?:\/\//.test(l));
+  const linked = [...new Set(given.map((l) => l.match(VIDEO_LINK)?.[1]).filter((x): x is string => !!x))];
+  let hits: Pick<SearchHit, "id" | "title">[] = linked.map((id) => ({ id, title: id }));
+  // Competing videos the user named are the comparison: no search. Links that are not YouTube videos cannot be read.
+  if (given.length > linked.length) limits.push(`${given.length - linked.length} competing link(s) are not YouTube video links, so they were not compared with the script.`);
+  if (!hits.length && given.length) return { competitorLimits: limits };
+  if (!hits.length) {
+    if (!config.fetch.search || input.noSearch) {
+      limits.push("Competing videos were not searched (--no-search or fetch.search: false). Pass --vs <link> to compare the script with videos you chose.");
+      return { competitorLimits: limits };
+    }
+    const title = !draft.title?.trim() && draft.knownTitle ? draft.knownTitle.value : inferTitle(draft.script, draft.name, draft.title, draft.pitch?.workingTitle).value;
+    const key = reads.apiKey ?? process.env.YOUTUBE_API_KEY;
+    const opts = { max: cc.max, excludeChannelId: ownChannelId, minSeconds: cc.minSeconds, maxAgeYears: cc.maxAgeYears };
+    try {
+      reads.onProgress?.("Searching YouTube for competing videos");
+      hits = (key ? await searchApi(pages, key, title, opts) : await searchPage(pages, title, opts)).filter((h) => h.id !== ownVideoId);
+    } catch (e) {
+      // A refusal or a network failure: say so and go on without competitors. Never retried.
+      const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
+      limits.push(`The search for competing videos ${e instanceof Refused ? "was refused" : "failed"} (${why}) Competitor copying was not checked, and nothing was retried.`);
+      return { competitorLimits: limits };
+    }
+    if (!hits.length) {
+      limits.push(`A YouTube search for "${title}" found no long videos from other channels in the last ${cc.maxAgeYears} years, so competitor copying was not checked.`);
+      return { competitorLimits: limits };
+    }
+    limits.push(`Competing videos were found by searching YouTube for "${title}" from this machine${key ? " with the Data API" : " on the public search page"}: ${hits.map((h) => `"${h.title}"`).join(", ")}. --no-search turns this off.`);
+  }
+  const snapshot: ChannelSnapshot = { channel: { id: "competitors", title: "competing videos", url: "" }, source: "public-pages", videos: hits.map((h) => ({ id: h.id, title: h.title })) };
+  let read = snapshot;
+  try {
+    read = await attachFetchedTranscripts(snapshot, pages, {
+      sample: hits.length,
+      only: hits.map((h) => h.id),
+      cache: config.fetch.cache && !reads.noCache,
+      direct: true,
+      browser: config.fetch.browser && !reads.noBrowser,
+      show: reads.showBrowser,
+      openBrowser: reads.openBrowser,
+      onProgress: reads.onProgress,
+    });
+  } catch (e) {
+    const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
+    limits.push(`Transcripts of competing videos ${e instanceof Refused ? "were refused" : "could not be read"} (${why}) Nothing was retried.`);
+  }
+  const competitors: Competitor[] = read.videos.map((v) => ({ ref: v.id, label: v.title, ...(v.transcript?.trim() ? { text: v.transcript } : { unreadable: "no readable transcript" }) }));
+  const missing = competitors.filter((c) => !c.text);
+  if (missing.length) limits.push(`Not checked for copying, no readable transcript: ${missing.map((c) => `"${c.label}"`).join(", ")}.`);
+  // A silent block looks like videos without captions. Say so when reads were lost, or when none came back at all.
+  if (read.incomplete?.length) limits.push(`Competitor transcripts were only partly read (${read.incomplete.join(" ")}) YouTube may be limiting reads from this machine; run again later.`);
+  else if (competitors.length >= 2 && missing.length === competitors.length)
+    limits.push(`None of the ${competitors.length} competing videos gave a transcript. Either they have no captions, or YouTube is limiting reads from this machine; run again later before trusting "no copying found".`);
+  return { competitors, competitorLimits: limits };
 }
 
 async function draftThumbnail(id: string, images: ImageFetcher = defaultImageFetcher): Promise<string | undefined> {

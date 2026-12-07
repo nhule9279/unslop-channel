@@ -120,6 +120,7 @@ export function createMcpServer(): McpServer {
         aiLabel: z.enum(["on", "off"]).optional(),
         previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline"),
         channel: z.string().optional().describe("The creator's channel (@handle or link), to compare a local draft's outline with its recent videos"),
+        noSearch: z.boolean().optional().describe("Do not search YouTube for competing videos; only vs links are compared"),
         judgmentsPath: z.string().optional(),
         answers: z
           .array(z.object({ id: z.string(), verdict: z.enum(["pass", "review", "fail"]), note: z.string() }))
@@ -140,7 +141,7 @@ export function createMcpServer(): McpServer {
         const detected = await detectTarget(target, "draft");
         const answers = (a.answers ?? []).map((x) => ({ ...x, assessor: "agent" }));
         // Answers come on a second call for the same draft: that call is not a new check in its history.
-        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel }, answers, history: a.fresh ? "fresh" : answers.length ? "peek" : "on" });
+        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, noSearch: a.noSearch, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel }, answers, history: a.fresh ? "fresh" : answers.length ? "peek" : "on" });
         report.detected.reason = detected.reason;
         const text = { type: "text" as const, text: render(report, a.format) };
         try {
