@@ -19,6 +19,8 @@ export interface Config {
   mostViewedVideos: number;
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
+    /** maxDistance: how many of the 64 hash bits two thumbnails may differ by and still count as one layout. */
+    thumbnailSimilarity: { maxDistance: number; reviewShare: number };
     scriptRepetition: { shingleSize: number; introOutroWords: number; review: number; fail: number };
     massProduction: { burstMinutes: number; reviewShare: number; failShare: number; maxPerDayReview: number; perDayBurst: number; perDayShareReview: number };
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
@@ -47,6 +49,7 @@ export const DEFAULT_CONFIG: Config = {
   mostViewedVideos: 10,
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
+    thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },
     massProduction: { burstMinutes: 10, reviewShare: 0.1, failShare: 0.3, maxPerDayReview: 5, perDayBurst: 3, perDayShareReview: 0.5 },
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },

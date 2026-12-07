@@ -4,6 +4,7 @@ import { checkHumanSignals } from "./checks/human.ts";
 import { checkPersona } from "./checks/persona.ts";
 import { checkProduction } from "./checks/production.ts";
 import { checkScripts } from "./checks/scripts.ts";
+import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { CHANNEL_JUDGMENTS, attachVerdicts } from "./judgments.ts";
 import { verdictOf } from "./types.ts";
@@ -51,7 +52,8 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const docs = recent.filter((v) => v.transcript?.trim()).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
-  const signals: SignalResult[] = [titles, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
+  const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
+  const signals: SignalResult[] = [titles, thumbnails, scripts, checkProduction(recent, config), checkPersona(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
   // A hint for the reviewer, never a score: code cannot tell whether a video keeps its promise.
@@ -78,6 +80,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
   if (snapshot.source === "rss") limits.push("No API key was used, so only the newest videos from the public feed were read (about 15), without durations or the About page.");
   if (scripts.level === "skipped") limits.push("No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
+  if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
 
   const summary = !worst

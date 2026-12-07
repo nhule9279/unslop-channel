@@ -38,6 +38,16 @@ export function explanations(config: Config): Explanation[] {
       basis: "Weak. The policy page says reviewers may look at titles, thumbnails and descriptions, and that content should not look template-made, but no official example names title patterns. Creators who lost monetization often guess titles were the cause; YouTube has not confirmed it. That is why this signal is only a flag.",
     },
     {
+      id: "thumbnail-similarity",
+      title: "Look-alike thumbnails",
+      kind: "measured",
+      policyArea: "Generic or Repetitive Content",
+      how: "When a channel is fetched, each video's public thumbnail (320 x 180) is read and reduced to a 64-bit perceptual hash: the picture is shrunk to 32 x 32 greyscale and its 64 lowest frequencies are each written as one bit, above or below their median. Only the hash is kept, in the snapshot. Two thumbnails count as one layout when their hashes differ in at most maxDistance bits; unrelated pictures differ in about 32. The score comes from the share of thumbnails in the largest group that all sit within maxDistance of one thumbnail. Like title templating, this signal never drops below a flag by itself, and it is cleared when scripts are shown to differ.",
+      thresholds: t.thumbnailSimilarity,
+      knownFalsePositives: "A series that reuses one background with only the episode text changed is flagged; supply transcripts to clear it. The same font, colours or logo on different pictures is not flagged: the hash follows the overall picture, not the brand details. Videos with no custom thumbnail use a frame of the video, so a channel that films one fixed scene can match.",
+      basis: "Weak. The policy page lists thumbnails among the metadata reviewers may look at, but no official example names thumbnail layouts, and the distance threshold is our own. That is why this signal is only a flag.",
+    },
+    {
       id: "script-repetition",
       title: "Script repetition",
       kind: "measured",

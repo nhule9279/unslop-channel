@@ -1,9 +1,12 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
+import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
 
 /**
  * Two ways to read a public channel:
  *  - no key: the channel's public Atom feed (newest ~15 videos)
  *  - YOUTUBE_API_KEY set: the official YouTube Data API v3 (whole channel)
+ * Either way the public thumbnail of each video is read from YouTube's image host
+ * (i.ytimg.com) and reduced to a 64-bit hash for the look-alike check.
  * Nothing is sent anywhere else. The key is read from the environment only.
  */
 
@@ -176,9 +179,12 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
   };
 }
 
-export async function fetchChannel(input: string, opts: { apiKey?: string; maxVideos?: number; fetcher?: Fetcher } = {}): Promise<ChannelSnapshot> {
+export async function fetchChannel(input: string, opts: { apiKey?: string; maxVideos?: number; fetcher?: Fetcher; imageFetcher?: ImageFetcher | null } = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
   const fetcher: Fetcher = opts.fetcher ?? ((url) => fetch(url, { headers: { "user-agent": "unslop-channel" } }));
   const snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
-  return { ...snapshot, fetchedAt: new Date().toISOString() };
+  // With a stand-in page fetcher (tests, adapters) thumbnails are only read through a stand-in image fetcher. Pass null to skip them.
+  const imageFetcher = opts.imageFetcher === undefined ? (opts.fetcher ? null : defaultImageFetcher) : opts.imageFetcher;
+  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher) : snapshot;
+  return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }

@@ -78,6 +78,7 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 | Signal | Policy area | Type |
 |---|---|---|
 | Title templating | Generic or Repetitive Content | measured |
+| Look-alike thumbnails: one layout reused across videos | Generic or Repetitive Content | measured |
 | Script repetition (needs your transcripts) | Generic or Repetitive Content | measured |
 | Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
@@ -117,6 +118,7 @@ Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 
 
 - A channel where most titles start with "Why" passes. A shared frame made only of function words is not a template; one question per video is what the policy allows.
 - Repeated titles alone are only a flag. They count against you only when the scripts behind them repeat too, and they are cleared when the scripts differ.
+- Look-alike thumbnails are only a flag too, never a Stop, and they are cleared the same way. The same font, colours and logo on a different picture each time is branding and passes: only thumbnails that are nearly the same picture are grouped.
 - A shared intro and outro is ignored.
 - Uniform video length is reported and never scored.
 - Signing every title with your channel name is branding, not a template.
@@ -129,7 +131,7 @@ Every one of these has a test with fictional data in `test/`.
 
 **Tested against YouTube's own examples.** [`golden/`](golden/) holds one fictional case for each example YouTube publishes as allowed (the same intro and outro, a series with recurring characters, a product review channel, clips in a critical review, AI used to visualize your own story, and more). Every one must come back with no flags, or the build fails. The published not-allowed examples that code can check, such as an AI "doctor", must be flagged.
 
-**Checked on real channels.** Unslop has been run on 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, and stock or reused footage) and 1 of our own. The check of version 0.1.1 turned up no new false positives. The channels are not named here, because a report is for the channel's owner and not a public verdict on someone else's work.
+**Checked on real channels.** Unslop has been run on 10 real channels so far: 9 public AI channels across three styles (AI avatar presenters, AI-generated video, and stock or reused footage) and 1 of our own. The check of version 0.1.1 turned up no new false positives. The thumbnail check in version 0.2.0 was tried on 54 more public channels, AI-made and on-camera: none reached the flag, the largest group of look-alike thumbnails was 5 of 15, and an on-camera channel that uses one brand layout for every thumbnail stayed at 3 of 15. The channels are not named here, because a report is for the channel's owner and not a public verdict on someone else's work.
 
 **It tells you when nothing is wrong.** If no rule fires, the report says "No flags" and stops. It does not invent fixes to look useful.
 
@@ -202,8 +204,8 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ## Your data
 
 - Everything runs locally. Nothing is uploaded, and there is no telemetry.
-- Without a key, the only network requests go to `youtube.com` for the channel's public feed. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
-- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
+- Without a key, the only network requests go to `youtube.com` for the channel's public feed and to YouTube's image host `i.ytimg.com` for the public thumbnail of each video. A thumbnail is reduced to a 64-bit hash in memory; the picture is not saved. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
+- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`, plus the same thumbnail reads. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
 - Read-only: Unslop never posts, edits or changes anything on a channel.
 
@@ -241,7 +243,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [x] v0.1: engine, CLI, MCP server, `channel-check` and `video-gate` skills
 - [x] Golden set built from YouTube's published allowed and not-allowed examples
 - [x] AI avatar presenters in the cut gate
-- [ ] Thumbnail similarity (perceptual hashing)
+- [x] Thumbnail similarity (perceptual hashing)
 - [ ] Evidence pack export for Partner Program applications and appeals
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch
