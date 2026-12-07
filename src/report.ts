@@ -1,5 +1,6 @@
 import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
+import { CALIBRATION_LABEL } from "./config.ts";
 import { verdictOf } from "./types.ts";
 
 const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
@@ -33,25 +34,20 @@ export function channelReportMarkdown(r: ChannelReport): string {
   const lines = [
     `# Unslop channel check: ${r.channel.title}`,
     "",
-    `**${r.overall.verdict}** · ${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    `**${r.overall.verdict}** · ${r.summary.rulesMeasured ? `${r.summary.rulesFlagged} of ${r.summary.rulesMeasured} measured rules flagged · ` : ""}${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
     ...(r.partial ? ["", `> **Partial check:** YouTube blocked or lost part of the reads (${r.partialReasons!.join(" ")}) Run again later for a full check.`] : []),
     "",
     r.overall.summary,
-    ...(r.overall.score !== null ? ["", `Policy alignment: ${r.overall.score}/100 (${r.overall.scoreLabel})`] : []),
     "",
     "## Fix these first",
     "",
     ...fixesMd(r.topFixes),
     "",
-    "## Signals",
+    "## Every rule, with what was found",
     "",
-    "| Signal | Result | What was found | Estimate | Type |",
-    "|---|---|---|---|---|",
-    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.summary} | ${s.score ?? "-"} | ${KIND_LABEL[s.kind]} |`),
-    "",
-    "## Judgment items (not scored by code)",
-    "",
-    ...judgmentsMd(r.judgments),
+    "| Rule | Result | Calibration | What was found |",
+    "|---|---|---|---|",
+    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.calibration ? CALIBRATION_LABEL[s.calibration] : "-"} | ${s.summary} |`),
     "",
     "## Limits",
     "",

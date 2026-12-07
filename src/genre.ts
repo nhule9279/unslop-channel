@@ -1,4 +1,4 @@
-import type { SignalResult, Video } from "./types.ts";
+import type { CheckResult, Video } from "./types.ts";
 
 /** What kind of channel this is, as far as sources are concerned. */
 export type Genre = "factual" | "story" | "music";
@@ -77,9 +77,9 @@ const CREDIT = /(\bcredits?\s*[:：]|\bcourtesy of\b|\blicen[sc]ed (from|under)\
 /**
  * Shared footage on a channel that explains real events, or whose genre is not clear: the fix also asks
  * for credits, unless at least half of the sampled descriptions already carry a credit line.
- * The level and score of the signal do not change.
+ * The level and strength of the signal do not change.
  */
-export function creditHint(signal: SignalResult, videos: Video[], genre: GenreResult["genre"]): SignalResult {
+export function creditHint(signal: CheckResult, videos: Video[], genre: GenreResult["genre"]): CheckResult {
   if (!signal.fix || (genre !== "factual" && genre !== "unknown")) return signal;
   const credited = videos.filter((v) => CREDIT.test(v.description ?? "")).length;
   if (videos.length && credited >= videos.length / 2) return signal;

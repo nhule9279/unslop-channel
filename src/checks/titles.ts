@@ -1,6 +1,6 @@
 import type { Config } from "../config.ts";
-import type { Evidence, SignalResult, Video } from "../types.ts";
-import { STOPWORDS, lcs, levelFromScore, round, scoreFromRatio, words } from "../text.ts";
+import type { Evidence, CheckResult, Video } from "../types.ts";
+import { STOPWORDS, lcs, levelFromStrength, round, strengthFromRatio, words } from "../text.ts";
 
 export const TITLE_TEMPLATE_ID = "title-templating";
 
@@ -97,7 +97,7 @@ export function duplicateTitles(titles: string[]): number[] {
  * "review": repeated titles only count against a channel when the scripts
  * behind them repeat too (pass scriptRepetitionLevel to corroborate).
  */
-export function checkTitles(videos: Video[], config: Config, scriptRepetitionLevel?: SignalResult["level"], channelTitle = ""): SignalResult {
+export function checkTitles(videos: Video[], config: Config, scriptRepetitionLevel?: CheckResult["level"], channelTitle = ""): CheckResult {
   const cfg = config.thresholds.titleTemplate;
   const base = {
     id: TITLE_TEMPLATE_ID,
@@ -106,7 +106,7 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
     kind: "measured" as const,
   };
   if (videos.length < 5) {
-    return { ...base, level: "skipped", score: null, summary: `Needs at least 5 videos; found ${videos.length}.`, evidence: [], metrics: { videos: videos.length } };
+    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 videos; found ${videos.length}.`, evidence: [], metrics: { videos: videos.length } };
   }
   const titles = videos.map((v) => v.title);
   const cluster = titleClusters(titles, cfg)[0] ?? [];
@@ -122,13 +122,13 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   const share = top.length >= 3 ? top.length / titles.length : 0;
   const dupes = duplicateTitles(titles);
   const corroborated = scriptRepetitionLevel === "fail" || scriptRepetitionLevel === "review";
-  let score = scoreFromRatio(share, cfg.reviewShare, cfg.failShare);
+  let strength = strengthFromRatio(share, cfg.reviewShare, cfg.failShare);
   // Two videos with the very same title are worth a look however small their share is.
-  if (dupes.length) score = Math.min(score, 60);
+  if (dupes.length) strength = Math.min(strength, 60);
   // Small templates added together are weaker evidence than one big template: a flag at most.
-  if (bySmall) score = Math.max(score, 41);
-  if (!corroborated) score = Math.max(score, 41);
-  const level = levelFromScore(score);
+  if (bySmall) strength = Math.max(strength, 41);
+  if (!corroborated) strength = Math.max(strength, 41);
+  const level = levelFromStrength(strength);
   const shown = bySmall ? small.flatMap((g) => g.slice(0, 2)).slice(0, 6) : top.slice(0, 5);
   const evidence: Evidence[] = share > 0 ? shown.map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
   for (const i of dupes.slice(0, 4)) if (!evidence.some((e) => e.ref === videos[i]!.id)) evidence.push({ ref: videos[i]!.id, label: videos[i]!.title, detail: "same title as another video" });
@@ -146,7 +146,7 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   return {
     ...base,
     level: scriptRepetitionLevel === "pass" && level !== "pass" ? "info" : level,
-    score: scriptRepetitionLevel === "pass" ? Math.max(score, 71) : score,
+    strength: scriptRepetitionLevel === "pass" ? Math.max(strength, 71) : strength,
     summary,
     fix:
       level === "pass" || scriptRepetitionLevel === "pass"

@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # Channel check
 
-Scores come from the `unslop-channel` engine, not from you. Your job is to run it, answer the judgment items it cannot measure, and explain the result. Never invent or adjust a score.
+Results come from the `unslop-channel` engine, not from you. Your job is to run it and present what it measured so the creator knows what to fix first. Never invent, soften or upgrade a result, and never put a number on the channel: the report has no score, because on matched channels a single number did not predict monetization.
 
 ## 1. Run the engine
 
@@ -16,40 +16,26 @@ Use the MCP tool `audit_channel` if it is available. Otherwise use the CLI:
 npx -y unslop-channel check <channel> --format json
 ```
 
+Read `summary` first: the verdict, the rules measured and flagged, each flagged rule with up to three evidence videos and links, the fixes as checklist lines, and what was read.
+
 `<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos.
 
 - No API key is needed. Without one the engine lists the whole upload history from the channel's public pages and, for the sampled videos, reads preview frames, the first page of comments and transcripts. This takes a minute or two. Pass `feedOnly` (CLI: `--feed-only`) to read only the newest ~15 videos from the feed. If `YOUTUBE_API_KEY` is set the video list comes from the official API. Do not ask for a key up front. Viewer complaints are the weakest signal: quote them as what viewers wrote, never as proof.
 - If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Their files always win. For other videos the engine reads public captions itself for about 12 videos spread over the history; where YouTube serves captions to browsers only it starts the Chrome installed on the user's machine, hidden, with a temporary profile. Tell the user this before the first run, and pass `noBrowser` (CLI: `--no-browser`) if they would rather not. A result from fetched captions stops at Fix first. If the script line reads "Not measured", say so with the reason given; do not guess.
 - Do not download captions or scrape pages yourself to fill the gap.
 
-## 2. Answer the judgment items
+## 2. Present the result
 
-The report lists `judgments`: questions code cannot answer. Answer each one you can from evidence you can actually open (titles, descriptions, transcripts the user gave you, the videos themselves if you can watch them), using [references/judgment-rubric.md](references/judgment-rubric.md).
+Make it short, specific and worth keeping. In the language the user is writing in:
 
-- If you have subagents, give this step to a fresh one that sees only the report and the evidence, so the answer is not shaped by the conversation.
-- For anything you could not open, the verdict is "not answered". Never mark an item as pass because nothing looked wrong.
-- Read YouTube's current policy pages before judging, because they change: <https://support.google.com/youtube/answer/1311392> (channel monetization policies) and <https://support.google.com/youtube/answer/14328491> (altered or synthetic content).
+1. **The verdict in one sentence, with the count behind it**: "Stop: 3 of 7 measured rules flagged" or "No flags on 7 measured rules". With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags". When `summary.partial` is set, YouTube blocked or lost part of the reads: say that first, name what was missing, never call the result "No flags", and suggest running again later.
+2. **The fixes, in order**, from `topFixes`. Each names its first evidence video by title, with its link, and says what to change. This is the part the creator will act on: lead with it.
+3. **How far to trust each flag.** Every rule carries `calibration`: say plainly which flags are "backed by calibration" and which are "not calibrated yet" (strong hints, not proven). A title or thumbnail pattern standing alone is a note ("Info") and does not set the result.
+4. **With No flags**, say so plainly, add that it is not a guarantee, and name the one thing closest to a line if the report gives one. Do not invent fixes to fill the page.
+5. **One line of next steps**: the full HTML report (`--format html --out report.html`), sharing the result, or a plan for the next uploads.
+6. The limits the engine printed, in a sentence or two, only where they change how the result reads (for example captions instead of the creator's own scripts).
 
-Any `evidence` you attach must use video ids from the report; the engine rejects ids it did not see. A judgment can move the result to "Fix first" but never to "Stop".
-
-Write your verdicts to a JSON file and run the engine again so they appear in the report, labelled as judgment:
-
-```json
-[{ "id": "information-novelty", "verdict": "review", "note": "Two of the three newest videos add nothing beyond the top search results.", "assessor": "independent reviewer" }]
-```
-
-```bash
-npx -y unslop-channel check <channel> --judgments judgments.json --format md
-```
-
-## 3. Report
-
-Give the user one page, in the language they are writing in:
-
-1. The `verdict` (No flags, Fix first or Stop) and the counts behind it ("9 of 12 recent titles share one template"). Lead with counts. The 0-100 number comes second and is always labelled "Unslop estimate, not YouTube data". It is the worst measured signal, not an average. A title or thumbnail pattern standing alone is a note ("Info") and does not set the result. With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags".
-2. The top three fixes from `topFixes`, each with its evidence videos. Lead with these.
-3. Which lines are **measured** by code and which are your **judgment**.
-4. The limits the engine printed.
+Where your host can show a rich message, an inline app or an artifact, show the result there instead of a long text reply.
 
 Rules for wording:
 
@@ -59,7 +45,7 @@ Rules for wording:
 - If the channel is not the user's own, describe what was counted and show the evidence. Do not call someone else's channel "slop" or say it "violates" a policy; a result about a third party is an estimate from public data.
 - An AI voice or AI visuals are not a finding by themselves.
 - A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
-- To explain how a number was computed, run `npx -y unslop-channel explain <signal-id>`.
+- To explain how a rule was measured, run `npx -y unslop-channel explain <signal-id>`.
 
 ## Before you send the report
 
@@ -70,4 +56,5 @@ Check your reply against this list and fix it if any line fails:
 - Nothing claims that AI made, or did not make, any video.
 - The words "pass", "safe" and "guaranteed" do not appear.
 - If the result is "No flags", you said so plainly and did not invent fixes to fill the page.
-- Measured lines and judgment lines are labelled as such.
+- No number out of 100, percentage chance or prediction of monetization appears.
+- Each flag says whether calibration backs it.

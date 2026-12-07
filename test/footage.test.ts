@@ -34,7 +34,7 @@ test("frames: a channel that cuts every video from the same pool of clips is fla
   const videos = Array.from({ length: 6 }, (_, v) => video(v, [...own(v, 10), ...own(v, 30, 100), ...pool.slice(v * 20, v * 20 + 60), ...own(v, 10, 500)]));
   const r = checkFootage(videos, DEFAULT_CONFIG);
   assert.equal(r.level, "review");
-  assert.ok(r.score! >= 41);
+  assert.ok(r.strength! >= 41);
   assert.ok(r.evidence.length > 0);
   assert.match(r.summary, /also appear in another video/);
   // Every frame shared with another video still cannot say Stop.
@@ -79,7 +79,7 @@ test("comments: complaints on most videos are a flag at most; one grumpy comment
   const bad = Array.from({ length: 6 }, (_, i) => withComments(i, [...kind, "ai voice again, unwatchable", "this is a reupload of someone else's video"]));
   const r = checkComments(bad, DEFAULT_CONFIG);
   assert.equal(r.level, "review");
-  assert.ok(r.score! >= 41);
+  assert.ok(r.strength! >= 41);
   assert.match(r.evidence[0]!.detail!, /a viewer wrote/);
   assert.match(r.summary, /viewers' words, not proof/);
   const one = Array.from({ length: 6 }, (_, i) => withComments(i, [...kind, "sounds like an ai voice to me"]));

@@ -31,7 +31,6 @@ export interface ChannelCheckInput {
   genre?: string;
   transcriptsDir?: string;
   configPath?: string;
-  judgmentsPath?: string;
   maxVideos?: number;
   apiKey?: string;
   /** Turn off one kind of public-page reading for this run. The config file can turn them off for good. */
@@ -86,7 +85,7 @@ export async function channelCheck(input: ChannelCheckInput): Promise<ChannelRep
   const loaded = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]).config;
   const config = input.genre ? resolveConfig({ ...loaded, channel: { ...loaded.channel, genre: input.genre } }) : loaded;
   const snapshot = input.snapshotPath ? withFiles(loadSnapshot(input.snapshotPath), input.transcriptsDir) : await readChannel(input, config);
-  return auditChannel(snapshot, config, loadVerdicts(input.judgmentsPath));
+  return auditChannel(snapshot, config);
 }
 
 export interface GateInput {

@@ -1,7 +1,7 @@
 {
   "name": "unslop-channel",
   "version": "0.3.0",
-  "description": "Unslop: AI Channel Check. A pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels. Scores are computed by code, locally.",
+  "description": "Unslop: AI Channel Check. A pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels. Results are computed by code, locally.",
   "author": {
     "name": "nhule9279",
     "url": "https://github.com/nhule9279"

@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { auditChannel } from "../src/channel.ts";
+import { auditChannel, auditChannelInternal } from "../src/channel.ts";
 import { channelReportMarkdown } from "../src/report.ts";
 import { attachFetchedTranscripts, openBrowser, parseJson3, parseTranscriptPanel, pickSpread, type BrowserReader } from "../src/ingest/transcripts.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
@@ -69,7 +69,7 @@ test("a reused outline in fetched captions is Fix first, never Stop; the same te
   const snap = await attachFetchedTranscripts(snapshot(12, { captions: "locked" }), noPages, { ...base, openBrowser: reader((id) => ({ text: templated(Number(id.slice(3))) })) });
   const fetched = auditChannel(snap).signals.find((s) => s.id === "script-repetition")!;
   assert.equal(fetched.level, "review");
-  assert.ok(fetched.score! > 40);
+  assert.ok(auditChannelInternal(snap).strengths["script-repetition"]! > 40);
   assert.match(fetched.summary, /shown as Fix first, not Stop/);
   const own = auditChannel({ ...snap, videos: snap.videos.map((v) => ({ ...v, transcriptSource: v.transcript ? ("file" as const) : undefined })) }).signals.find((s) => s.id === "script-repetition")!;
   assert.equal(own.level, "fail");
@@ -179,7 +179,9 @@ test("a partial snapshot never gets No flags: the report says it could not check
   const partial = auditChannel({ ...snap, incomplete: ["the upload history: YouTube answered HTTP 429."] });
   assert.equal(partial.verdict, "Not measured");
   assert.equal(partial.partial, true);
-  assert.equal(partial.overall.score, null);
+  assert.equal(partial.summary.verdict, "Not measured");
+  assert.deepEqual(partial.summary.partial, ["the upload history: YouTube answered HTTP 429."]);
+  assert.equal(clean.summary.partial, undefined);
   assert.deepEqual(partial.partialReasons, ["the upload history: YouTube answered HTTP 429."]);
   assert.match(partial.overall.summary, /could not be checked fully because YouTube blocked or lost part of the reads.*not a "No flags" result\. Run again later/);
   assert.match(partial.limits[0]!, /^Partial check:/);

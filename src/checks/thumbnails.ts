@@ -1,7 +1,7 @@
 import type { Config } from "../config.ts";
 import { hashDistance, isHash } from "../phash.ts";
-import type { Evidence, SignalResult, Video } from "../types.ts";
-import { levelFromScore, round, scoreFromRatio } from "../text.ts";
+import type { Evidence, CheckResult, Video } from "../types.ts";
+import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
 export const THUMBNAIL_SIMILARITY_ID = "thumbnail-similarity";
 
@@ -25,7 +25,7 @@ export function largestThumbnailGroup(hashes: string[], maxDistance: number): nu
  * about thumbnail layouts, and a consistent look is normal branding. It is cleared
  * when the scripts behind the videos are shown to differ.
  */
-export function checkThumbnails(videos: Video[], config: Config, scriptRepetitionLevel?: SignalResult["level"]): SignalResult {
+export function checkThumbnails(videos: Video[], config: Config, scriptRepetitionLevel?: CheckResult["level"]): CheckResult {
   const cfg = config.thresholds.thumbnailSimilarity;
   const base = {
     id: THUMBNAIL_SIMILARITY_ID,
@@ -35,13 +35,13 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
   };
   const hashed = videos.filter((v) => isHash(v.thumbnailHash));
   if (hashed.length < 5) {
-    return { ...base, level: "skipped", score: null, summary: `Needs the thumbnails of at least 5 videos; read ${hashed.length}.`, evidence: [], metrics: { thumbnails: hashed.length } };
+    return { ...base, level: "skipped", strength: null, summary: `Needs the thumbnails of at least 5 videos; read ${hashed.length}.`, evidence: [], metrics: { thumbnails: hashed.length } };
   }
   const group = largestThumbnailGroup(hashed.map((v) => v.thumbnailHash!), cfg.maxDistance);
   const share = group.length >= 3 ? group.length / hashed.length : 0;
-  // Never below "Fix first": the score stops at 41 even when every thumbnail matches.
-  const score = Math.max(scoreFromRatio(share, cfg.reviewShare, 1), 41);
-  const level = levelFromScore(score);
+  // Never below "Fix first": the strength stops at 41 even when every thumbnail matches.
+  const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
+  const level = levelFromStrength(strength);
   const cleared = scriptRepetitionLevel === "pass";
   const corroborated = scriptRepetitionLevel === "fail" || scriptRepetitionLevel === "review";
   const count = `${group.length} of ${hashed.length}`;
@@ -55,7 +55,7 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
   return {
     ...base,
     level: cleared && level !== "pass" ? "info" : level,
-    score: cleared ? Math.max(score, 71) : score,
+    strength: cleared ? Math.max(strength, 71) : strength,
     summary,
     fix:
       level === "pass" || cleared
