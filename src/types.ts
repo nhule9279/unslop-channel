@@ -65,6 +65,8 @@ export interface Video {
   category?: string;
   /** Text of public viewer comments, most relevant first. No author names are kept. */
   comments?: string[];
+  /** The video page says comments are turned off for this video. */
+  commentsOff?: boolean;
 }
 
 export interface ChannelSnapshot {

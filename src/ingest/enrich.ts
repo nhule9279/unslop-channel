@@ -107,7 +107,10 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
             cachePut("frames", v.id, JSON.stringify({ version: FRAME_CACHE_VERSION, maxSheets: opts.maxSheets, ...read.frames } satisfies CachedFrames));
         }
       }
-      if (opts.comments && !v.comments) v.comments = await fetchComments(pages, page);
+      if (opts.comments && !v.comments) {
+        if (page.commentsOff) v.commentsOff = true;
+        else v.comments = await fetchComments(pages, page);
+      }
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
       notes.push(`YouTube stopped answering after ${done} of ${sample.length} sampled videos (${err.message}) Nothing was retried. The checks ran on what had been read; run again later for the rest.`);

@@ -305,3 +305,15 @@ test("history cache: a sampled video is checked with the title on its own page",
   const v4 = snap.videos.find((v) => v.id === vid(4))!;
   assert.equal(v4.title, "Harbour story number 4");
 });
+
+test("watch page: comments turned off are told apart from comments that were not read", () => {
+  const offNotice = { messageRenderer: { text: { runs: [{ text: "Comments are turned off. " }, { text: "Learn more" }] } } };
+  const player = { videoDetails: { videoId: vid(1), title: "Harbour story number 1" } };
+  const turnedOff = parseWatchPage(vid(1), page({ contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [offNotice] } }] }, player))!;
+  assert.equal(turnedOff.commentsOff, true);
+  assert.equal(turnedOff.commentsToken, undefined);
+  // The same words in the page's own strings, as every watch page carries them, are not a notice.
+  const open = parseWatchPage(vid(1), page({ contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [more("comments-1")] } }], strings: { COMMENTS_DISABLED: "Comments are turned off." } }, player))!;
+  assert.equal(open.commentsOff, undefined);
+  assert.ok(open.commentsToken);
+});

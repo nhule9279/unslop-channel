@@ -35,7 +35,10 @@ export function checkComments(videos: Video[], config: Config): SignalResult {
   };
   const read = videos.filter((v) => (v.comments?.length ?? 0) >= 5);
   if (read.length < 5) {
-    return { ...base, level: "skipped", score: null, summary: `Needs at least 5 videos with 5 or more public comments; read ${read.length}.`, evidence: [], metrics: { videosWithComments: read.length } };
+    const off = videos.filter((v) => v.commentsOff).length;
+    const pagesRead = videos.filter((v) => v.commentsOff || v.comments !== undefined).length;
+    const why = off ? ` Comments are turned off on ${off} of ${pagesRead} videos read.` : "";
+    return { ...base, level: "skipped", score: null, summary: `Needs at least 5 videos with 5 or more public comments; read ${read.length}.${why}`, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
   }
   const byKind: Record<string, number> = {};
   const evidence: Evidence[] = [];

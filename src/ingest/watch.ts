@@ -15,6 +15,8 @@ export interface WatchPage {
   storyboardSpec?: string;
   /** Token for the first page of comments, when comments are open. */
   commentsToken?: string;
+  /** The page shows YouTube's notice that comments are turned off for this video. */
+  commentsOff?: true;
   config?: PageConfig;
 }
 
@@ -22,6 +24,18 @@ type Obj = Record<string, unknown>;
 const obj = (x: unknown): Obj => (x && typeof x === "object" ? (x as Obj) : {});
 const num = (x: unknown): number | undefined => (x !== undefined && x !== "" && Number.isFinite(Number(x)) ? Number(x) : undefined);
 const text = (x: unknown): string | undefined => (typeof x === "string" ? x : undefined);
+const runs = (x: unknown): string => {
+  const t = obj(x);
+  return text(t.simpleText) ?? (Array.isArray(t.runs) ? t.runs.map((r) => text(obj(r).text) ?? "").join("") : "");
+};
+
+/**
+ * Whether the page shows the "Comments are turned off" notice. The same words also sit in
+ * every watch page's interface strings, so only a rendered message block counts.
+ */
+function commentsTurnedOff(data: unknown): boolean {
+  return findAll(data, "messageRenderer").some((m) => /comments are (turned off|disabled)/i.test(runs(obj(m).text)));
+}
 
 export function parseWatchPage(id: string, html: string): WatchPage | undefined {
   const player = obj(jsonAfter(html, "var ytInitialPlayerResponse = "));
@@ -32,6 +46,7 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
   const tracks = obj(obj(player.captions).playerCaptionsTracklistRenderer).captionTracks;
   const data = jsonAfter(html, "var ytInitialData = ");
   const section = findAll(data, "itemSectionRenderer").find((s) => obj(s).sectionIdentifier === "comment-item-section");
+  const commentsToken = section ? tokensIn(section)[0] : undefined;
   return {
     id,
     title: text(details.title),
@@ -45,7 +60,8 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
       return { language: text(track.languageCode) ?? "", auto: track.kind === "asr", needsToken: /[?&]exp=xpe/.test(text(track.baseUrl) ?? ""), url: /^https:\/\/www\.youtube\.com\/api\/timedtext\?/.test(text(track.baseUrl) ?? "") ? text(track.baseUrl) : undefined };
     }),
     storyboardSpec: text(obj(obj(player.storyboards).playerStoryboardSpecRenderer).spec),
-    commentsToken: section ? tokensIn(section)[0] : undefined,
+    commentsToken,
+    ...(!commentsToken && commentsTurnedOff(data) ? { commentsOff: true as const } : {}),
     config: pageConfig(html),
   };
 }
