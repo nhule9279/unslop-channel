@@ -1,4 +1,5 @@
 // Pages are invented and only copy the shape of what a signed-out browser receives. No real channel is named.
+import "../src/platform-node.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";

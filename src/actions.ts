@@ -1,8 +1,10 @@
+import "./platform-node.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Pair } from "./checks/scripts.ts";
-import { loadConfig, resolveConfig, type Config } from "./config.ts";
+import { resolveConfig, type Config } from "./config.ts";
+import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
 import { attachTranscripts, loadSnapshot, readTextFile } from "./ingest/files.ts";
 import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";

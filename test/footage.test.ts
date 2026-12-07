@@ -1,4 +1,5 @@
 // Invented channels only. Frames are made-up hashes, not pictures of any real video.
+import "../src/platform-node.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkFootage, reuseShares, shotsOf, stillShare, withoutEdges } from "../src/checks/footage.ts";

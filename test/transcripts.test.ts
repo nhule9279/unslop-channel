@@ -1,4 +1,5 @@
 // Pages and scripts are invented. No real channel or video is named.
+import "../src/platform-node.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:http";

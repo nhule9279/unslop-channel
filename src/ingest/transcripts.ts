@@ -1,5 +1,5 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
-import { cacheGet, cachePut } from "./cache.ts";
+import { cacheGet, cachePut } from "../platform.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
 import { fetchWatchPage, type WatchPage } from "./watch.ts";
 

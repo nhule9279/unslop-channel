@@ -1,5 +1,5 @@
 import { continuation, findAll, getPage, jsonAfter, pageConfig, tokensIn, type PageFetcher } from "./pages.ts";
-import { cacheGet, cachePut } from "./cache.ts";
+import { cacheGet, cachePut } from "../platform.ts";
 import type { Video } from "../types.ts";
 
 /**

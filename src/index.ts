@@ -1,6 +1,8 @@
+import "./platform-node.ts";
 export * from "./types.ts";
 export { VERSION } from "./version.ts";
-export { DEFAULT_CONFIG, DEFAULT_BANNED_PHRASES, loadConfig, resolveConfig, type Config } from "./config.ts";
+export { DEFAULT_CONFIG, DEFAULT_BANNED_PHRASES, resolveConfig, type Config } from "./config.ts";
+export { loadConfig, CONFIG_FILES } from "./config-file.ts";
 export { auditChannel, rankFixes } from "./channel.ts";
 export { checkTitles, isTemplatePair, titleClusters } from "./checks/titles.ts";
 export { checkThumbnails, largestThumbnailGroup } from "./checks/thumbnails.ts";

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
+import "./platform-node.ts";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { channelCheck, compare, gate, readChannel } from "./actions.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { STAGES } from "./gate/index.ts";
 import { render } from "./report.ts";
