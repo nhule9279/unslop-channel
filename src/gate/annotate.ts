@@ -35,17 +35,19 @@ export interface EarlierScript {
 const minutes = (words: number) => (words / WORDS_PER_MINUTE) * 60;
 const endsSentence = (s: string) => /[.?!…]["”’)]?$/.test(s.trim());
 
-/** Timed captions merged into segments of about 15 to 30 seconds, broken at a sentence end when there is one. */
+/** Timed captions merged into segments of about 15 to 45 seconds, broken at a sentence end when the captions have punctuation. */
 export function segmentsFromCues(cues: Cue[]): Segment[] {
   const out: Segment[] = [];
   let cur: Segment | undefined;
+  // Captions with punctuation wait up to 45 seconds for a sentence end; automatic captions without any break every 30.
+  const maxSpan = cues.some((c) => /[.?!…]/.test(c.text)) ? 45 : 30;
   for (const c of cues) {
     if (!cur) {
       cur = { start: c.t, end: c.t, text: c.text, estimated: false };
       continue;
     }
     const span = c.t - cur.start;
-    if ((span >= 15 && endsSentence(cur.text)) || span >= 30) {
+    if ((span >= 15 && endsSentence(cur.text)) || span >= maxSpan) {
       out.push({ ...cur, end: c.t });
       cur = { start: c.t, end: c.t, text: c.text, estimated: false };
     } else cur.text = `${cur.text} ${c.text}`;

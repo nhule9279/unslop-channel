@@ -80,8 +80,8 @@ const SHARED = "the lighthouse keeper climbed one hundred and twelve steps every
 const fresh = (n: number, seed: string) => Array.from({ length: n }, (_, i) => `${seed}${i}`).join(" ");
 
 test("segments from timed captions use the caption times", () => {
-  const segs = segmentsFromCues([{ t: 0, text: "First line." }, { t: 8, text: "Second line." }, { t: 16, text: "Third line." }, { t: 20, text: "and on" }, { t: 47, text: "Last." }]);
-  assert.deepEqual(segs.map((s) => [s.start, s.estimated]), [[0, false], [16, false], [47, false]]);
+  const segs = segmentsFromCues([{ t: 0, text: "First line." }, { t: 8, text: "Second line." }, { t: 16, text: "Third line." }, { t: 20, text: "and on" }, { t: 62, text: "Last." }]);
+  assert.deepEqual(segs.map((s) => [s.start, s.estimated]), [[0, false], [16, false], [62, false]]);
   assert.equal(segs[0]!.text, "First line. Second line.");
 });
 
@@ -159,4 +159,12 @@ test("strengths are listed only when they are true", () => {
   assert.match(strengthsOf(ann({}), checks)[0]!.text, /^98% .* 4 earlier scripts/);
   assert.deepEqual(strengthsOf(ann({ sharedShare: 0.2, newOpening: false }), []).map((s) => s.id), []);
   assert.deepEqual(strengthsOf(ann({ sharedShare: null, newOpening: null, compared: 0 }), []).map((s) => s.id), []);
+});
+
+test("caption segments wait for a sentence end, up to 45 seconds; captions without punctuation break every 30", () => {
+  const cues = [{ t: 0, text: "Watch closely and count" }, { t: 28, text: "every change" }, { t: 33, text: "you see. Then compare." }, { t: 40, text: "Next part." }];
+  assert.deepEqual(segmentsFromCues(cues).map((s) => s.start), [0, 40]);
+  assert.equal(segmentsFromCues(cues)[0]!.text, "Watch closely and count every change you see. Then compare.");
+  const auto = [{ t: 0, text: "watch closely and count" }, { t: 28, text: "every change" }, { t: 33, text: "you see" }];
+  assert.deepEqual(segmentsFromCues(auto).map((s) => s.start), [0, 33]);
 });
