@@ -1,0 +1,159 @@
+// Pages are invented and only copy the shape of what a signed-out browser receives. No real channel is named.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import jpeg from "jpeg-js";
+import { Refused, findAll, jsonAfter, paced, pageConfig } from "../src/ingest/pages.ts";
+import { fetchUploads, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
+import { parseComments, parseWatchPage } from "../src/ingest/watch.ts";
+import { fetchChannel } from "../src/ingest/youtube.ts";
+import { isHash } from "../src/phash.ts";
+import { auditChannel } from "../src/channel.ts";
+
+const CH = "UCfictional0000000000000";
+const vid = (i: number) => `vid${String(i).padStart(8, "0")}`;
+const lockup = (i: number) => ({
+  lockupViewModel: {
+    contentId: vid(i),
+    contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+    contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: "13:18" } }] } }] } },
+    metadata: { lockupMetadataViewModel: { title: { content: `Harbour story number ${i} {with a brace}` }, metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "Tidepool Atlas" } }] }, { metadataParts: [{ text: { content: "1.4K" }, accessibilityLabel: `${i + 1}.4 thousand views` }] }] } } } },
+  },
+});
+const more = (token: string) => ({ continuationItemRenderer: { continuationEndpoint: { continuationCommand: { token } } } });
+const CONFIG = `"INNERTUBE_API_KEY":"key-123","INNERTUBE_CLIENT_VERSION":"2.20261201.00.00"`;
+const page = (data: unknown, player?: unknown) => `<html><script>ytcfg.set({${CONFIG}});</script>${player ? `<script>var ytInitialPlayerResponse = ${JSON.stringify(player)};</script>` : ""}<script>var ytInitialData = ${JSON.stringify(data)};</script></html>`;
+const playlist = page({ contents: [...Array.from({ length: 20 }, (_, i) => lockup(i)), more("page-2")] });
+const page2 = { onResponseReceivedActions: [{ appendContinuationItemsAction: { continuationItems: Array.from({ length: 5 }, (_, i) => lockup(20 + i)) } }] };
+const SPEC = "https://i.ytimg.com/sb/x/storyboard3_L$L/$N.jpg?sqp=q|48#27#100#10#10#0#default#rs$A|64#36#12#2#2#2000#M$M#rs$B";
+const watch = (i: number, captions = true) =>
+  page(
+    { contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [more(`comments-${i}`)] } }] },
+    {
+      videoDetails: { videoId: vid(i), title: `Harbour story number ${i}`, lengthSeconds: "798", viewCount: "1443", shortDescription: `What story ${i} covers.` },
+      microformat: { playerMicroformatRenderer: { publishDate: `2026-0${1 + (i % 9)}-1${i % 9}T07:47:33-08:00` } },
+      captions: captions ? { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: "en", kind: "asr", baseUrl: "https://www.youtube.com/api/timedtext?v=x&exp=xpe&lang=en" }] } } : undefined,
+      storyboards: { playerStoryboardSpecRenderer: { spec: SPEC } },
+    },
+  );
+const comments = (texts: string[]) => ({ frameworkUpdates: { entityBatchUpdate: { mutations: [{ payload: { somethingElse: {} } }, ...texts.map((t, k) => ({ payload: { commentEntityPayload: { properties: { content: { content: t }, replyLevel: k === 1 ? 1 : 0, authorButtonA11y: "@someone" } } } }))] } } });
+const FEED = `<feed><yt:channelId>${CH.slice(2)}</yt:channelId><title>Tidepool Atlas</title>${[0, 1, 2].map((i) => `<entry><yt:videoId>${vid(i)}</yt:videoId><title>Harbour story number ${i}</title><published>2026-11-0${i + 1}T10:00:00+00:00</published><media:group><media:description>From the feed ${i}</media:description></media:group></entry>`).join("")}</feed>`;
+
+function stub(over: Record<string, () => { status: number; body: string }> = {}) {
+  const calls: string[] = [];
+  const fetcher = async (url: string, init?: { body?: string }) => {
+    calls.push(init?.body ? `${url} ${JSON.parse(init.body).continuation}` : url);
+    for (const [part, make] of Object.entries(over))
+      if (url.includes(part)) {
+        const r = make();
+        return { ok: r.status === 200, status: r.status, text: async () => r.body };
+      }
+    const ok = (body: string) => ({ ok: true, status: 200, text: async () => body });
+    if (url.includes("feeds/videos.xml")) return ok(FEED);
+    if (url.includes("/playlist?list=UU")) return ok(playlist);
+    if (url.includes("/youtubei/v1/browse")) return ok(JSON.stringify(page2));
+    if (url.includes("/youtubei/v1/next")) return ok(JSON.stringify(comments(["First comment", "a reply", "ai voice again", "Third comment", "Fourth", "Fifth", "Sixth"])));
+    const m = url.match(/watch\?v=vid0*(\d+)/);
+    if (m) return ok(watch(Number(m[1])));
+    return { ok: false, status: 404, text: async () => "" };
+  };
+  return { fetcher, calls };
+}
+// A 2 x 2 sheet whose four frames differ from each other and from video to video.
+function sheet(seed: number): Uint8Array {
+  const [w, h] = [128, 72];
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const cell = (y >= 36 ? 2 : 0) + (x >= 64 ? 1 : 0);
+      const p = (y * w + x) * 4;
+      data[p] = data[p + 1] = data[p + 2] = Math.round(128 + 110 * Math.sin((x * (cell + 2 + seed)) / 17) * Math.cos((y * (seed + 3)) / (5 + cell)));
+      data[p + 3] = 255;
+    }
+  return jpeg.encode({ data, width: w, height: h }, 90).data;
+}
+
+test("page helpers: embedded JSON, deep search and the page's own client settings", () => {
+  assert.deepEqual(jsonAfter('x var ytInitialData = {"a":{"b":"} tricky \\" {"}}; rest', "var ytInitialData = "), { a: { b: '} tricky " {' } });
+  assert.equal(jsonAfter("nothing here", "var ytInitialData = "), undefined);
+  assert.deepEqual(findAll({ a: [{ k: 1 }, { z: { k: 2 } }] }, "k"), [1, 2]);
+  assert.deepEqual(pageConfig(playlist), { apiKey: "key-123", clientVersion: "2.20261201.00.00" });
+});
+
+test("uploads: the whole history is listed across pages, with lengths and rounded views", async () => {
+  assert.equal(parseViewCount("1.4 thousand views"), 1400);
+  assert.equal(parseViewCount("190 views"), 190);
+  assert.equal(parseViewCount("2.3 million views"), 2_300_000);
+  assert.equal(parseViewCount("No views"), 0);
+  assert.equal(parseClock("1:02:03"), 3723);
+  assert.equal(parseClock("LIVE"), undefined);
+  assert.equal(parseUploads({ x: [{ lockupViewModel: { contentId: "PLnotavideo", contentType: "LOCKUP_CONTENT_TYPE_PLAYLIST", metadata: { lockupMetadataViewModel: { title: { content: "A playlist" } } } } }] }).length, 0);
+  const { fetcher, calls } = stub();
+  const videos = await fetchUploads(fetcher, CH, 2000);
+  assert.equal(videos.length, 25);
+  assert.deepEqual(videos[3], { id: vid(3), title: "Harbour story number 3 {with a brace}", views: 4400, durationSeconds: 798 });
+  assert.equal(calls.length, 2);
+  assert.match(calls[1]!, /browse.* page-2$/);
+  assert.equal((await fetchUploads(stub().fetcher, CH, 10)).length, 10);
+  await assert.rejects(fetchUploads(stub({ "/playlist": () => ({ status: 429, body: "" }) }).fetcher, CH, 10), Refused);
+});
+
+test("watch page: date, length, captions that need a verified browser, storyboard and comments token", () => {
+  const w = parseWatchPage(vid(3), watch(3))!;
+  assert.equal(w.publishedAt, "2026-04-13T15:47:33.000Z");
+  assert.equal(w.durationSeconds, 798);
+  assert.equal(w.views, 1443);
+  assert.deepEqual(w.captionTracks, [{ language: "en", auto: true, needsToken: true }]);
+  assert.equal(w.storyboardSpec, SPEC);
+  assert.equal(w.commentsToken, "comments-3");
+  assert.equal(parseWatchPage("x", "<html>consent</html>"), undefined);
+  assert.deepEqual(parseComments(comments(["One", "a reply", "Three"]), 20), ["One", "Three"]);
+  assert.deepEqual(parseComments({}, 20), []);
+});
+
+test("a channel is read without a key: history, dates, frames and comments, for the sampled videos only", async () => {
+  const { fetcher, calls } = stub();
+  const sheets: string[] = [];
+  const snap = await fetchChannel(CH, { fetcher, history: true, frames: true, comments: true, recentVideos: 6, mostViewedVideos: 2, imageFetcher: async (url) => (url.includes("/sb/") ? (sheets.push(url), sheet(sheets.length)) : null) });
+  assert.equal(snap.source, "public-pages");
+  assert.equal(snap.videos.length, 25);
+  // Feed videos keep the feed's exact date; sampled older ones get theirs from the video page.
+  assert.equal(snap.videos[0]!.publishedAt, "2026-11-01T10:00:00+00:00");
+  assert.equal(snap.videos[0]!.description, "From the feed 0");
+  const read = snap.videos.filter((v) => v.frames);
+  assert.equal(read.length, 8);
+  assert.equal(calls.filter((c) => c.includes("watch?v=")).length, 8);
+  assert.ok(read.every((v) => v.publishedAt && v.frames!.hashes.length === 12 && v.frames!.hashes.every(isHash) && v.frames!.intervalSeconds === 2));
+  assert.deepEqual(read[0]!.comments, ["First comment", "ai voice again", "Third comment", "Fourth", "Fifth", "Sixth"]);
+  // The two most viewed older videos are the ones with the highest listed views.
+  assert.ok(snap.videos[24]!.frames && snap.videos[23]!.frames && !snap.videos[22]!.frames);
+  assert.equal(sheets.length, 24);
+  assert.match(snap.notes!.join(" "), /8 of 8 sampled videos have captions on YouTube, but YouTube only serves caption text to a verified browser/);
+  const report = auditChannel(snap);
+  assert.equal(report.signals.find((s) => s.id === "visual-reuse")!.level, "pass");
+  assert.equal(report.signals.find((s) => s.id === "viewer-complaints")!.level, "pass");
+  assert.ok(report.limits.some((l) => /25 videos were listed from the channel's public pages/.test(l)));
+});
+
+test("when YouTube refuses, reading stops there, nothing is retried and the report says so", async () => {
+  let watched = 0;
+  const { fetcher, calls } = stub({ "watch?v=": () => (++watched > 2 ? { status: 429, body: "" } : { status: 200, body: watch(watched) }) });
+  const snap = await fetchChannel(CH, { fetcher, history: true, frames: false, comments: true, recentVideos: 6, mostViewedVideos: 0, imageFetcher: null });
+  assert.equal(calls.filter((c) => c.includes("watch?v=")).length, 3);
+  assert.equal(snap.videos.filter((v) => v.comments).length, 2);
+  assert.match(snap.notes!.join(" "), /YouTube stopped answering after 2 of 6 sampled videos \(YouTube answered HTTP 429\.\) Nothing was retried/);
+  const blocked = await fetchChannel(CH, { fetcher: stub({ "/playlist": () => ({ status: 403, body: "" }) }).fetcher, history: true, frames: false, comments: false, imageFetcher: null });
+  assert.equal(blocked.source, "rss");
+  assert.equal(blocked.videos.length, 3);
+  assert.match(blocked.notes![0]!, /upload history could not be read/);
+});
+
+test("the readers can be turned off, and requests are spaced out", async () => {
+  const { fetcher, calls } = stub();
+  const snap = await fetchChannel(CH, { fetcher, history: false, frames: false, comments: false, imageFetcher: null });
+  assert.equal(snap.source, "rss");
+  assert.deepEqual(calls, [`https://www.youtube.com/feeds/videos.xml?channel_id=${CH}`]);
+  const at: number[] = [];
+  const slow = paced(async () => (at.push(Date.now()), { ok: true, status: 200, text: async () => "" }), 40);
+  await Promise.all([slow("a"), slow("b"), slow("c")]);
+  assert.ok(at[1]! - at[0]! >= 35 && at[2]! - at[1]! >= 35);
+});

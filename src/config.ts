@@ -19,10 +19,16 @@ export interface Config {
   mostViewedVideos: number;
   /** Below this many videos a channel gets no verdict and no score: there is too little to judge. */
   minVideos: number;
+  /** What a channel check reads from public YouTube pages beyond the feed. Each can be turned off. */
+  fetch: { history: boolean; frames: boolean; comments: boolean; maxSheetsPerVideo: number };
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
     /** maxDistance: how many of the 64 hash bits two thumbnails may differ by and still count as one layout. */
     thumbnailSimilarity: { maxDistance: number; reviewShare: number };
+    /** maxDistance: hash bits two frames may differ by and still be the same shot. edgeSeconds: start and end of a video left out, where an intro or outro sits. */
+    visualReuse: { maxDistance: number; edgeSeconds: number; reviewShare: number };
+    /** minPerVideo: complaint comments a video needs before it counts. */
+    viewerComplaints: { minPerVideo: number; reviewShare: number };
     scriptRepetition: { shingleSize: number; introOutroWords: number; review: number; fail: number };
     massProduction: { burstMinutes: number; reviewShare: number; failShare: number; maxPerDayReview: number; perDayBurst: number; perDayShareReview: number };
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
@@ -50,9 +56,12 @@ export const DEFAULT_CONFIG: Config = {
   recentVideos: 20,
   mostViewedVideos: 10,
   minVideos: 5,
+  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12 },
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
+    visualReuse: { maxDistance: 6, edgeSeconds: 20, reviewShare: 0.3 },
+    viewerComplaints: { minPerVideo: 2, reviewShare: 0.3 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },
     massProduction: { burstMinutes: 10, reviewShare: 0.1, failShare: 0.3, maxPerDayReview: 5, perDayBurst: 3, perDayShareReview: 0.5 },
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },

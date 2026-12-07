@@ -25,18 +25,28 @@ Be findable where creators and agent users already look.
 - [ ] awesome-mcp-servers (after Glama is live)
 - [ ] Claude plugin directory (deferred until the account meets the directory's verification requirement)
 
+### 2. Full history, frames and comments without a key
+
+Built and waiting for a live run and calibration before release.
+
+- [x] Fix: fewer than 5 videos gives "Not measured"; one weak flag alone is a note; a finished run exits 0
+- [x] Whole upload history from the public uploads page
+- [x] Reused footage measured on YouTube's preview frames (no video download)
+- [x] Viewer complaints from the first page of public comments, lowest weight
+- [ ] Live run on real channels, then thresholds from the calibration run
+
 ## Next
 
-### 2. Transcripts and repeated scripts
+### 3. Transcripts and repeated scripts
 
-Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item makes it the normal path.
+Script repetition is the signal with the strongest basis in policy, and today it only runs when the user prepares a transcript folder. This item was meant to make it the normal path by reading public captions. A test on 2026-12-07 showed YouTube now serves caption text only to a verified browser, so the plan below is on hold until a route is chosen that does not get around that check.
 
 - Unslop reads the public caption text of each sampled video by default. No sign-in, no key, and a switch to turn it off.
 - A file the creator provides (their own script or a caption file) always wins over fetched captions.
 - No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
 - Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
 
-### 3. Hosted MCP for chat apps (paid service)
+### 4. Hosted MCP for chat apps (paid service)
 
 For creators who use ChatGPT or Claude on the web and have no terminal.
 
@@ -53,7 +63,7 @@ Not ordered yet. Each needs written requirements first.
 - `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - Policy change watch
 - Open dataset of scores and outcomes, opt-in only
-- Measuring reused footage from the video file, beyond the declared manifest
+- Measuring reused footage from the creator's own video file, beyond preview frames and the declared manifest
 - Thumbnails that share a style without being the same picture, if a way is found that does not flag consistent branding
 - More languages for stock phrases, sensitive-topic detection and rubrics
 

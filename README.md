@@ -69,9 +69,10 @@ YouTube publishes no numbers for any of these: no similarity percentage, no vide
 *"Is this channel at risk of losing monetization?"*
 
 ```bash
-npx unslop-channel check @handle                      # newest ~15 videos, no key
+npx unslop-channel check @handle                      # whole upload history, no key
 npx unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
-YOUTUBE_API_KEY=... npx unslop-channel check @handle  # whole channel
+npx unslop-channel check @handle --feed-only          # newest ~15 videos, fewest requests
+YOUTUBE_API_KEY=... npx unslop-channel check @handle  # video list from the official API
 npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
 ```
 
@@ -79,15 +80,17 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 |---|---|---|
 | Title templating | Generic or Repetitive Content | measured |
 | Look-alike thumbnails: one layout reused across videos | Generic or Repetitive Content | measured |
+| Reused footage: the same shots in several videos, measured on preview frames | Reused Content, Generic or Repetitive Content | measured |
 | Script repetition (needs your transcripts) | Generic or Repetitive Content | measured |
 | Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
+| Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
 | Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization. A title or thumbnail pattern standing alone is shown as a note and does not set the result: it counts when the scripts repeat too, or when titles and thumbnails are both flagged. A channel with fewer than 5 videos gets "Not measured", never "No flags".
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -206,8 +209,10 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ## Your data
 
 - Everything runs locally. Nothing is uploaded, and there is no telemetry.
-- Without a key, the only network requests go to `youtube.com` for the channel's public feed and to YouTube's image host `i.ytimg.com` for the public thumbnail of each video. A thumbnail is reduced to a 64-bit hash in memory; the picture is not saved. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
-- With `YOUTUBE_API_KEY`, requests go only to the official YouTube Data API on `googleapis.com`, plus the same thumbnail reads. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
+- Without a key, network requests go only to `youtube.com` and to YouTube's image host `i.ytimg.com`. From `youtube.com`: the channel's public feed, its public uploads playlist page (the whole upload history), and, for the sampled videos only (20 newest plus 10 most viewed by default), the public video page and the first page of its comments. From `i.ytimg.com`: each video's public thumbnail, and for the sampled videos the small preview frames YouTube shows over the progress bar. Pictures are reduced to 64-bit hashes in memory and are not saved. No video or audio is downloaded, comment authors are not read, and caption text is not read.
+- Apart from the feed, these page reads are outside the official API. They are paced one at a time, never retried, and stop at the first refusal, which the report then states. Turn them off with `--no-history`, `--no-frames`, `--no-comments` or all at once with `--feed-only`, or for good with `fetch:` in `unslop.config.yaml`.
+- A saved snapshot (`snapshot` command) holds the frame hashes and the comment text of the sampled videos. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
+- With `YOUTUBE_API_KEY`, the video list comes from the official YouTube Data API on `googleapis.com`. Thumbnails, preview frames and comments are read as above unless turned off. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
 - Read-only: Unslop never posts, edits or changes anything on a channel.
 
@@ -215,7 +220,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 
 - Generate videos, scripts, voices or thumbnails.
 - "Humanize" a script to slip past AI detectors. Every suggested fix adds real value: a source, a new angle, original footage, an honest disclosure.
-- Download captions from channels you do not own. Bring your own transcripts.
+- Download video or audio, or get around a block. YouTube currently serves caption text only to a verified browser, so Unslop does not read captions: bring your own transcripts.
 - Predict revenue, RPM or virality.
 
 ## How it is built
@@ -224,7 +229,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 ingest  ->  checks  ->  score  ->  report
 ```
 
-- `src/ingest/` reads a channel (public feed, Data API, or a JSON snapshot) and draft files.
+- `src/ingest/` reads a channel (public feed and pages, Data API, or a JSON snapshot) and draft files.
 - `src/checks/` and `src/gate/` are small pure functions: data in, score and evidence out. No network, no model.
 - `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins (a lone title or thumbnail flag is only a note), top three fixes ranked.
 - `src/report.ts` renders Markdown, JSON or a self-contained HTML page.
@@ -246,6 +251,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [x] Golden set built from YouTube's published allowed and not-allowed examples
 - [x] AI avatar presenters in the cut gate
 - [x] Thumbnail similarity (perceptual hashing)
+- [x] Whole upload history, reused footage from preview frames, viewer complaints, all without a key
 - [ ] Evidence pack export for Partner Program applications and appeals
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch

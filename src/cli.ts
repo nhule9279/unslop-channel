@@ -36,10 +36,15 @@ Options
   --previous <folder>     Earlier scripts of the channel (script stage)
   --judgments <file>      Reviewer verdicts to include: [{ "id", "verdict", "note" }]
   --config <file>         Channel config (default: unslop.config.yaml if present)
-  --max-videos <n>        With an API key: how many videos to fetch (default 50)
+  --max-videos <n>        How many videos to list (default: 50 with an API key, the whole
+                          upload history without one)
+  --no-history            Do not read the upload history page; newest ~15 videos only
+  --no-frames             Do not read preview frames of the sampled videos
+  --no-comments           Do not read viewer comments of the sampled videos
+  --feed-only             All three of the above: only the public feed and thumbnails
 
 Environment
-  YOUTUBE_API_KEY         Optional. Without it, only the newest ~15 videos are read.
+  YOUTUBE_API_KEY         Optional. With it the video list comes from the official API.
 
   --exit-code             Make the result the exit code: 1 for Fix first, 2 for Stop.
                           For CI steps that should fail on a flag
@@ -51,8 +56,10 @@ Exit code 3 always means the run itself failed.
 
 const SETUP = `A YouTube Data API key is free and optional.
 
-Without a key   unslop-channel reads the channel's public feed: the newest ~15 videos.
-With a key      it reads the whole channel, video lengths and the About page.
+Without a key   unslop-channel lists the channel's videos from its public pages
+                (feed and uploads playlist).
+With a key      the list, the video lengths and the About page come from the official API.
+Either way, preview frames and comments of the sampled videos come from public video pages.
 
 1. Open https://console.cloud.google.com/ and create a project.
 2. In "APIs & Services" > "Library", enable "YouTube Data API v3".
@@ -87,12 +94,23 @@ async function main(argv: string[]): Promise<number> {
       config: { type: "string" },
       "max-videos": { type: "string" },
       "exit-code": { type: "boolean" },
+      "no-history": { type: "boolean" },
+      "no-frames": { type: "boolean" },
+      "no-comments": { type: "boolean" },
+      "feed-only": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
   });
   const [cmd, ...rest] = positionals;
   // A finished run is a success. The result only becomes the exit code when asked for.
+  const reads = {
+    noHistory: values["no-history"] || values["feed-only"],
+    noFrames: values["no-frames"] || values["feed-only"],
+    noComments: values["no-comments"] || values["feed-only"],
+    // Progress goes to stderr so that a report piped from stdout stays clean.
+    onProgress: process.stderr.isTTY ? (m: string) => process.stderr.write(`\r\x1b[K${m}`) : undefined,
+  };
   const resultCode = (code: 0 | 1 | 2): number => (values["exit-code"] ? code : 0);
   if (values.version) return emit(`${VERSION}\n`), 0;
   if (values.help || !cmd || cmd === "help") return emit(HELP), 0;
@@ -114,7 +132,9 @@ async function main(argv: string[]): Promise<number> {
       configPath: values.config,
       judgmentsPath: values.judgments,
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
+      ...reads,
     });
+    if (reads.onProgress) process.stderr.write("\r\x1b[K");
     emit(render(report, format), values.out);
     return resultCode(report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0);
   }
@@ -132,7 +152,19 @@ async function main(argv: string[]): Promise<number> {
 
   if (cmd === "snapshot") {
     if (!rest[0]) throw new Error("Usage: unslop-channel snapshot <channel> [--out file.json]");
-    const snap = await fetchChannel(rest[0], { apiKey: process.env.YOUTUBE_API_KEY, maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined });
+    const { config } = loadConfig(values.config);
+    const snap = await fetchChannel(rest[0], {
+      apiKey: process.env.YOUTUBE_API_KEY,
+      maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
+      history: config.fetch.history && !reads.noHistory,
+      frames: config.fetch.frames && !reads.noFrames,
+      comments: config.fetch.comments && !reads.noComments,
+      maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
+      recentVideos: config.recentVideos,
+      mostViewedVideos: config.mostViewedVideos,
+      onProgress: reads.onProgress,
+    });
+    if (reads.onProgress) process.stderr.write("\r\x1b[K");
     emit(JSON.stringify(snap, null, 2) + "\n", values.out);
     return 0;
   }

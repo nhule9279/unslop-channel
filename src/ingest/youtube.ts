@@ -1,16 +1,21 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
+import { enrichSample } from "./enrich.ts";
+import { paced, Refused, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
+import { fetchUploads } from "./uploads.ts";
 
 /**
- * Two ways to read a public channel:
- *  - no key: the channel's public Atom feed (newest ~15 videos)
+ * Two ways to list a public channel's videos:
+ *  - no key: the public Atom feed (newest ~15, with exact dates) plus the public uploads
+ *    playlist page (the whole history, without dates)
  *  - YOUTUBE_API_KEY set: the official YouTube Data API v3 (whole channel)
- * Either way the public thumbnail of each video is read from YouTube's image host
- * (i.ytimg.com) and reduced to a 64-bit hash for the look-alike check.
- * Nothing is sent anywhere else. The key is read from the environment only.
+ * Then, for the sampled videos only, the public video page is read for the exact date,
+ * preview frames and the first page of comments (see enrich.ts), and every video's public
+ * thumbnail is read from YouTube's image host (i.ytimg.com). Pictures are reduced to 64-bit
+ * hashes in memory. Nothing is sent anywhere else. The key is read from the environment only.
  */
 
-export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+export type Fetcher = PageFetcher;
 
 const CHANNEL_ID = /UC[\w-]{22}/;
 
@@ -179,12 +184,58 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
   };
 }
 
-export async function fetchChannel(input: string, opts: { apiKey?: string; maxVideos?: number; fetcher?: Fetcher; imageFetcher?: ImageFetcher | null } = {}): Promise<ChannelSnapshot> {
+export interface FetchOptions {
+  apiKey?: string;
+  maxVideos?: number;
+  fetcher?: Fetcher;
+  imageFetcher?: ImageFetcher | null;
+  /** Read the whole upload history from the public uploads playlist page (no-key mode). Default true. */
+  history?: boolean;
+  /** Read preview frames of the sampled videos. Default true. */
+  frames?: boolean;
+  /** Read the first page of public comments of the sampled videos. Default true. */
+  comments?: boolean;
+  maxSheetsPerVideo?: number;
+  recentVideos?: number;
+  mostViewedVideos?: number;
+  onProgress?: (message: string) => void;
+}
+
+/** The feed's videos keep their exact dates; the uploads list adds the older videos and the lengths. */
+export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSnapshot {
+  const listed = new Map(uploads.map((v) => [v.id, v]));
+  const inFeed = new Set(feed.videos.map((v) => v.id));
+  const newest = feed.videos.map((v) => ({ ...v, durationSeconds: v.durationSeconds ?? listed.get(v.id)?.durationSeconds }));
+  return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
+}
+
+export async function fetchChannel(input: string, opts: FetchOptions = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
-  const fetcher: Fetcher = opts.fetcher ?? ((url) => fetch(url, { headers: { "user-agent": "unslop-channel" } }));
-  const snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
-  // With a stand-in page fetcher (tests, adapters) thumbnails are only read through a stand-in image fetcher. Pass null to skip them.
-  const imageFetcher = opts.imageFetcher === undefined ? (opts.fetcher ? null : defaultImageFetcher) : opts.imageFetcher;
+  const standIn = opts.fetcher !== undefined;
+  const fetcher: Fetcher = opts.fetcher ?? paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
+  let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
+  // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
+  const wants = (flag: boolean | undefined) => flag ?? !standIn;
+  if (!opts.apiKey && wants(opts.history)) {
+    try {
+      opts.onProgress?.("Reading the upload history");
+      snapshot = mergeUploads(snapshot, await fetchUploads(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000));
+    } catch (err) {
+      if (!(err instanceof Refused)) throw err;
+      snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `The upload history could not be read (${err.message}) Only the newest videos from the public feed were checked.`] };
+    }
+  }
+  // With a stand-in page fetcher thumbnails are only read through a stand-in image fetcher. Pass null to skip them.
+  const imageFetcher = opts.imageFetcher === undefined ? (standIn ? null : defaultImageFetcher) : opts.imageFetcher;
+  if (wants(opts.frames) || wants(opts.comments))
+    snapshot = await enrichSample(snapshot, fetcher, imageFetcher, {
+      frames: wants(opts.frames),
+      comments: wants(opts.comments),
+      maxSheets: opts.maxSheetsPerVideo ?? 12,
+      recentVideos: opts.recentVideos ?? 20,
+      mostViewedVideos: opts.mostViewedVideos ?? 10,
+      onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
+    });
   const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher) : snapshot;
   return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }

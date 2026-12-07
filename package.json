@@ -59,6 +59,7 @@
     "url": "https://github.com/nhule9279/unslop-channel/issues"
   },
   "dependencies": {
+    "@jsquash/webp": "^1.5.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "jpeg-js": "^0.4.4",
     "yaml": "^2.9.1",

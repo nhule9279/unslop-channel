@@ -50,13 +50,22 @@ export interface Video {
   transcript?: string;
   /** 64-bit perceptual hash of the thumbnail, as 16 hex characters. Filled in when a channel is fetched. */
   thumbnailHash?: string;
+  /**
+   * Small preview frames of the video, in time order, each reduced to a 64-bit perceptual hash.
+   * A frame that is one flat colour (a fade, a black card) is kept as "" so that the timing stays right.
+   */
+  frames?: { intervalSeconds: number; hashes: string[] };
+  /** Text of public viewer comments, most relevant first. No author names are kept. */
+  comments?: string[];
 }
 
 export interface ChannelSnapshot {
   channel: { id: string; title: string; url?: string; about?: string };
-  /** Where the data came from: "rss", "youtube-data-api", or "file". */
+  /** Where the data came from: "public-pages", "rss" (feed only), "youtube-data-api", or "file". */
   source: string;
   fetchedAt?: string;
+  /** What the reader could not get, in plain words. Shown under the report's limits. */
+  notes?: string[];
   videos: Video[];
 }
 
