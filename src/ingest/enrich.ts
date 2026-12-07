@@ -17,6 +17,37 @@ export interface EnrichOptions {
   mostViewedVideos: number;
   /** Called after each video, for a progress line. */
   onProgress?: (done: number, total: number) => void;
+  /** The run's clock, in ms. Tests set it. */
+  now?: number;
+}
+
+/** Bump when the kept comments change shape, so that older entries are read again. */
+const COMMENTS_CACHE_VERSION = 1;
+const DAY_MS = 86_400_000;
+/** Comments are reused only for videos older than this, and only for this long (#61). */
+const COMMENTS_MIN_VIDEO_AGE_DAYS = 14;
+const COMMENTS_CACHE_DAYS = 3;
+
+interface CachedComments {
+  version: number;
+  readAt: string;
+  comments: string[];
+}
+
+function cachedComments(id: string, publishedAt: string | undefined, now: number): string[] | undefined {
+  const published = publishedAt ? Date.parse(publishedAt) : NaN;
+  if (!(now - published > COMMENTS_MIN_VIDEO_AGE_DAYS * DAY_MS)) return undefined;
+  try {
+    const raw = cacheGet("comments", id);
+    if (!raw) return undefined;
+    const c = JSON.parse(raw) as CachedComments;
+    const age = now - Date.parse(c.readAt);
+    if (c.version !== COMMENTS_CACHE_VERSION || !(age >= 0 && age < COMMENTS_CACHE_DAYS * DAY_MS)) return undefined;
+    if (!Array.isArray(c.comments) || !c.comments.every((t) => typeof t === "string")) return undefined;
+    return c.comments;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Bump when the frame hashes change, so that frames cached by an older version are read again. */
@@ -79,6 +110,8 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
   const notes = [...(snapshot.notes ?? [])];
   let done = 0;
   let fromCache = 0;
+  let commentsFromCache = 0;
+  const now = opts.now ?? Date.now();
   for (const picked of sample) {
     const v = byId.get(picked.id)!;
     try {
@@ -108,8 +141,16 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
         }
       }
       if (opts.comments && !v.comments) {
+        // Turned-off comments come from the watch page, read every run, so they are never cached.
+        const kept = page.commentsOff || !opts.cache ? undefined : cachedComments(v.id, v.publishedAt, now);
         if (page.commentsOff) v.commentsOff = true;
-        else v.comments = await fetchComments(pages, page);
+        else if (kept) {
+          v.comments = kept;
+          commentsFromCache++;
+        } else {
+          v.comments = await fetchComments(pages, page);
+          if (opts.cache && v.comments) cachePut("comments", v.id, JSON.stringify({ version: COMMENTS_CACHE_VERSION, readAt: new Date(now).toISOString(), comments: v.comments } satisfies CachedComments));
+        }
       }
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
@@ -119,5 +160,6 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
     opts.onProgress?.(++done, sample.length);
   }
   if (fromCache) notes.push(`Preview frames of ${fromCache} ${fromCache === 1 ? "video" : "videos"} came from this machine's cache; run with --no-cache to read them again.`);
+  if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days); run with --no-cache to read them again.`);
   return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
 }

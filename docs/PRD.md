@@ -194,6 +194,7 @@ Still open:
 - **Frames.** The preview pictures YouTube shows over the progress bar are public storyboard sheets on the image host: 40 to 300 frames a video, up to 320 x 180, 15 to 40 KB a sheet. The whole video is covered, the video itself is never downloaded, and each frame is kept only as a 64-bit hash. Downloading videos with a separate tool was considered and rejected: 50 to 500 MB and minutes per video, more blocking, and against the non-goal above.
 - **Comments.** The first page of public comments per sampled video, text only, no author names. Lowest weight of any signal.
 - **Rules for all three.** One request at a time, no retries, stop at the first refusal and say so in the report. Switches: `--no-history`, `--no-frames`, `--no-comments`, `--feed-only`, and `fetch:` in the config. No third-party data service at runtime.
+- **Machine cache.** The upload list (ids, titles, lengths, rounded views) is kept for up to 7 days, so a later run reads only the first page and new videos. Frame hashes are kept too, and the first page of comments of videos older than 14 days for up to 3 days. Sampled videos' watch pages (title, description, views) are read every run, so a fix shows at once. `--no-cache` turns all of it off.
 - **Open before release.** Thresholds for reused footage and viewer complaints are first estimates; the calibration run decides whether they stay.
 
 

@@ -317,3 +317,74 @@ test("watch page: comments turned off are told apart from comments that were not
   assert.equal(open.commentsOff, undefined);
   assert.ok(open.commentsToken);
 });
+
+// Comments cache (#61). Every test uses its own temporary cache folder.
+const DEC7 = Date.parse("2026-12-07T10:00:00Z");
+const commentsRun = (fetcher: ReturnType<typeof stub>["fetcher"], opts: { cache?: boolean; now?: number } = {}) =>
+  fetchChannel(CH, { fetcher, history: true, frames: false, comments: true, cache: opts.cache ?? true, recentVideos: 5, mostViewedVideos: 0, now: opts.now ?? DEC7 });
+const commentCalls = (calls: string[]) => calls.filter((c) => c.includes("/youtubei/v1/next")).length;
+const watchCalls = (calls: string[]) => calls.filter((c) => c.includes("watch?v=")).length;
+const commentsOf = (snap: { videos: { id: string; comments?: string[]; commentsOff?: true }[] }) => snap.videos.filter((v) => v.comments || v.commentsOff).map((v) => [v.id, v.comments ?? "off"]);
+
+test("comments cache: a second run reuses older videos' comments and still reads every watch page", async () => {
+  await inCache(async () => {
+    const first = stub();
+    const a = await commentsRun(first.fetcher);
+    assert.equal(commentCalls(first.calls), 5);
+    const second = stub();
+    const b = await commentsRun(second.fetcher, { now: DEC7 + 86_400_000 });
+    assert.equal(commentCalls(second.calls), 0);
+    assert.equal(watchCalls(second.calls), 5);
+    assert.deepEqual(commentsOf(b), commentsOf(a));
+    assert.match(b.notes!.join(" "), /Comments of 5 videos came from this machine's cache/);
+  });
+});
+
+test("comments cache: videos published 14 days ago or less have their comments read again", async () => {
+  await inCache(async () => {
+    // The feed dates videos 0 to 2 on 1 to 3 November; the others are older.
+    const now = Date.parse("2026-11-10T10:00:00Z");
+    await commentsRun(stub().fetcher, { now });
+    const second = stub();
+    await commentsRun(second.fetcher, { now: now + 3_600_000 });
+    assert.equal(commentCalls(second.calls), 3);
+  });
+});
+
+test("comments cache: an old, other-version or broken entry is not used", async () => {
+  await inCache(async (dir) => {
+    await commentsRun(stub().fetcher);
+    const late = stub();
+    await commentsRun(late.fetcher, { now: DEC7 + 4 * 86_400_000 });
+    assert.equal(commentCalls(late.calls), 5);
+    const files = readdirSync(join(dir, "comments"));
+    writeFileSync(join(dir, "comments", files[0]!), "{not json");
+    const old = JSON.parse(readFileSync(join(dir, "comments", files[1]!), "utf8"));
+    writeFileSync(join(dir, "comments", files[1]!), JSON.stringify({ ...old, version: 0 }));
+    const after = stub();
+    await commentsRun(after.fetcher, { now: DEC7 + 4 * 86_400_000 + 3_600_000 });
+    assert.equal(commentCalls(after.calls), 2);
+  });
+});
+
+test("comments cache: with the cache off every comments page is read and nothing is written", async () => {
+  await inCache(async (dir) => {
+    const off = stub();
+    await commentsRun(off.fetcher, { cache: false });
+    await commentsRun(off.fetcher, { cache: false });
+    assert.equal(commentCalls(off.calls), 10);
+    assert.ok(!existsSync(join(dir, "comments")));
+  });
+});
+
+test("comments cache: comments turned off since the last run are reported as off", async () => {
+  await inCache(async () => {
+    await commentsRun(stub().fetcher);
+    const offNotice = { messageRenderer: { text: { runs: [{ text: "Comments are turned off. " }, { text: "Learn more" }] } } };
+    const turnedOff = page({ contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [offNotice] } }] }, { videoDetails: { videoId: vid(1), title: "Harbour story number 1" } });
+    const b = await commentsRun(stub({ "watch?v=vid00000001": () => ({ status: 200, body: turnedOff }) }).fetcher, { now: DEC7 + 3_600_000 });
+    const v1 = b.videos.find((v) => v.id === vid(1))!;
+    assert.equal(v1.commentsOff, true);
+    assert.equal(v1.comments, undefined);
+  });
+});

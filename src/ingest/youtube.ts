@@ -198,11 +198,13 @@ export interface FetchOptions {
   /** Read the first page of public comments of the sampled videos. Default true. */
   comments?: boolean;
   maxSheetsPerVideo?: number;
-  /** Reuse the upload history and preview frames cached on this machine and keep new ones. Default true, false with a stand-in page fetcher. */
+  /** Reuse the upload history, preview frames and older videos' comments cached on this machine and keep new ones. Default true, false with a stand-in page fetcher. */
   cache?: boolean;
   recentVideos?: number;
   mostViewedVideos?: number;
   onProgress?: (message: string) => void;
+  /** The run's clock, in ms. Tests set it. */
+  now?: number;
 }
 
 /** The feed's videos keep their exact dates; the uploads list adds the older videos and the lengths. */
@@ -244,6 +246,7 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       comments: wants(opts.comments),
       maxSheets: opts.maxSheetsPerVideo ?? 12,
       cache: wants(opts.cache),
+      ...(opts.now !== undefined ? { now: opts.now } : {}),
       recentVideos: opts.recentVideos ?? 20,
       mostViewedVideos: opts.mostViewedVideos ?? 10,
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
