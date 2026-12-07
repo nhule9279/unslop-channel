@@ -14,15 +14,21 @@ The current measure counts any pair of consecutive preview frames that are the s
 
 Per sampled video with preview frames (at least 10 frames, intro and outro seconds left out as in reused footage):
 
-1. Split the frames into runs of the same picture (same hash distance as reused footage, `maxDistance` 6).
-2. A **held image** is a run lasting at least `minHoldSeconds` (default 4 s, from the storyboard's frame interval).
+1. Split the frames into runs: consecutive frames within hash distance `maxDistance` (6, as reused footage) of the run's first frame.
+2. A **held image** is a run of at least `ceil(minHoldSeconds / intervalSeconds)` frames, at least 2 (`minHoldSeconds` default 4 s; `intervalSeconds` is the storyboard's frame interval, 1 to 10 s).
 3. `heldShare` = share of the video's frames inside held images.
-4. `distinctHeld` = number of different pictures among the held images (a picture that comes back counts once).
-5. The video is **slideshow-like** when `heldShare >= videoShare` (default 0.5) **and** `distinctHeld >= minDistinct` per 10 minutes (default 8). The second condition is what leaves out a fixed camera, one cover image or one artwork: those are one or two long runs of the same picture, not many different pictures.
+4. `distinctHeld` = number of different pictures among the held images, judged against **every** other held image, not only the neighbouring run: held images are clustered the way `shotsOf` clusters shots (same picture = within `maxDistance` of the cluster's first hash). A fixed camera that drifts past the distance and back, or a cutaway that returns to the same frame, stays one picture.
+5. Length: `minutes = frames × intervalSeconds / 60`, counted on the frames left after the edges are dropped.
+6. Needed pictures: `need = max(3, ceil(minDistinctPer10Min × minutes / 10))`, with `minDistinctPer10Min` default 8. A 4-minute video needs `max(3, ceil(3.2))` = 4.
+7. The video is **slideshow-like** when `heldShare >= videoShare` (default 0.5) **and** `distinctHeld >= need`. The second condition is what leaves out a fixed camera, one cover image or one artwork: those are one or a few long runs of the same picture, not many different pictures.
 
 Channel level: the share of sampled videos that are slideshow-like.
 
 Defaults are starting points, to be set from the matched-pairs run before review (see Calibration gate); they live in `src/config.ts` as `thresholds.stillFrames`.
+
+## Signal
+
+A separate signal, id `still-frames`, title "Still frames", policy area "Generic or Repetitive Content", kind measured. `visual-reuse` keeps measuring shared shots only: its summary drops the "same picture as the moment before" sentence, and its `meanStillShare` metric stays in JSON so calibration can compare the old and the new measure. Metrics of `still-frames`: `videosWithFrames`, `slideshowVideos`, `slideshowShare`, `meanHeldShare`, `medianSecondsPerPicture`.
 
 ## Result and wording
 
@@ -31,7 +37,7 @@ Defaults are starting points, to be set from the matched-pairs run before review
 | below `reviewShare` (start 0.5) | No flags |
 | `reviewShare` or more | Fix first, weak basis: alone it is a note, it counts with corroboration |
 
-- Weak basis: joins `WEAK_BASIS` with titles, thumbnails, reused footage and viewer complaints. Standing alone it is a note ("On its own this is a note: it does not change the result"); it sets the result only when script repetition corroborates it, or a second weak-basis signal flags too.
+- Weak basis: `still-frames` joins `WEAK_BASIS` (`src/channel.ts`) with titles, thumbnails, reused footage and viewer complaints. Standing alone it is a note: `auditChannel` already appends "On its own this is a note: it does not change the result." to a lone weak-basis flag, and the summary-note lookup keys on that exact phrase, so the check's own summary must not carry a different wording of it. It sets the result only when script repetition corroborates it, or a second weak-basis signal flags too.
 - Never Stop, by code: the level is capped at Fix first.
 - Finding: "12 of 30 sampled videos are mostly still pictures, one after another (on average a new picture every 9 seconds)." Evidence: up to five videos with the highest held share, with their share and number of pictures.
 - Fix: "Make the pictures move with the narration: footage, animation, or edits that show what is being said. A still picture under narration is allowed; a video that is mostly a series of held pictures reads as mass-produced. Start with the videos listed."
@@ -49,8 +55,11 @@ Defaults are starting points, to be set from the matched-pairs run before review
 
 Fictional frame-hash fixtures:
 
+Frame-hash fixtures go in `test/footage.test.ts` (unit) and the channel cases in `test/golden.test.ts`:
+
 1. Slideshow channel: 10 videos, each 40 different pictures held 8-15 s → Fix first alone is a note; with templated scripts it is Fix first.
 2. Fixed-camera talking head: one picture with small changes for the whole video → No flags.
+2b. Fixed camera with slow drift past the hash distance and back, plus cutaways that return to the same frame every minute → No flags.
 3. Podcast with one cover image → No flags.
 4. Music channel with artwork and slideshow-like visualisers → Info (music).
 5. Fast-cut documentary: new picture every 1-3 s → No flags.
@@ -74,4 +83,6 @@ Before review, on the 59 scorable matched pairs (data on the maintainer's machin
 
 ## Surfaces
 
-`src/checks/footage.ts` (or a new `src/checks/stills.ts`), `src/config.ts`, `src/explain.ts`, `src/channel.ts` (`WEAK_BASIS`, genre exclusion), tests and golden cases. README and PRD after merge. No change to ingestion.
+- Code: new `src/checks/stills.ts`, `src/checks/footage.ts` (summary sentence moves out), `src/config.ts` (`thresholds.stillFrames`), `src/explain.ts` (new entry, and the visual-reuse entry no longer mentions still share), `src/channel.ts` (`WEAK_BASIS`, music exclusion), tests and golden cases.
+- Docs after merge: `docs/PRD.md` (the 6.1 row for reused footage says "Still-picture share is reported, never scored"; it changes, and a new row and a short R-entry are added), `ROADMAP.md`, `README.md` (the checks table). `docs/readme/README.vi.md` is Grok's: an `agent:grok` issue.
+- No change to ingestion: the preview frames are already read.
