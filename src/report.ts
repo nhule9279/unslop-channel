@@ -92,6 +92,21 @@ const STAGE_NAME: Record<string, string> = { pitch: "Idea", script: "Script", cu
 const TITLE_FROM: Record<string, string> = { flag: "from --title", pitch: "from the pitch", script: "from the script; change with --title", "file name": "from the file name; change with --title", "video page": "from the video page" };
 
 /** The first line of a draft check: which check ran and why. */
+/** Ad suitability on this one video (#90 item 4): its own section, never part of the verdict. */
+function adsMd(ads: DraftReport["ads"]): string[] {
+  if (!ads) return [];
+  return [
+    "## Ads on this video (separate from the result above)",
+    "",
+    `Ads on this video: **${ads.level}**${ads.reason ? ` (${ads.reason})` : ""}.`,
+    "",
+    ...ads.lines.map((l) => `- ${l.where}, ${l.category}: "${l.text}"`),
+    ...(ads.lines.length ? [""] : []),
+    ads.note,
+    "",
+  ];
+}
+
 export const draftHeadline = (r: DraftReport) => `Draft check: ${r.detected.reason}`;
 
 export function draftReportMarkdown(r: DraftReport): string {
@@ -116,6 +131,7 @@ export function draftReportMarkdown(r: DraftReport): string {
     ...r.checks.map((c) => `| ${c.title} | ${c.verdict ?? LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${cell(c.message)} |`),
     "",
     ...(r.notes.length ? ["## Notes (they never change the result)", "", ...r.notes.map((n) => `- ${n.text}`), ""] : []),
+    ...adsMd(r.ads),
     "## Needs a second pair of eyes",
     "",
     ...judgmentsMd(r.judgments),

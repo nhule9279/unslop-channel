@@ -59,6 +59,28 @@ export function outlineShare(draft: string, other: string, size = 4): { share: n
   return { share: round(common.length / sa.length, 3), matches: common, sentences: sa.length };
 }
 
+/**
+ * Removes a channel's shared intro and outro before outlines are compared (YouTube allows a recurring
+ * intro): a sentence in the first or last 60 words that, masked, appears in at least half the scripts.
+ */
+export function stripSharedFrame(texts: string[]): string[] {
+  const framed = texts.map((t) => {
+    const ss = sentences(t);
+    let seen = 0;
+    const total = words(t).length;
+    return ss.map((s) => {
+      const n = words(s).length;
+      const inFrame = seen < 60 || seen + n > total - 60;
+      seen += n;
+      return { s, key: maskedTokens(s).join(" "), inFrame };
+    });
+  });
+  const counts = new Map<string, number>();
+  for (const doc of framed) for (const k of new Set(doc.filter((x) => x.inFrame && x.key).map((x) => x.key))) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const need = Math.max(2, Math.ceil(texts.length / 2));
+  return framed.map((doc) => doc.filter((x) => !(x.inFrame && (counts.get(x.key) ?? 0) >= need)).map((x) => x.s).join(" "));
+}
+
 /** The opening after a shared channel intro: evidence only, never a flag on its own. */
 export function openingSimilarity(draft: string, others: string[], cfg: Config["thresholds"]["scriptRepetition"]): number {
   const all = [draft, ...others].map((t) => maskedTokens(t));
@@ -85,7 +107,8 @@ export function sameTemplateCheck(narration: string, previous: Doc[], config: Co
   if (!recent.length) return null;
   if (recent.length < cfg.minVideos)
     return { ...base, status: "skipped", message: `Needs transcripts of at least ${cfg.minVideos} of the channel's videos to compare outlines; found ${recent.length}.`, evidence: [] };
-  const scored = recent.map((d) => ({ d, ...outlineShare(narration, d.text, cfg.skeletonTokens) })).sort((x, y) => y.share - x.share);
+  const [body, ...bodies] = stripSharedFrame([narration, ...recent.map((d) => d.text)]);
+  const scored = recent.map((d, i) => ({ d, ...outlineShare(body!, bodies[i]!, cfg.skeletonTokens) })).sort((x, y) => y.share - x.share);
   const alike = scored.filter((x) => x.share >= cfg.review);
   const flag = alike.length >= cfg.minVideos;
   const opening = openingSimilarity(narration, recent.map((d) => d.text), config.thresholds.scriptRepetition);
@@ -175,7 +198,7 @@ export function titleChecks(title: string, script: string): TitleResult {
     });
   }
   const topic = titleTopicWords(title);
-  if (topic.length >= 2) {
+  if (topic.length >= 1) {
     const low = words(script.toLowerCase()).map(stem);
     const have = new Set(low);
     const missing = topic.filter((t) => !have.has(stem(t)));
@@ -186,7 +209,7 @@ export function titleChecks(title: string, script: string): TitleResult {
       title: "The script talks about what the title names",
       kind: "measured",
       status: flag ? "warn" : "pass",
-      message: flag ? `The title names ${missing.map((m) => `"${m}"`).join(", ")}; the script never mentions ${missing.length === 1 ? "it" : "them"}.` : `${found} of the title's ${topic.length} key words appear in the script.`,
+      message: flag ? `The title names ${missing.map((m) => `"${m}"`).join(", ")}; the script never mentions ${missing.length === 1 ? "it" : "them"}.` : `Key words of the title found in the script: ${found} of ${topic.length}.`,
       fix: flag ? "Retitle the video for what the script covers, or cover what the title names." : undefined,
       evidence: [],
       metrics: { titleWords: topic.length, found },

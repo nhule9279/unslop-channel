@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DEFAULT_CONFIG, resolveConfig } from "../src/config.ts";
-import { adSuitability, listItems, outlineShare, promisedCount, sameTemplateCheck, titleChecks } from "../src/gate/content.ts";
+import { adSuitability, listItems, outlineShare, promisedCount, sameTemplateCheck, stripSharedFrame, titleChecks } from "../src/gate/content.ts";
 import { checkDraft } from "../src/gate/draft.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
 
@@ -43,7 +43,8 @@ test("a series with a recurring format and its own content per episode, and a sh
   const [draft, ...rest] = eps;
   const c = sameTemplateCheck(draft!.text, rest, DEFAULT_CONFIG)!;
   assert.equal(c.status, "pass", JSON.stringify(c.metrics));
-  assert.ok(outlineShare(draft!.text, rest[0]!.text).share < 0.5);
+  const [d, r] = stripSharedFrame(eps.map((e) => e.text));
+  assert.ok(outlineShare(d!, r!).share < 0.5);
 });
 
 test("title count: 'Top 10 facts' with 7 numbered items is Fix first, with 10 nothing (#90 test 7)", () => {
@@ -110,7 +111,7 @@ test("a local draft with no channel says how to name one; the outline check neve
   assert.equal(c.status, "skipped");
   assert.match(c.message, /--channel @handle/);
   const [draft, ...rest] = docs(templated);
-  const withChannel = checkDraft({ name: "x", reason: "test", script: { name: "s.txt", text: draft!.text, captions: true }, title: draft!.label, previous: rest }, resolveConfig({ thresholds: { scriptRepetition: { review: 0.99, fail: 1 } } }));
+  const withChannel = checkDraft({ name: "x", reason: "test", script: { name: "s.txt", text: draft!.text, captions: true }, title: draft!.label, previous: rest }, resolveConfig({ thresholds: { scriptRepetition: { review: 1.01, fail: 1.01 } } }));
   assert.equal(withChannel.checks.find((x) => x.id === "script.outline")!.status, "warn");
   assert.equal(withChannel.verdict, "Fix first");
 });

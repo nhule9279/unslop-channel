@@ -175,7 +175,10 @@ test("a folder with pitch.yaml, sources.csv and manifest.yaml gives the stage co
   const dir = new URL("../examples/drafts/good-draft", import.meta.url).pathname;
   const r = checkDraft(loadDraftFiles(dir), DEFAULT_CONFIG);
   const stageIds = (["pitch", "script", "cut"] as const).flatMap((s) => runGate(s, dir).checks.map((c) => `${c.id}:${c.status}`));
-  assert.deepEqual(r.checks.map((c) => `${c.id}:${c.status}`), stageIds);
+  // The draft check adds the content checks of #90 (outline, title vs script) on top of the stage checks.
+  const content = new Set(["script.outline", "script.title-count", "script.title-topic"]);
+  assert.deepEqual(r.checks.filter((c) => !content.has(c.id)).map((c) => `${c.id}:${c.status}`), stageIds);
+  assert.deepEqual(r.checks.filter((c) => content.has(c.id)).map((c) => `${c.id}:${c.status}`), ["script.title-topic:pass", "script.outline:skipped"]);
   assert.equal(r.verdict, "No flags");
   assert.deepEqual(r.notes, []);
 });

@@ -138,8 +138,8 @@ function baseExplanations(config: Config): Explanation[] {
       title: "Video gate, script stage",
       kind: "measured + hard rule + judgment",
       policyArea: "Educational or creative value; reused content",
-      how: "Reads script.md and the source table. Blocks when there are fewer than script.minSources sourced facts, when fewer than half have links, when every source is an encyclopedia page, when a blockShare of the narration is copied word for word (runs of runWords words) from source quotes, when the narration poses as a professional, or when the script repeats an earlier one. Warns on figures missing from the source table, sources not read in full, stock phrases and pacing limits. In a draft check the script can be .md, .txt, .docx, .srt or .vtt. With no source table, every link in the script becomes a source row; then the source count is information only, a source problem is Fix first at most, and full-text reading, verbatim copying and figures are Not checked. With no table and no links, sources are Not checked and a note says sources are not required. For an unlisted link the captions are the script and the channel's published transcripts are the earlier scripts.",
-      thresholds: { verbatim: t.verbatim, scriptRepetition: t.scriptRepetition, script: config.script, defaultStockPhrases: DEFAULT_BANNED_PHRASES },
+      how: "Reads script.md and the source table. Blocks when there are fewer than script.minSources sourced facts, when fewer than half have links, when every source is an encyclopedia page, when a blockShare of the narration is copied word for word (runs of runWords words) from source quotes, when the narration poses as a professional, or when the script repeats an earlier one. Warns on figures missing from the source table, sources not read in full, stock phrases and pacing limits. In a draft check the script can be .md, .txt, .docx, .srt or .vtt. With no source table, every link in the script becomes a source row; then the source count is information only, a source problem is Fix first at most, and full-text reading, verbatim copying and figures are Not checked. With no table and no links, sources are Not checked and a note says sources are not required. For an unlisted link the captions are the script and the channel's published transcripts are the earlier scripts. A draft check also compares the outline with the channel's recentVideos newest transcripts (--channel @handle, channel.handle or --previous): each sentence becomes a skeleton of its first skeletonTokens tokens with names, numbers and the script's subject words masked, a shared intro and outro (sentences in the first or last 60 words of at least half the scripts) are removed, and the outline share is the longest in-order run of matching skeletons over the draft's skeletons. Fix first when the share reaches review against minVideos or more recent videos; it never stops while scored is false. It also warns when the title promises a count ('Top 10') the script's numbered items do not match, or names key words the script never uses; a dramatic promise in the title is passed to the packaging judgment item.",
+      thresholds: { verbatim: t.verbatim, scriptRepetition: t.scriptRepetition, outline: t.outline, script: config.script, defaultStockPhrases: DEFAULT_BANNED_PHRASES },
       knownFalsePositives: "Figures written as words are not matched. Dates below 10 are ignored.",
       basis: "Strong for verbatim reading (official example: content that exclusively features readings of materials you did not create) and for the expert persona. The source-table checks are our method for showing original research.",
     },
@@ -152,6 +152,16 @@ function baseExplanations(config: Config): Explanation[] {
       thresholds: t.reuse,
       knownFalsePositives: "The manifest is self-reported. The cut-stage judgment items ask a reviewer to check the frames.",
       basis: "Strong. Reused content applies even with permission; realistic synthetic content must be disclosed; detection-evasion edits are spam. The reuse percentages are our own thresholds.",
+    },
+    {
+      id: "ads",
+      title: "Ads on this video (draft check)",
+      kind: "measured (reported apart, never sets the result)",
+      policyArea: "Advertiser-friendly content guidelines (not monetization policy)",
+      how: "English only; other languages are Not checked. Profanity: strong profanity in the title is Likely limited; moderate profanity in the title, profanity in the first 75 words of the script, or profanity in more than half of the script is May be limited; occasional profanity later is listed only. Topics (the guideline categories, open English word lists): a topic word in the title together with a second hit in the title or the first 150 words is May be limited; two hits in the first 150 words are May be limited unless the channel is factual or the draft has sources (news, documentary or educational context); hits deeper in the script are listed only.",
+      thresholds: {},
+      knownFalsePositives: "A word list cannot read context: a documentary quote or a medical term can match. YouTube decides ad suitability from context; this is a word and topic check, not a prediction.",
+      basis: "Medium. The advertiser-friendly content guidelines name the categories and say that profanity in the title or the first seconds weighs more than occasional use later.",
     },
   ];
 }
