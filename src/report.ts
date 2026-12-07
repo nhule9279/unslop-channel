@@ -36,6 +36,7 @@ export function channelReportMarkdown(r: ChannelReport): string {
     `# Unslop channel check: ${r.channel.title}`,
     "",
     `**${r.overall.verdict}** · ${r.summary.rulesMeasured ? `${r.summary.rulesFlagged} of ${r.summary.rulesMeasured} measured rules flagged · ` : ""}${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
+    ...(r.partial ? ["", `> **Partial check:** YouTube blocked or lost part of the reads (${r.partialReasons!.join(" ")}) Run again later for a full check.`] : []),
     "",
     r.overall.summary,
     "",

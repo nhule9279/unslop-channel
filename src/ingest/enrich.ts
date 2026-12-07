@@ -108,6 +108,7 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
   const sample = [...newest, ...mostViewed];
   const byId = new Map(snapshot.videos.map((v) => [v.id, { ...v }]));
   const notes = [...(snapshot.notes ?? [])];
+  const incomplete = [...(snapshot.incomplete ?? [])];
   let done = 0;
   let fromCache = 0;
   let commentsFromCache = 0;
@@ -155,11 +156,12 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
       notes.push(`YouTube stopped answering after ${done} of ${sample.length} sampled videos (${err.message}) Nothing was retried. The checks ran on what had been read; run again later for the rest.`);
+      incomplete.push(`sampled videos: YouTube stopped answering after ${done} of ${sample.length} (${err.message}) Dates, frames and comments of the rest were not read.`);
       break;
     }
     opts.onProgress?.(++done, sample.length);
   }
   if (fromCache) notes.push(`Preview frames of ${fromCache} ${fromCache === 1 ? "video" : "videos"} came from this machine's cache; run with --no-cache to read them again.`);
   if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days); run with --no-cache to read them again.`);
-  return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
+  return { ...snapshot, notes, ...(incomplete.length ? { incomplete } : {}), videos: snapshot.videos.map((v) => byId.get(v.id)!) };
 }

@@ -33,6 +33,18 @@ test("the verdict sets the page colour, and a clean channel says there is nothin
   assert.match(clean, /No flags on 5 measured rules/);
 });
 
+test("a partial check says so under the verdict and never reads No flags, on the page or the share card (#44)", () => {
+  const clean = snap("original-channel.json");
+  const partial = auditChannel({ ...clean, incomplete: ["the upload history: YouTube answered HTTP 429."] });
+  const html = renderChannelHtml(partial);
+  assert.match(html, /<p class="partial"><b>Partial check:<\/b> YouTube blocked or lost part of the reads \(the upload history: YouTube answered HTTP 429\.\)/);
+  assert.equal(headline(partial), "Not measured: YouTube blocked part of the check");
+  assert.doesNotMatch(verdictLine(partial) + postText(partial, { name: true, read: true, fixing: true }), /No flags/);
+  assert.doesNotMatch(renderChannelHtml(auditChannel(clean)), /class="partial"/);
+  const flagged = snap("templated-channel.json");
+  assert.match(renderChannelHtml(auditChannel({ ...flagged, incomplete: ["comments: YouTube showed a consent page."] })), /Partial check:.*comments: YouTube showed a consent page\./);
+});
+
 test("report data embedded in the page cannot close its script block", () => {
   const s = snap("templated-channel.json");
   const r = auditChannel({ ...s, channel: { ...s.channel, title: "</script><script>alert(1)</script>" } });
