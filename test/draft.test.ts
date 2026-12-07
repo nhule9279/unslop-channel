@@ -353,3 +353,64 @@ test("answers to the reviewer questions are shown but never change the verdict o
   assert.deepEqual(answered.topFixes, plain.topFixes);
   assert.equal(answered.judgments[0]!.verdict!.note, "Any channel could post this.");
 });
+
+import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { historyHeadline } from "../src/gate/history.ts";
+
+test("a rerun of the same draft shows before and after, fixed and open fixes and the run number; the history holds no script text (#92)", async () => {
+  const cache = tmp();
+  process.env.UNSLOP_CACHE_DIR = cache;
+  try {
+    const prev = tmp();
+    const swapped = PARAS.map((p) => p.replace(/Vell/g, "Orrin").replace(/keeper/g, "warden").replace(/clocks?/g, "bell"));
+    writeFileSync(join(prev, "orrin.md"), `# Old\n\n${swapped.join("\n\n")}\n`);
+    const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
+    const first = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-05T10:00:00Z") });
+    assert.equal(first.history, undefined);
+    assert.equal(first.verdict, "Stop");
+
+    // The creator rewrites the script in their own words.
+    const rewritten = [
+      "Nobody on the island trusted one clock, so the old keeper of the lamp hung two side by side above his bunk.",
+      "Sailors set their departures by the left one, which followed the town bell to the minute.",
+      "The right one he set back a quarter hour, an old habit from his years at sea, to keep his nerves steady after sundown.",
+      "During the great gale the town's mechanism froze, and it was the lagging dial that decided when the lamp was lit.",
+      "Both now hang in the square, and every school trip ends in a debate over which dial was honest.",
+    ];
+    writeFileSync(join(dir, "script.md"), `# ${TITLE}\n\n${rewritten.join("\n\n")}\n`);
+    const second = await draftCheck({ target: dir, previousDir: prev, now: new Date("2026-12-07T10:00:00Z") });
+    const h = second.history!;
+    assert.equal(h.run, 2);
+    assert.equal(h.firstRun, "2026-12-05T10:00:00.000Z");
+    assert.equal(h.firstVerdict, "Stop");
+    assert.ok(h.before.sharedShare! > h.after.sharedShare!);
+    assert.ok(h.fixed.some((f) => f.id === "script.repetition"));
+    assert.ok(!h.open.some((f) => f.id === "script.repetition"));
+    assert.match(historyHeadline(h), /^(Nothing left to fix|\d+ of \d+ fix(es)? left)$/);
+    // Unchanged metrics are not shown.
+    assert.ok(!("stockPhrases" in h.before));
+
+    const files = readdirSync(join(cache, "draft-history"));
+    assert.equal(files.length, 1);
+    const stored = readFileSync(join(cache, "draft-history", files[0]!), "utf8");
+    for (const p of [...PARAS, ...rewritten]) assert.ok(!stored.includes(p.slice(0, 30)), "no script text in the history");
+    assert.ok(!stored.includes(dir), "no path in the history file");
+
+    // --no-cache: the first-run page, nothing written. --fresh: a new history.
+    const off = await draftCheck({ target: dir, previousDir: prev, channel: { noCache: true } });
+    assert.equal(off.history, undefined);
+    const fresh = await draftCheck({ target: dir, previousDir: prev, history: "fresh" });
+    assert.equal(fresh.history, undefined);
+    const after = await draftCheck({ target: dir, previousDir: prev });
+    assert.equal(after.history!.run, 2);
+  } finally {
+    delete process.env.UNSLOP_CACHE_DIR;
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test("the result sheet headline never promises anything", () => {
+  const base = { run: 2, firstRun: "", lastRun: "", before: {}, after: {}, firstVerdict: "Fix first" as const };
+  assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }], open: [], new: [] }), "Nothing left to fix");
+  assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }, { id: "b", title: "b" }], open: [{ id: "c", title: "c" }], new: [] }), "1 of 3 fixes left");
+});

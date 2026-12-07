@@ -1,11 +1,14 @@
 import "./platform-node.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { dirname, resolve } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Doc, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
+import { parseHistory, withHistory } from "./gate/history.ts";
+import { cacheGet, cachePut } from "./platform.ts";
 import { sampleVideos } from "./sample.ts";
 import { checkDraft, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
 import { isTemplatePair } from "./checks/titles.ts";
@@ -192,6 +195,15 @@ export interface DraftCheckInput extends DraftFileOptions {
   images?: ImageFetcher;
   /** Reads of the channel a linked video belongs to, as in a channel check. */
   channel?: Omit<ChannelCheckInput, "channel" | "snapshotPath" | "configPath">;
+  /** Keep this run in the draft's local history for a before and after: on by default with the cache; "fresh" starts a new history. */
+  history?: "on" | "off" | "fresh";
+  /** For tests: the time of this run. */
+  now?: Date;
+}
+
+/** Where a draft's history is kept: the video id for a link, else a hash of the absolute path. Never the script. */
+export function draftHistoryKey(target: string, page?: WatchPage): string {
+  return page ? `video-${page.id}` : `path-${createHash("sha256").update(resolve(target).replace(/[\\/]+$/, "")).digest("hex").slice(0, 32)}`;
 }
 
 /** A draft check of a local folder or file, or of an unlisted video compared with its channel. */
@@ -201,8 +213,13 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const { config } = loadConfig(input.configPath, dirs);
   const verdicts = loadVerdicts(input.judgmentsPath);
   const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
-  if (local) return checkDraft(loadDraftFiles(input.target, { ...input, declared }), config, verdicts);
-  return checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
+  const report = local ? checkDraft(loadDraftFiles(input.target, { ...input, declared }), config, verdicts) : checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
+  const mode = input.history ?? "on";
+  if (mode === "off" || !config.fetch.cache || input.channel?.noCache) return report;
+  const key = draftHistoryKey(input.target, input.page);
+  const { report: withRuns, file } = withHistory(report, mode === "fresh" ? [] : parseHistory(cacheGet("draft-history", key)), input.now ?? new Date());
+  cachePut("draft-history", key, JSON.stringify(file));
+  return withRuns;
 }
 
 /**
