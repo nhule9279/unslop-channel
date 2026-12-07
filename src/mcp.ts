@@ -1,8 +1,9 @@
+import "./platform-node.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { channelCheck, compare, gate } from "./actions.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
 import { render } from "./report.ts";
 import { VERSION } from "./version.ts";

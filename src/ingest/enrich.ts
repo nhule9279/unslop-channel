@@ -1,5 +1,5 @@
 import { sampleVideos } from "../sample.ts";
-import { cacheGet, cachePut } from "./cache.ts";
+import { cacheGet, cachePut } from "../platform.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
 import { framesInSheet, hashSheet, parseStoryboardSpec, pickLevel, sheetsToRead } from "./storyboard.ts";

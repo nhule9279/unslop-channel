@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { platform } from "../platform.ts";
 import jpeg from "jpeg-js";
 
 /** A decoded picture: rows of pixels, `channels` bytes per pixel (3 = RGB, 4 = RGBA). */
@@ -15,6 +14,8 @@ let webp: Promise<WebpDecode> | undefined;
 
 /** The WebP decoder is WebAssembly that runs on this machine. It is loaded once, the first time a WebP picture is read. */
 function webpDecoder(): Promise<WebpDecode> {
+  // Not remembered until a decoder is configured, so configuring one later still works.
+  if (!platform().loadWebpWasm) return Promise.reject(new Error("No WebP decoder was configured."));
   return (webp ??= (async () => {
     const g = globalThis as { ImageData?: unknown };
     // The decoder hands back an ImageData, which Node does not have. A plain holder is enough.
@@ -28,9 +29,9 @@ function webpDecoder(): Promise<WebpDecode> {
         this.height = height;
       }
     };
-    const require = createRequire(import.meta.url);
+    const load = platform().loadWebpWasm!;
     const mod = (await import("@jsquash/webp/decode.js")) as { default: WebpDecode; init(module: WebAssembly.Module): Promise<void> };
-    await mod.init(await WebAssembly.compile(readFileSync(require.resolve("@jsquash/webp/codec/dec/webp_dec.wasm"))));
+    await mod.init(await load());
     return mod.default;
   })());
 }

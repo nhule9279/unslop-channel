@@ -122,7 +122,7 @@ Each stage returns No flags, Fix first or Stop, and with `--exit-code` the exit 
 | MCP server | `npx -y unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
 | Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders with judgment rubrics. Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
 | Claude Code plugin | Marketplace manifest in the repository installs both skills and the MCP server |
-| Library | `import` from `unslop-channel` |
+| Library | `import` from `unslop-channel`; `unslop-channel/core` is the same engine with no Node-only code, for browsers (R6) |
 
 ### 6.4 Distribution and release
 
