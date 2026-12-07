@@ -41,7 +41,7 @@ Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
 
-In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
+In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
 
 Try it yourself, offline:
 
