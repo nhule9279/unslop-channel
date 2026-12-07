@@ -120,3 +120,11 @@ test("a local draft with --channel reads that channel, leaves its videos out of 
   assert.equal(r.checks.find((x) => x.id === "script.outline")!.status, "skipped");
   assert.equal(r.checks.find((x) => x.id === "script.competitor-copy")!.status, "warn");
 });
+
+test("when no competitor transcript comes back, the limits say YouTube may be limiting reads, not only that the videos have no captions (#95 calibration)", async () => {
+  const { fetcher } = stub();
+  const blocked = async (url: string) => (url.includes("timedtext") || url.includes("watch?v=rivalVid001") ? { ok: true, status: 200, text: async () => `<html><script>var ytInitialPlayerResponse = ${JSON.stringify({ videoDetails: { videoId: "rivalVid001", channelId: OTHER, title: "The harbour records", lengthSeconds: "860" } })};</script><script>var ytInitialData = {};</script></html>` } : fetcher(url));
+  const r = await draftCheck({ target: draftDir(), fetcher: blocked, images: async () => null, channel: offline, history: "off" });
+  assert.equal(r.checks.find((x) => x.id === "script.competitor-copy")!.status, "skipped");
+  assert.match(r.limits.join(" "), /None of the 2 competing videos gave a transcript\. Either they have no captions, or YouTube is limiting reads/);
+});

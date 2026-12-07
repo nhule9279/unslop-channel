@@ -409,6 +409,10 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
   const competitors: Competitor[] = read.videos.map((v) => ({ ref: v.id, label: v.title, ...(v.transcript?.trim() ? { text: v.transcript } : { unreadable: "no readable transcript" }) }));
   const missing = competitors.filter((c) => !c.text);
   if (missing.length) limits.push(`Not checked for copying, no readable transcript: ${missing.map((c) => `"${c.label}"`).join(", ")}.`);
+  // A silent block looks like videos without captions. Say so when reads were lost, or when none came back at all.
+  if (read.incomplete?.length) limits.push(`Competitor transcripts were only partly read (${read.incomplete.join(" ")}) YouTube may be limiting reads from this machine; run again later.`);
+  else if (competitors.length >= 2 && missing.length === competitors.length)
+    limits.push(`None of the ${competitors.length} competing videos gave a transcript. Either they have no captions, or YouTube is limiting reads from this machine; run again later before trusting "no copying found".`);
   return { competitors, competitorLimits: limits };
 }
 
