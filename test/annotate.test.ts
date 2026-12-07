@@ -69,3 +69,94 @@ test("YouTube captions keep their times: json3 and both transcript panels", () =
   const seg = (at: string, words: string, line: string) => ({ timelineItemViewModel: { contentItems: [{ transcriptSegmentViewModel: { startTimeText: { content: at }, simpleTimestampA11y: words, body: { content: line } } }] } });
   assert.deepEqual(parseTranscriptPanelCues({ content: [seg("0:00", "0 seconds", "the tide comes in"), seg("1:07", "1 minute, 7 seconds", "and goes out again")] }), [{ t: 0, text: "the tide comes in" }, { t: 67, text: "and goes out again" }]);
 });
+
+import { DEFAULT_CONFIG } from "../src/config.ts";
+import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "../src/gate/annotate.ts";
+
+const cfg = DEFAULT_CONFIG.thresholds.scriptRepetition;
+const base = { stockPhrases: ["let that sink in"], cfg };
+// Fictional channel material.
+const SHARED = "the lighthouse keeper climbed one hundred and twelve steps every single night to wind the heavy brass clockwork by hand";
+const fresh = (n: number, seed: string) => Array.from({ length: n }, (_, i) => `${seed}${i}`).join(" ");
+
+test("segments from timed captions use the caption times", () => {
+  const segs = segmentsFromCues([{ t: 0, text: "First line." }, { t: 8, text: "Second line." }, { t: 16, text: "Third line." }, { t: 20, text: "and on" }, { t: 47, text: "Last." }]);
+  assert.deepEqual(segs.map((s) => [s.start, s.estimated]), [[0, false], [16, false], [47, false]]);
+  assert.equal(segs[0]!.text, "First line. Second line.");
+});
+
+test("segments from a written script: one per paragraph, a heading starts a new one, times estimated at 150 words a minute", () => {
+  const md = `# Title\n\n${fresh(150, "a")}.\n\n## Part two\n${fresh(30, "b")}.`;
+  const segs = segmentsFromText(md);
+  assert.ok(segs.every((s) => s.estimated));
+  assert.equal(segs[0]!.start, 0);
+  assert.ok(!segs.some((s) => s.text.includes("Part two") || s.text.includes("Title")));
+  const last = segs[segs.length - 1]!;
+  assert.ok(last.text.startsWith("b0"));
+  assert.equal(last.start, 60);
+});
+
+test("a shared passage of 20 words is marked with the earlier script and its time", () => {
+  const draft = segmentsFromText(`${fresh(30, "x")}.\n\n${SHARED}.`);
+  const earlier = { ref: "vid1", label: "Old episode", text: `${fresh(10, "y")} ${SHARED} ${fresh(10, "z")}`, cues: [{ t: 0, text: fresh(10, "y") }, { t: 42, text: SHARED }, { t: 60, text: fresh(10, "z") }] };
+  const a = annotate(draft, { ...base, previous: [earlier] });
+  const shared = a.marks.filter((m) => m.kind === "shared");
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0]!.seg, 1);
+  assert.equal(draft[1]!.text.slice(shared[0]!.from, shared[0]!.to), SHARED);
+  assert.deepEqual([shared[0]!.ref, shared[0]!.label, shared[0]!.at, shared[0]!.atEstimated], ["vid1", "Old episode", 42, false]);
+  assert.deepEqual(a.sharedWith, { ref: "vid1", label: "Old episode" });
+  assert.ok(a.sharedShare! > 0.3 && a.sharedShare! < 0.5);
+});
+
+test("an overlap of 10 words is not marked: short phrases repeat in any channel", () => {
+  const ten = "every single night to wind the heavy brass clockwork by";
+  const a = annotate(segmentsFromText(`${fresh(20, "x")} ${ten} ${fresh(20, "w")}.`), { ...base, previous: [{ ref: "v", label: "v", text: `${fresh(20, "y")} ${ten} ${fresh(20, "z")}` }] });
+  assert.equal(a.marks.filter((m) => m.kind === "shared").length, 0);
+  assert.equal(a.sharedShare, 0);
+});
+
+test("an outro the channel shares across its scripts is not marked", () => {
+  const outro = "thanks for watching and if you enjoyed this story please subscribe and ring the bell so you never miss the next one";
+  const mk = (s: string) => `${fresh(200, s)} ${outro}`;
+  const a = annotate(segmentsFromText(mk("d")), { ...base, previous: [{ ref: "1", label: "1", text: mk("p") }, { ref: "2", label: "2", text: mk("q") }] });
+  assert.equal(a.marks.filter((m) => m.kind === "shared").length, 0);
+});
+
+test("a figure in the source table is not marked; one that is not, is", () => {
+  const segs = segmentsFromText("The tower is 112 metres tall and was built in 1902 by 300 workers.");
+  const a = annotate(segs, { ...base, sources: [{ claim: "Tower height 112 m", source: "Harbour board (1902)", url: "https://example.org", tier: "", status: "full-text", quote: "" }] });
+  const figs = a.marks.filter((m) => m.kind === "figure").map((m) => m.text);
+  assert.deepEqual(figs, ["300"]);
+  assert.deepEqual(a.figures, { total: 3, sourced: 2 });
+});
+
+test("a stock phrase is marked where it is", () => {
+  const segs = segmentsFromText("The keeper never left. Let that sink in.");
+  const a = annotate(segs, base);
+  const m = a.marks.find((x) => x.kind === "stock")!;
+  assert.equal(segs[0]!.text.slice(m.from, m.to), "Let that sink in");
+  assert.equal(a.stockPhrases, 1);
+});
+
+test("an opening reused from an earlier script is not new; a fresh one is marked as the creator's own", () => {
+  const opening = "on a cold night in the harbour town the lamp went dark for the first time in forty years and nobody knew why";
+  const prev = [{ ref: "1", label: "1", text: `${opening} ${fresh(100, "p")}` }];
+  const reused = annotate(segmentsFromText(`${opening} ${fresh(100, "d")}`), { ...base, previous: prev });
+  assert.equal(reused.newOpening, false);
+  assert.ok(!reused.marks.some((m) => m.kind === "opening"));
+  const own = annotate(segmentsFromText(`The lamp is cold. ${fresh(100, "d")}`), { ...base, previous: prev });
+  assert.equal(own.newOpening, true);
+  const m = own.marks.find((x) => x.kind === "opening")!;
+  assert.equal(own.segments[0]!.text.slice(m.from, m.to), "The lamp is cold.");
+  assert.equal(annotate(segmentsFromText("Anything."), base).newOpening, null);
+});
+
+test("strengths are listed only when they are true", () => {
+  const ann = (over: Partial<Annotation>): Annotation => ({ segments: [], marks: [], sharedShare: 0.02, compared: 4, figures: { total: 0, sourced: 0 }, stockPhrases: 0, newOpening: true, ...over });
+  const checks = [{ id: "pitch.title-template", status: "pass", metrics: { compared: 30 } }, { id: "cut.thumbnail", status: "warn" }];
+  assert.deepEqual(strengthsOf(ann({}), checks).map((s) => s.id), ["new-phrasing", "new-opening", "own-title"]);
+  assert.match(strengthsOf(ann({}), checks)[0]!.text, /^98% .* 4 earlier scripts/);
+  assert.deepEqual(strengthsOf(ann({ sharedShare: 0.2, newOpening: false }), []).map((s) => s.id), []);
+  assert.deepEqual(strengthsOf(ann({ sharedShare: null, newOpening: null, compared: 0 }), []).map((s) => s.id), []);
+});
