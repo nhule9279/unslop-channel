@@ -7,6 +7,7 @@ import { checkScripts } from "./checks/scripts.ts";
 import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { CHANNEL_JUDGMENTS, attachVerdicts } from "./judgments.ts";
+import { sampleVideos } from "./sample.ts";
 import { verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, Fix, JudgmentItem, JudgmentVerdict, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
@@ -42,13 +43,8 @@ export const STRONG_PROMISE =
   /\b(banned|made illegal|is now illegal|outlawed|censored|exposed|cover[- ]?up|they (don'?t|do not|didn'?t) want you to (know|see)|want(s)? this (banned|deleted|hidden)|before (it'?s|this is|they) delete[ds]?|the truth (they|about what they)|what they('re| are) hiding|doctors hate|won'?t believe|will shock you)\b/i;
 
 export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, verdicts: JudgmentVerdict[] = []): ChannelReport {
-  const byDate = [...snapshot.videos].sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0));
   // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
-  const newest = byDate.slice(0, config.recentVideos);
-  const mostViewed = [...snapshot.videos]
-    .filter((v) => typeof v.views === "number" && !newest.includes(v))
-    .sort((a, b) => b.views! - a.views! || a.id.localeCompare(b.id))
-    .slice(0, config.mostViewedVideos);
+  const { newest, mostViewed } = sampleVideos(snapshot.videos, config);
   const recent = [...newest, ...mostViewed];
   const scoped: ChannelSnapshot = { ...snapshot, videos: recent };
 
