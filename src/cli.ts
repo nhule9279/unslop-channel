@@ -4,14 +4,15 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { autoHtml, openFile, reportPath } from "./cli-output.ts";
 import { parseArgs } from "node:util";
-import { channelCheck, compare, gate, readChannel, reportThumbnails } from "./actions.ts";
+import { channelCheck, compare, detectTarget, draftCheck, gate, readChannel, reportThumbnails } from "./actions.ts";
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
+import { validateDeclarations } from "./gate/draft.ts";
 import { STAGES } from "./gate/index.ts";
-import { render } from "./report.ts";
+import { draftHeadline, render } from "./report.ts";
 import { renderChannelHtml, verdictLine } from "./report-html.ts";
 import { TEMPLATES } from "./templates.ts";
-import type { Stage } from "./types.ts";
+import type { DraftReport, Stage } from "./types.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `unslop-channel ${VERSION}
@@ -21,6 +22,10 @@ Results are computed by code on your machine. No account, no telemetry.
 Usage
   unslop-channel check <channel>            Check a public channel: @handle, channel ID,
                                             channel URL or a link to one of its videos
+  unslop-channel check <folder|file>        Check a video draft: a folder or a script file
+                                            (.md, .txt, .docx, .srt, .vtt). Nothing to fill in
+  unslop-channel check <unlisted video link>
+                                            Check an unlisted upload against its channel
   unslop-channel check --from <file.json>   Check a saved channel snapshot
   unslop-channel check pitch|script|cut <draft-folder>
                                             Gate one video draft at a production stage
@@ -30,6 +35,18 @@ Usage
   unslop-channel init [folder]              Write starter files for a video draft
   unslop-channel setup                      How to get a free YouTube Data API key
   unslop-channel mcp                        Run as an MCP server (stdio)
+
+Draft check (all optional; the check never asks anything)
+  --draft | --channel     Force the kind of check when the target is ambiguous
+  --title <text>          The video's title (default: the script's first heading or line)
+  --idea <sentence>       The video's question or point of view, to check the idea
+  --vs <link>             A competing video, to check the idea against (repeatable)
+  --voice human|ai|cloned
+  --presenter none|self|ai-avatar|real-person
+  --footage none|stock|third-party
+  --ai-label on|off       Facts about the video. Each one stated hides its note and lets
+                          the cut rules check it. The same keys can go under draft: in
+                          unslop.config.yaml, or in draft.yaml next to the script
 
 Options
   --format md|json|html   Output format. In a terminal with neither --format nor --out, a
@@ -88,6 +105,20 @@ The key stays on your machine and is only sent to googleapis.com.
 `;
 
 
+/** A draft report: HTML opened from a terminal, as for a channel; otherwise the asked format. */
+function emitDraft(report: DraftReport, format: "md" | "json" | "html", values: { format?: string; out?: string; "no-open"?: boolean }) {
+  const verdict = report.verdict;
+  if (autoHtml(values, process.stdout.isTTY)) {
+    const file = reportPath(report.inputs.title?.value ?? report.draft);
+    writeFileSync(file, render(report, "html"));
+    process.stdout.write(`${verdict}. Report: ${file}\n`);
+    if (!values["no-open"]) openFile(file);
+    return;
+  }
+  emit(render(report, format), values.out);
+  if (format === "html" && values.out && process.stdout.isTTY && !values["no-open"]) openFile(values.out);
+}
+
 function emit(text: string, out?: string) {
   if (out) {
     writeFileSync(out, text);
@@ -120,6 +151,15 @@ async function main(argv: string[]): Promise<number> {
       "show-browser": { type: "boolean" },
       "no-cache": { type: "boolean" },
       genre: { type: "string" },
+      draft: { type: "boolean" },
+      channel: { type: "boolean" },
+      title: { type: "string" },
+      idea: { type: "string" },
+      vs: { type: "string", multiple: true },
+      voice: { type: "string" },
+      presenter: { type: "string" },
+      footage: { type: "string" },
+      "ai-label": { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -151,9 +191,34 @@ async function main(argv: string[]): Promise<number> {
       emit(render(report, format), values.out);
       return resultCode(report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2);
     }
+    if (values.draft && values.channel) throw new Error("Use --draft or --channel, not both.");
+    const channelTarget = rest[0];
+    if (!values.from && rest[0]) {
+      const detected = await detectTarget(rest[0], values.draft ? "draft" : values.channel ? "channel" : undefined);
+      if (detected.check === "draft") {
+        const report = await draftCheck({
+          target: rest[0],
+          page: detected.page,
+          configPath: values.config,
+          judgmentsPath: values.judgments,
+          previousDir: values.previous,
+          title: values.title,
+          idea: values.idea,
+          vs: values.vs,
+          declared: validateDeclarations({ voice: values.voice, presenter: values.presenter, footage: values.footage, aiLabel: values["ai-label"] }, "flags"),
+          channel: { maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined, deep: values.deep, ...reads },
+        });
+        report.detected.reason = detected.reason;
+        if (reads.onProgress) process.stderr.write("\r\x1b[K");
+        process.stderr.write(`${draftHeadline(report)}\n`);
+        emitDraft(report, format, values);
+        return resultCode(report.result === "block" ? 2 : report.result === "warn" ? 1 : 0);
+      }
+      process.stderr.write(`Channel check: ${detected.reason}\n`);
+    } else if (values.draft) throw new Error("Give a folder, a script file or a link to an unlisted video to check as a draft.");
     if (values.judgments) throw new Error("--judgments works with the video gate only. Judgment answers are no longer part of the channel check: it reports what code measures.");
     const report = await channelCheck({
-      channel: rest[0],
+      channel: channelTarget,
       snapshotPath: values.from,
       transcriptsDir: values.transcripts,
       configPath: values.config,

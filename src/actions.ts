@@ -1,17 +1,23 @@
 import "./platform-node.ts";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { auditChannel } from "./channel.ts";
-import { compareScripts, type Pair } from "./checks/scripts.ts";
+import { compareScripts, type Doc, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
 import { sampleVideos } from "./sample.ts";
-import { attachTranscripts, loadSnapshot, readTextFile } from "./ingest/files.ts";
+import { checkDraft, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
+import { isTemplatePair } from "./checks/titles.ts";
+import { hashDistance } from "./phash.ts";
+import { attachTranscripts, loadSnapshot, readTextDir, readTextFile } from "./ingest/files.ts";
+import { fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
+import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
+
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
-import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";
+import { attachFetchedTranscripts, readCaptionTrack, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
-import type { ChannelReport, ChannelSnapshot, GateReport, JudgmentVerdict, Stage } from "./types.ts";
+import type { ChannelReport, ChannelSnapshot, Declarations, DraftReport, GateCheck, GateReport, JudgmentVerdict, Stage, Video } from "./types.ts";
 
 /** The operations behind both the CLI and the MCP server. */
 
@@ -138,5 +144,169 @@ export async function reportThumbnails(report: ChannelReport, fetcher: (url: str
       }
     }),
   );
+  return out;
+}
+
+const VIDEO_LINK = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/i;
+
+export interface Detected {
+  check: "draft" | "channel";
+  reason: string;
+  /** The watch page, when the target was a video link that was read. */
+  page?: WatchPage;
+}
+
+/**
+ * Which check a target gets (#84): an existing folder or file is a draft; a video link whose page says
+ * it is unlisted is a draft; a public video link, a handle, a channel ID or a channel URL is a channel.
+ * A video page that cannot be read stops the run: nothing else is tried.
+ */
+export async function detectTarget(target: string, force?: "draft" | "channel", pages: Fetcher = defaultPages()): Promise<Detected> {
+  if (force === "channel") return { check: "channel", reason: "--channel was given" };
+  if (existsSync(target)) return { check: "draft", reason: `${target} is ${statSync(target).isDirectory() ? "a folder" : "a file"}` };
+  const video = target.match(VIDEO_LINK)?.[1];
+  if (!video) {
+    if (force === "draft") throw new Error(`Not found: ${target}. A draft is a local folder, a script file or a link to an unlisted video.`);
+    return { check: "channel", reason: `${target} is a channel` };
+  }
+  let page: WatchPage | undefined;
+  try {
+    page = await fetchWatchPage(pages, video);
+  } catch (e) {
+    throw new Error(`The video ${target} is not readable: ${e instanceof Error ? e.message : String(e)} Nothing else was tried.`);
+  }
+  if (!page) throw new Error(`The video ${target} is not readable: it is private, removed or needs a sign-in. Nothing else was tried.`);
+  if (force === "draft") return { check: "draft", reason: "--draft was given", page };
+  if (page.unlisted) return { check: "draft", reason: `${target} is an unlisted video`, page };
+  return { check: "channel", reason: `${target} is a public video, so its channel is checked`, page };
+}
+
+export interface DraftCheckInput extends DraftFileOptions {
+  target: string;
+  configPath?: string;
+  judgmentsPath?: string;
+  /** Set by detectTarget for a video link. */
+  page?: WatchPage;
+  /** For tests: stand-ins for the network. */
+  fetcher?: Fetcher;
+  images?: ImageFetcher;
+  /** Reads of the channel a linked video belongs to, as in a channel check. */
+  channel?: Omit<ChannelCheckInput, "channel" | "snapshotPath" | "configPath">;
+}
+
+/** A draft check of a local folder or file, or of an unlisted video compared with its channel. */
+export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
+  const local = !input.page;
+  const dirs = local ? [existsSync(input.target) && statSync(input.target).isDirectory() ? input.target : dirname(input.target), process.cwd()] : [process.cwd()];
+  const { config } = loadConfig(input.configPath, dirs);
+  const verdicts = loadVerdicts(input.judgmentsPath);
+  const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
+  if (local) return checkDraft(loadDraftFiles(input.target, { ...input, declared }), config, verdicts);
+  return checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
+}
+
+/**
+ * An unlisted video as a draft: its title and captions, compared with what the channel has published.
+ * Reads only public pages, paced, and stops at the first refusal.
+ */
+async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Config, declared: Declarations): Promise<DraftInput> {
+  const pages = input.fetcher ?? defaultPages();
+  const reads = input.channel ?? {};
+  let captions: string | undefined;
+  let refused: string | undefined;
+  try {
+    captions = await readCaptionTrack(pages, page);
+    // Captions YouTube serves only to a browser are read the way a channel check reads them.
+    if (!captions && page.captionTracks.length) {
+      const one = await attachFetchedTranscripts({ channel: { id: page.channelId ?? "", title: "" }, source: "public-pages", videos: [{ id: page.id, title: page.title ?? page.id }] } as ChannelSnapshot, pages, {
+        sample: 1,
+        cache: config.fetch.cache && !reads.noCache,
+        direct: false,
+        browser: config.fetch.browser && !reads.noBrowser,
+        show: reads.showBrowser,
+        openBrowser: reads.openBrowser,
+        onProgress: reads.onProgress,
+      });
+      captions = one.videos[0]?.transcript;
+    }
+  } catch (e) {
+    refused = e instanceof Error ? e.message : String(e);
+  }
+  const noScript = refused
+    ? `YouTube refused the captions read (${refused})`
+    : !page.captionTracks.length
+      ? "the video has no captions yet; YouTube adds automatic captions some time after upload"
+      : config.fetch.browser && !reads.noBrowser
+        ? "the video's captions could not be read"
+        : "YouTube serves this video's captions only to a browser, and the browser route is off (--no-browser)";
+  const extra: GateCheck[] = [];
+  let previous: Doc[] | undefined;
+  if (page.channelId && !refused) {
+    const snapshot = await readChannel({ ...(input.channel ?? {}), channel: page.channelId, ...(input.fetcher ? { fetcher: input.fetcher } : {}) }, config);
+    const published = snapshot.videos.filter((v) => v.id !== page.id);
+    previous = published.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
+    const { newest } = sampleVideos(published, config);
+    extra.push(...compareWithChannel(page, newest, config, await draftThumbnail(page.id, input.images)));
+  }
+  const vs = input.vs ?? [];
+  return {
+    name: page.title ?? page.id,
+    reason: `${input.target} is an unlisted video`,
+    link: `https://youtu.be/${page.id}`,
+    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true } : undefined,
+    ...(captions ? {} : { noScriptReason: noScript }),
+    title: input.title,
+    ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
+    idea: input.idea,
+    vs,
+    declared,
+    previous: [...(previous ?? []), ...(input.previousDir ? [...readTextDir(input.previousDir)].map(([n, text]) => ({ ref: n, label: n, text })) : [])],
+    extraChecks: extra,
+  };
+}
+
+async function draftThumbnail(id: string, images: ImageFetcher = defaultImageFetcher): Promise<string | undefined> {
+  try {
+    const bytes = await images(thumbnailUrl(id));
+    return bytes ? hashJpeg(bytes) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Fix first at most. */
+export function compareWithChannel(page: Pick<WatchPage, "id" | "title">, published: Video[], config: Config, thumbHash?: string): GateCheck[] {
+  const out: GateCheck[] = [];
+  const t = config.thresholds.titleTemplate;
+  if (page.title && published.length >= 4) {
+    const same = published.filter((v) => isTemplatePair(page.title!, v.title, t));
+    const flag = same.length >= 2;
+    out.push({
+      id: "pitch.title-template",
+      title: "Title is not the channel's template",
+      kind: "measured",
+      status: flag ? "warn" : "pass",
+      message: flag ? `The title follows the same template as ${same.length} of the channel's ${published.length} newest videos.` : `The title does not share a template with the channel's ${published.length} newest videos.`,
+      fix: flag ? "Write a title for what this video argues or shows, not the series template with a new noun." : undefined,
+      evidence: same.slice(0, 3).map((v) => ({ ref: v.id, label: v.title })),
+      metrics: { sameTemplate: same.length, compared: published.length },
+    });
+  }
+  const hashes = published.filter((v) => v.thumbnailHash);
+  if (thumbHash && hashes.length >= 4) {
+    const cfg = config.thresholds.thumbnailSimilarity;
+    const alike = hashes.filter((v) => hashDistance(thumbHash, v.thumbnailHash!) <= cfg.maxDistance);
+    const flag = alike.length / hashes.length >= cfg.reviewShare;
+    out.push({
+      id: "cut.thumbnail",
+      title: "Thumbnail is not a copy of the channel's layout",
+      kind: "measured",
+      status: flag ? "warn" : "pass",
+      message: flag ? `The thumbnail looks like ${alike.length} of the channel's ${hashes.length} newest thumbnails.` : `The thumbnail looks like ${alike.length} of the channel's ${hashes.length} newest thumbnails.`,
+      fix: flag ? "Make the thumbnail show what is new in this video, not the same layout with new text." : undefined,
+      evidence: alike.slice(0, 3).map((v) => ({ ref: v.id, label: v.title })),
+      metrics: { alike: alike.length, compared: hashes.length },
+    });
+  }
   return out;
 }

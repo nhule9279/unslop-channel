@@ -1,72 +1,65 @@
 ---
 name: video-gate
-description: Gate one video at three production stages (pitch, finished script, first cut) so a faceless, AI avatar or AI-assisted channel does not publish repetitive, unsourced or reused content. Use when a pitch is drafted, when a script is finished, when the first cut or style frame and voice sample exist, before upload, or when the user says "check this script", "is this video original enough", "run the gate".
+description: Check a video draft (a folder, a script in any format, or an unlisted upload) so a faceless, AI avatar or AI-assisted channel does not publish repetitive, unsourced or reused content. One command, nothing to fill in. Use when a pitch, script or first cut exists, before upload, or when the user says "check this script", "is this video original enough", "run the gate".
 license: Apache-2.0
 ---
 
 # Video gate
 
-Fixing a problem at the pitch costs minutes. Fixing it after the render costs the render. So the gate runs three times, each at the stage where its question can actually be answered:
+Fixing a problem at the pitch costs minutes. Fixing it after the render costs the render. So check the draft as soon as there is something to check, and again when there is more: a script, then the cut.
 
-| Stage | Question | Reads |
-|---|---|---|
-| `pitch` | Is the topic worth making? | `pitch.yaml` |
-| `script` | Is the content real and clean? | `script.md`, `sources.csv` |
-| `cut` | Does it look and sound like this channel, and is it clean to publish? | `manifest.yaml` |
+Results are **No flags**, **Fix first**, **Stop** or **Not checked** (the `verdict` field). Never say "pass": "No flags" means none of the checked rules fired, not that the video is safe. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves the video; the check does not replace that.
 
-Results are **No flags**, **Fix first** or **Stop** (the `verdict` field). Never say "pass": "No flags" means none of the checked rules fired, not that the video is safe. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves every stage; the gate does not replace that.
+## 1. Run the check on what the user points at
 
-## 1. Set up the draft folder (once per video)
+Nothing needs to be filled in first. Use the MCP tool `check_video_draft` with `path` if it is available, otherwise:
 
 ```bash
-npx -y unslop-channel init drafts/<video-name>
+npx -y unslop-channel check <folder | script file | unlisted video link> --format json
 ```
 
-This writes commented templates. Channel-wide settings (word range, extra banned phrases, thresholds) go in `unslop.config.yaml` at the project root; the channel's file overrides every default.
+- A folder or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) is a draft check. A Google Doc works once downloaded as `.docx`. Files are read in place and never sent anywhere.
+- A link to an unlisted YouTube video is compared with the channel's published videos: shared script, title template, look-alike thumbnail. It reads public pages only.
+- The first line says which check ran and why. `--draft` or `--channel` forces it.
+- Pass `previousDir` (`--previous`) with the channel's earlier scripts when you have them: a script reused with the subject swapped is a Stop.
 
-Fill the files from what really exists. Do not invent competitor links, sources, licenses or approvals to clear a flag. An empty field that produces a warning is the correct outcome.
+**Never ask the user questions to fill in inputs.** What the engine cannot determine comes back as `notes`. Pass `voice`, `presenter`, `footage` or `aiLabel` only when the user has already said them. A stated fact hides its note and lets the cut rules check it (`voice: cloned` with no recorded permission is a Stop).
 
-## 2. Run the stage
+**Competing videos.** Search for the topic with 3-5 keyword variants and look at the top results from the last two years. Pass the 1-3 closest as `vs` (`--vs <link>`), and only videos you actually opened; never invent a link. Judge a competitor from what is visible: the video itself, comments, likes relative to views. Never claim another channel's retention or revenue. Without `vs` and without an `idea`, the idea stage is Not checked, which is a correct outcome.
 
-Use the MCP tool `check_video_draft` if it is available, otherwise:
+**Optional files.** If the folder has `pitch.yaml`, `sources.csv` or `manifest.yaml` (from `unslop-channel init`), they are used and win over what is inferred. Do not invent sources, licenses or approvals to clear a flag. The old one-stage commands (`check pitch|script|cut <folder>`) still work for CI.
 
-```bash
-npx -y unslop-channel check pitch  drafts/<video-name> --format json
-npx -y unslop-channel check script drafts/<video-name> --previous <folder-of-earlier-scripts> --format json
-npx -y unslop-channel check cut    drafts/<video-name> --format json
-```
+## 2. Read the report
 
-No network or API key is needed.
-
-**Pitch.** Before running, search for the topic with 3-5 keyword variants, look at the top ~20 results from the last two years, and list the 1-3 closest videos in `pitch.yaml`. Judge a competitor from what is visible: the video itself, comments, likes relative to views. Never claim another channel's retention or revenue.
-
-**Script.** `sources.csv` has one row per fact: `claim, source, url, tier, status, quote`. `status` is `full-text` only if the full text was read, otherwise `summary-only`. `quote` is the source's original wording, which lets the engine catch a script that reads a source out near-verbatim.
-
-**Cut.** `manifest.yaml` records the voice, the look, who presents on screen, where each segment of footage comes from, and the disclosure settings. If the presenter is an AI avatar, set `presenter.kind: ai-avatar` and say whose face it is (`likenessOf: none`, `self` or `real-person`). An avatar is not a finding by itself; borrowing a real person's face without recorded permission and disclosure is.
+- `stages`: Idea, Script and Cut, each with a result or "Not checked" and what would let it run.
+- `topFixes`: up to three, most serious first, each with evidence.
+- `notes`: what the tool could not determine and what applies if it is true. A note never changes the result and is never a fix.
+- `inputs.title`: the title used and where it came from.
 
 ## 3. Independent review of the judgment items
 
 The report lists `judgments`: questions code cannot answer. The session that wrote the draft must not answer them, because the maker no longer sees their own mistakes.
 
-- If you have subagents, start a fresh one. Give it only the draft folder, the gate report and [references/judgment-rubric.md](references/judgment-rubric.md). It reads and reports; it does not edit the draft.
+- If you have subagents, start a fresh one. Give it only the draft, the report and [references/judgment-rubric.md](references/judgment-rubric.md). It reads and reports; it does not edit the draft.
 - If you have no subagents, tell the user these items need a second pair of eyes, and answer them only if the user asks you to.
 - The reviewer opens the sources it can. What it cannot open is recorded as "could not open", never assumed correct.
 
 A judgment can turn "No flags" into "Fix first", never into "Stop": only rules checked by code do that.
 
-Write the verdicts to `judgments.json` and run the stage again with `--judgments drafts/<video-name>/judgments.json` so the report includes them, labelled as judgment.
+Write the verdicts to `judgments.json` and run the check again with `judgmentsPath` (`--judgments judgments.json`) so the report includes them, labelled as judgment.
 
-Both report types read the same way in JSON: `verdict` at the top, `topFixes`, `judgments`, and a `verdict` on every item (`checks` here, `signals` in a channel check).
+Draft and channel reports read the same way in JSON: `verdict` at the top, `topFixes`, and a `verdict` on every item (`checks` here, `signals` in a channel check).
 
 ## 4. Report and stop rule
 
 Tell the user, in the language they are writing in:
 
-1. The result for this stage.
+1. The overall result and the line for each stage, including what was Not checked and why.
 2. The fixes from `topFixes`, most serious first, each with its evidence.
-3. Which checks were measured and which were judged.
+3. The notes, as notes: things to confirm, not problems found.
+4. Which checks were measured and which were judged.
 
-On **Stop**: fix and run the stage again before moving to the next stage. Do not continue production unless the channel owner explicitly decides to.
+On **Stop**: fix and run the check again before continuing. Do not continue production unless the channel owner explicitly decides to.
 On **Fix first**: list what to fix and let the owner decide.
 
 Every fix must add real value (a source, a new angle, original footage, a disclosure). Never suggest rewording to evade AI detection. "No flags" is not a guarantee about monetization.
@@ -81,3 +74,4 @@ Check your reply against this list and fix it if any line fails:
 - The words "pass", "safe" and "guaranteed" do not appear.
 - If the result is "No flags", you said so plainly and did not invent fixes to fill the page.
 - Measured lines and judgment lines are labelled as such.
+- No note was presented as a finding or a fix, and you asked the user no questions to fill in inputs.
