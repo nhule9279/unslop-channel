@@ -54,7 +54,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   const withScript = snapshot.videos.filter((v) => v.transcript?.trim());
   const docs = withScript.map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
-  // Captions read from YouTube are often automatic: no punctuation, names not capitalised, so names cannot be masked the way they are in a script file.
+  // Captions read from YouTube can be automatic: words misheard, names not always capitalised, so names are masked less reliably than in a script file.
   // Until the thresholds are checked against such text, a result built on it can ask for a fix but cannot say Stop.
   const fetched = withScript.filter((v) => v.transcriptSource && v.transcriptSource !== "file").length;
   if (fetched && scripts.level === "fail") {
@@ -113,7 +113,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   if (snapshot.source === "public-pages") limits.push(`No API key was used. ${snapshot.videos.length} videos were listed from the channel's public pages; exact dates, frames and comments were read for the sampled videos only, and the About page was not read.`);
   for (const note of snapshot.notes ?? []) limits.push(note);
   if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} Title templating can only be a flag.` : "No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
-  else if (fetched) limits.push(`Script repetition compared ${docs.length} transcripts, ${fetched} of them captions read from YouTube for videos spread over the channel's history. Automatic captions carry no punctuation or capital letters, so swapped names are masked less well than in a script file, and a result built on them stops at Fix first.`);
+  else if (fetched) limits.push(`Script repetition compared ${docs.length} transcripts, ${fetched} of them captions read from YouTube for videos spread over the channel's history. Captions can be automatic, with words misheard and names left uncapitalised, so swapped names are masked less well than in a script file, and a result built on them stops at Fix first.`);
   if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
 

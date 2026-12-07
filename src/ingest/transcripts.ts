@@ -17,7 +17,8 @@ import { fetchWatchPage, type WatchPage } from "./watch.ts";
 
 type Obj = Record<string, unknown>;
 const obj = (x: unknown): Obj => (x && typeof x === "object" ? (x as Obj) : {});
-const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+/** One line of text, without sound tags such as [music] that captions add and a script does not have. */
+const clean = (s: string) => s.replace(/\[[^\]\[]{1,24}\]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Caption text from YouTube's json3 caption format. */
 export function parseJson3(body: string): string {
@@ -52,7 +53,10 @@ export function parseTranscriptPanel(json: unknown): string {
   });
   if (older.length) return clean(older.join(" "));
   const newer = findAll(json, "transcriptSegmentViewModel").map((seg) => {
-    const texts = strings(seg).map(clean).filter((t) => t && !STAMP.test(t));
+    const direct = obj(seg).simpleText;
+    if (typeof direct === "string") return direct;
+    // Field renamed: the spoken line is the longest text that is neither a time stamp nor a setting name.
+    const texts = strings(seg).map(clean).filter((t) => t && !STAMP.test(t) && !/^[A-Z0-9_]+$/.test(t));
     return texts.sort((a, b) => b.length - a.length)[0] ?? "";
   });
   return clean(newer.join(" "));
@@ -70,6 +74,8 @@ export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): P
   const text = parseJson3(await res.text());
   return text || undefined;
 }
+
+const NO_BUTTON = "the page has no transcript button";
 
 export interface BrowserReader {
   /** The transcript text, or undefined with a reason. */
@@ -151,7 +157,7 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
         await page.goto(watchUrl(videoId), { waitUntil: "domcontentloaded", timeout: 30_000 });
         if (/consent\.|\/sorry\//.test(page.url()) && !opts.show) return { reason: "YouTube showed a consent or verification page; run again with --show-browser to answer it" };
         const pressed = await page.evaluate(pressShowTranscript, opts.timeoutMs ?? 12_000);
-        if (!pressed) return { reason: "the page has no transcript button" };
+        if (!pressed) return { reason: NO_BUTTON };
         // The panel on screen is the proof that the transcript arrived; the answer behind it is the fuller copy when it can be read.
         await page.waitForSelector("ytd-transcript-segment-renderer, transcript-segment-view-model", { timeout: wait, state: "attached" }).catch(() => undefined);
         const fromAnswers = (await Promise.all(answers)).sort((a, b) => b.length - a.length)[0] ?? "";
@@ -263,6 +269,10 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
               counts.browser++;
               misses = 0;
               if (opts.cache) cachePut("transcripts", v.id, got.text);
+            } else if (got.reason === NO_BUTTON && v.captions !== "locked") {
+              // A page that offers no transcript is a video without captions, not a failed read.
+              v.transcriptStatus = "no-captions";
+              counts.none++;
             } else {
               misses++;
               fail(v, got.reason ?? (got.text ? "the transcript is too short to be a script" : "no transcript came back"));

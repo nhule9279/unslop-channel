@@ -36,6 +36,8 @@ const base = { sample: 6, cache: false, direct: true, browser: true };
 test("caption formats and the spread of the sample", () => {
   assert.equal(parseJson3(JSON.stringify({ events: [{ segs: [{ utf8: "hello " }, { utf8: "there" }] }, { tStartMs: 5 }, { segs: [{ utf8: "\nfriend" }] }] })), "hello there friend");
   assert.equal(parseJson3(""), "");
+  // The shape seen live: the line is simpleText, beside a style name that must never be read as speech.
+  assert.equal(parseTranscriptPanel({ x: [{ transcriptSegmentViewModel: { simpleText: "so [music] plants", style: "TIMELINE_VIEW_STYLE_MODERN_INLINE_TIMESTAMPS", timestamp: "0:07", timestampA11yLabel: "7 seconds" } }, { transcriptSegmentViewModel: { simpleText: "grow", style: "TIMELINE_VIEW_STYLE_MODERN_INLINE_TIMESTAMPS", timestamp: "0:09" } }] }), "so plants grow");
   assert.equal(parseTranscriptPanel({ actions: [{ x: { transcriptSegmentRenderer: { snippet: { runs: [{ text: "first" }, { text: " line" }] } } } }, { transcriptSegmentRenderer: { snippet: { simpleText: "second line" } } }] }), "first line second line");
   assert.equal(parseTranscriptPanel({ error: { code: 400 } }), "");
   // The newer panel: the spoken line sits beside a time and the same time in words, under field names that may change.
