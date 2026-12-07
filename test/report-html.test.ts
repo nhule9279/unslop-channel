@@ -98,7 +98,7 @@ test("thumbnails: pairs of videos show both pictures, and only small JPEGs from 
   const thumbs = await reportThumbnails(r, async (url) => {
     asked.push(url);
     if (url.includes("tmpl0000009")) return new Uint8Array([0x89, 0x50, 0x4e, 0x47]); // a PNG: refused
-    if (url.includes("tmpl0000010")) return new Uint8Array(200_001).fill(0xff); // too large: refused
+    if (url.includes("tmpl0000010")) return Object.assign(new Uint8Array(200_001), { 0: 0xff, 1: 0xd8, 2: 0xff }); // a JPEG, but too large: refused
     if (url.includes("tmpl0000011")) throw new Error("offline");
     return jpeg;
   });
