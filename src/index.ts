@@ -21,4 +21,4 @@ export { fetchChannel, parseFeed, parseChannelRef } from "./ingest/youtube.ts";
 export { loadSnapshot, attachTranscripts, readTextDir } from "./ingest/files.ts";
 export { render, channelReportMarkdown, gateReportMarkdown } from "./report.ts";
 export { explanations } from "./explain.ts";
-export { CHANNEL_JUDGMENTS, GATE_JUDGMENTS } from "./judgments.ts";
+export { GATE_JUDGMENTS } from "./judgments.ts";

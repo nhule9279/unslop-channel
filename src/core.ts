@@ -19,5 +19,5 @@ export { detectGenre } from "./genre.ts";
 export { fetchChannel, parseFeed, parseChannelRef, type FetchOptions } from "./ingest/youtube.ts";
 export { render, channelReportMarkdown, gateReportMarkdown } from "./report.ts";
 export { explanations } from "./explain.ts";
-export { CHANNEL_JUDGMENTS, GATE_JUDGMENTS } from "./judgments.ts";
+export { GATE_JUDGMENTS } from "./judgments.ts";
 export { configurePlatform, type CacheStore, type Platform } from "./platform.ts";

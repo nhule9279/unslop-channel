@@ -1,7 +1,7 @@
 // Every channel here is invented. Categories and words copy only the shape of public video pages.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditChannel } from "../src/channel.ts";
+import { auditChannel, auditChannelInternal } from "../src/channel.ts";
 import { DEFAULT_CONFIG, resolveConfig } from "../src/config.ts";
 import { creditHint, detectGenre } from "../src/genre.ts";
 import { parseWatchPage } from "../src/ingest/watch.ts";
@@ -55,7 +55,7 @@ test("a story channel without sources: not expected for this genre, no fix, no n
   assert.ok(!r.topFixes.some((f) => f.signalId === "human-signals"));
 });
 
-test("an explainer channel without sources: a Fix first note with a concrete fix, verdict and score unchanged", () => {
+test("an explainer channel without sources: a Fix first note with a concrete fix, verdict and result unchanged", () => {
   const videos = mk(20, (i) => ({ category: "Education", title: `Why tides happen, explained ${i}` }));
   const { r, h } = human(snap(videos));
   assert.equal(h.level, "info");
@@ -64,12 +64,14 @@ test("an explainer channel without sources: a Fix first note with a concrete fix
   assert.match(h.summary, /On its own this is a note: it does not change the result\./);
   assert.match(h.fix!, /Add 2 to 3 source links under each video, or a Sources list in the description/);
   assert.equal(h.evidence[0]!.ref, "vid00000019");
-  // The same channel told it is a story channel: no note, and no score change either way.
+  // The same channel told it is a story channel: no note, and no change to the result either way.
   const asStory = human(snap(videos), resolveConfig({ channel: { genre: "story" } }));
   assert.equal(asStory.h.fix, undefined);
   assert.match(asStory.h.summary, /set with --genre/);
   assert.equal(r.verdict, asStory.r.verdict);
-  assert.equal(r.overall.score, asStory.r.overall.score);
+  assert.equal(r.overall.level, asStory.r.overall.level);
+  assert.equal(r.overall.worstSignal, asStory.r.overall.worstSignal);
+  assert.deepEqual(auditChannelInternal(snap(videos)).strengths, auditChannelInternal(snap(videos), resolveConfig({ channel: { genre: "story" } })).strengths);
   // With sources under most videos, the factual channel gets no note.
   const cited = human(snap(mk(20, (i) => ({ category: "Education", description: `Tides, explained.\nSources:\nhttps://ocean.example.org/tides-${i}` }))));
   assert.doesNotMatch(cited.h.summary, /On its own this is a note/);
