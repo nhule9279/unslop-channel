@@ -124,3 +124,25 @@ test("captions without sentence punctuation are not compared by outline, never f
   const others = sameTemplateCheck(draft!.text, rest.map((d) => ({ ...d, text: flat(d.text) })), DEFAULT_CONFIG)!;
   assert.equal(others.status, "skipped");
 });
+
+test("title count: a stray 'number 5' or a short run of ordinals in prose is not a list, so nothing is compared (#93 review)", () => {
+  const prose = "Venus is hot. We took the number 5 bus to the observatory. First we looked at the clouds, second at the heat, third at the sky.";
+  assert.equal(listItems("We took the number 5 bus to the observatory and stayed late."), 0);
+  const c = titleChecks("7 Reasons Venus Is Hot", prose).checks.find((x) => x.id === "script.title-count")!;
+  assert.equal(c.status, "info");
+});
+
+test("--channel takes a value only when it looks like a channel; otherwise it still forces a channel check (#93 review)", async () => {
+  const { splitChannelFlag } = await import("../src/args.ts");
+  assert.deepEqual(splitChannelFlag(["check", "--channel", "script.md"]), ["check", "--channel-check", "script.md"]);
+  assert.deepEqual(splitChannelFlag(["check", "draft/", "--channel"]), ["check", "draft/", "--channel-check"]);
+  assert.deepEqual(splitChannelFlag(["check", "draft/", "--channel", "@harbournotes"]), ["check", "draft/", "--channel", "@harbournotes"]);
+  assert.deepEqual(splitChannelFlag(["check", "--channel", "https://www.youtube.com/@harbournotes"]), ["check", "--channel", "https://www.youtube.com/@harbournotes"]);
+});
+
+test("a channel with no transcripts says so instead of leaving the outline out (#93 review)", () => {
+  const r = checkDraft({ name: "x", reason: "test", script: { name: "s.md", text: `# A harbour story\n\n${EPISODES[0]}\n`, captions: false }, previous: [] }, DEFAULT_CONFIG);
+  const c = r.checks.find((x) => x.id === "script.outline")!;
+  assert.equal(c.status, "skipped");
+  assert.match(c.message, /No earlier scripts or channel transcripts/);
+});

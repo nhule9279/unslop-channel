@@ -241,6 +241,8 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
       lengthCheck.message += ` The channel's last ${secs.length} videos run ${mmss(Math.min(...secs))} to ${mmss(Math.max(...secs))}.`;
     }
   }
+  if (input.previous !== undefined && !input.previous.length && script && !input.link)
+    stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No earlier scripts or channel transcripts were found to compare with.", evidence: [] });
   if (input.previous === undefined && script && !input.link)
     stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No channel to compare with. Pass --channel @handle, set channel.handle in unslop.config.yaml, or pass --previous with earlier scripts.", evidence: [] });
   // Comparisons of a linked video with its channel join the stage they belong to.

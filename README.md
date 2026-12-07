@@ -108,7 +108,7 @@ npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .sr
 npx unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
 ```
 
-The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or a bare `--channel` forces it. A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
+The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or a bare `--channel` forces it (`--channel` followed by an @handle or a channel link names the channel to compare a draft with instead). A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
 
 The title comes from the script's first heading or line (`--title` changes it), and links in the script become its source list. Each stage runs when there is enough to check, and the others say **Not checked** and what would let them run:
 

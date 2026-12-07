@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { splitChannelFlag } from "./args.ts";
 import "./platform-node.ts";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -129,10 +130,6 @@ function emit(text: string, out?: string) {
 }
 
 /** "--channel" alone forces a channel check; "--channel @handle" names a draft's channel. */
-function splitChannelFlag(argv: string[]): string[] {
-  return argv.map((a, i) => (a === "--channel" && (i === argv.length - 1 || argv[i + 1]!.startsWith("--")) ? "--channel-check" : a));
-}
-
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: splitChannelFlag(argv),

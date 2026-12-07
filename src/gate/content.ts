@@ -155,7 +155,17 @@ export function promisedCount(title: string): number | undefined {
   return undefined;
 }
 
-/** How many list items the script marks: numbered lines or headings, "number five", or ordinals ("the third"). */
+/** 1, 2, ... k all present: the length of the run from 1. "The number 5 bus" alone is not a list. */
+const runFromOne = (set: Set<number>) => {
+  let k = 0;
+  while (set.has(k + 1)) k++;
+  return k;
+};
+
+/**
+ * How many list items the script marks: numbered lines or headings, "number five", or ordinals
+ * ("the third"). Only a run from 1 of at least 3 counts, so a stray "number 5" in prose is not a list.
+ */
 export function listItems(script: string): number {
   const numbered = new Set<number>();
   for (const m of script.matchAll(/^\s*(?:#{1,3}\s*)?(?:no\.?\s*|number\s+|#)?(\d{1,2})[.):]\s+\S/gim)) numbered.add(Number(m[1]));
@@ -165,7 +175,8 @@ export function listItems(script: string): number {
   let ordinal = 0;
   for (let i = 0; i < ORDINALS.length; i++) if (new RegExp(`\\b(the |our |my )?${ORDINALS[i]}\\b`).test(low)) ordinal = i + 1;
   else break;
-  return Math.max(numbered.size, spoken.size, ordinal >= 3 ? ordinal : 0);
+  const n = Math.max(runFromOne(numbered), runFromOne(spoken), ordinal);
+  return n >= 3 ? n : 0;
 }
 
 const PROMISE_WORDS = /\b(banned|exposed|illegal|shocking|forbidden|secret they|the truth (they|about)|they don'?t want you to know|hidden truth|cover[- ]?up|nobody talks about|will blow your mind|you won'?t believe)\b/i;
@@ -190,13 +201,16 @@ export function titleChecks(title: string, script: string): TitleResult {
   const promised = promisedCount(title);
   if (promised !== undefined) {
     const items = listItems(script);
-    const mismatch = items > 0 && items !== promised;
+    // Ordinals in prose ("first ... second ... third") can look like a short list: compare only when the
+    // script marks at least half the promised items; fewer is reported as not compared.
+    const compared = items >= Math.max(3, Math.ceil(promised / 2));
+    const mismatch = compared && items !== promised;
     checks.push({
       id: "script.title-count",
       title: "The script has as many items as the title promises",
       kind: "measured",
-      status: mismatch ? "warn" : items === 0 ? "info" : "pass",
-      message: mismatch ? `The title promises ${promised}; the script marks ${items} item(s).` : items === 0 ? `The title promises ${promised}; the script does not number its items, so the count was not compared.` : `The title promises ${promised} and the script marks ${items}.`,
+      status: mismatch ? "warn" : !compared ? "info" : "pass",
+      message: mismatch ? `The title promises ${promised}; the script marks ${items} item(s).` : !compared ? `The title promises ${promised}; the script does not clearly number its items, so the count was not compared.` : `The title promises ${promised} and the script marks ${items}.`,
       fix: mismatch ? `Make the title and the script agree: ${items} in the title, or ${promised} items in the script.` : undefined,
       evidence: [],
       metrics: { promised, items },
