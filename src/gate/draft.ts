@@ -100,6 +100,8 @@ export interface DraftInput {
   link?: string;
   /** A title the caller already knows, such as the video page's, used when no --title is given. */
   knownTitle?: { value: string; from: TitleFrom };
+  /** Why there is no script, when the caller knows (a linked video without readable captions). */
+  noScriptReason?: string;
   /** Checks from comparing a linked video with its channel; the id prefix names the stage. */
   extraChecks?: GateCheck[];
 }
@@ -224,7 +226,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   }
   const reasons: Record<Stage, string> = {
     pitch: "no idea or competing videos given (--idea, --vs or pitch.yaml)",
-    script: input.link ? "the video has no captions that could be read" : "no script file found (.md, .txt, .docx, .srt or .vtt)",
+    script: input.noScriptReason ?? (input.link ? "the video has no captions that could be read" : "no script file found (.md, .txt, .docx, .srt or .vtt)"),
     cut: "no video yet; nothing about the voice, presenter or footage was stated",
   };
   const stages: DraftStage[] = (["pitch", "script", "cut"] as Stage[]).map((stage) => {
@@ -262,7 +264,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   const limits = ['"No flags" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.', "Notes are what the tool could not determine. They never change the result."];
   const pending = judgments.filter((j) => !j.verdict).length;
   if (pending) limits.push(`${pending} judgment item(s) need a second pair of eyes: someone who did not make this draft.`);
-  if (input.link) limits.push("The linked video was read from its public page on this machine. Only hashes of its thumbnail and preview frames are kept.");
+  if (input.link) limits.push("The linked video was read from its public page on this machine. Only a hash of its thumbnail is kept, never the picture.");
 
   return {
     tool: "unslop-channel",

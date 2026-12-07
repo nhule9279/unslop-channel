@@ -224,11 +224,11 @@ const CH = "UCfictionalvell00000000a";
 const DRAFT_ID = "draftVell01";
 const pid = (i: number) => `pubVell${String(i).padStart(4, "0")}`;
 const htmlPage = (player: unknown) => `<html><script>var ytInitialPlayerResponse = ${JSON.stringify(player)};</script><script>var ytInitialData = {};</script></html>`;
-const watchOf = (id: string, title: string, opts: { unlisted?: boolean } = {}) =>
+const watchOf = (id: string, title: string, opts: { unlisted?: boolean; tracks?: "open" | "locked" | "none" } = {}) =>
   htmlPage({
     videoDetails: { videoId: id, channelId: CH, title, lengthSeconds: "480", shortDescription: "" },
     microformat: { playerMicroformatRenderer: { publishDate: "2026-11-01T10:00:00Z", ...(opts.unlisted ? { isUnlisted: true } : {}) } },
-    captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: "en", baseUrl: `https://www.youtube.com/api/timedtext?v=${id}&lang=en` }] } },
+    captions: opts.tracks === "none" ? undefined : { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: "en", kind: "asr", baseUrl: `https://www.youtube.com/api/timedtext?v=${id}&lang=en${opts.tracks === "locked" ? "&exp=xpe" : ""}` }] } },
   });
 const json3 = (text: string) => JSON.stringify({ events: [{ segs: [{ utf8: text }] }] });
 const PUBLISHED = [
@@ -239,12 +239,12 @@ const PUBLISHED = [
   "The bell founder of Corra cast a bell too large for any tower, so the town built the tower around the bell instead of the other way round.",
 ];
 
-function linkStub(over: { draftStatus?: number } = {}) {
+function linkStub(over: { draftStatus?: number; draftTracks?: "open" | "locked" | "none" } = {}) {
   const calls: string[] = [];
   const fetcher = async (url: string) => {
     calls.push(url);
     const ok = (body: string) => ({ ok: true, status: 200, text: async () => body });
-    if (url.includes(`watch?v=${DRAFT_ID}`)) return over.draftStatus ? { ok: false, status: over.draftStatus, text: async () => "" } : ok(watchOf(DRAFT_ID, TITLE, { unlisted: true }));
+    if (url.includes(`watch?v=${DRAFT_ID}`)) return over.draftStatus ? { ok: false, status: over.draftStatus, text: async () => "" } : ok(watchOf(DRAFT_ID, TITLE, { unlisted: true, tracks: over.draftTracks }));
     if (url.includes("watch?v=pubVell0001")) return ok(watchOf(pid(1), "A public story"));
     const w = url.match(/watch\?v=(pubVell\d{4})/);
     if (w) return ok(watchOf(w[1]!, `Story ${w[1]}`));
@@ -293,4 +293,21 @@ test("an unlisted link whose captions repeat a published script is a Stop; a ref
   const refused = linkStub({ draftStatus: 429 });
   await assert.rejects(detectTarget(link, undefined, refused.fetcher), /is not readable: YouTube answered HTTP 429\. Nothing else was tried\./);
   assert.equal(refused.calls.length, 1);
+});
+
+test("an unlisted link with captions served only to a browser is read through the browser, or says why not (#84)", async () => {
+  const link = `https://youtu.be/${DRAFT_ID}`;
+  const locked = linkStub({ draftTracks: "locked" });
+  const page = (await detectTarget(link, undefined, locked.fetcher)).page;
+  const off = await draftCheck({ target: link, page, fetcher: locked.fetcher, images: async () => null, channel: offline });
+  assert.equal(off.stages[1]!.verdict, "Not checked");
+  assert.match(off.stages[1]!.reason!, /only to a browser, and the browser route is off/);
+  const browser = { read: async () => ({ text: PARAS.join(" ") }), close: async () => {} };
+  const on = await draftCheck({ target: link, page, fetcher: locked.fetcher, images: async () => null, channel: { ...offline, noBrowser: false, openBrowser: async () => browser } });
+  assert.equal(on.inputs.script, `captions of ${DRAFT_ID}`);
+  assert.equal(check(on, "script.repetition")!.status, "block");
+
+  const none = linkStub({ draftTracks: "none" });
+  const fresh = await draftCheck({ target: link, page: (await detectTarget(link, undefined, none.fetcher)).page, fetcher: none.fetcher, images: async () => null, channel: offline });
+  assert.match(fresh.stages[1]!.reason!, /no captions yet/);
 });

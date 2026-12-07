@@ -13,9 +13,9 @@ import { hashDistance } from "./phash.ts";
 import { attachTranscripts, loadSnapshot, readTextDir, readTextFile } from "./ingest/files.ts";
 import { fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
 import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
-import { readCaptionTrack } from "./ingest/transcripts.ts";
+
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
-import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";
+import { attachFetchedTranscripts, readCaptionTrack, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
 import type { ChannelReport, ChannelSnapshot, Declarations, DraftReport, GateCheck, GateReport, JudgmentVerdict, Stage, Video } from "./types.ts";
 
@@ -211,13 +211,34 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
  */
 async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Config, declared: Declarations): Promise<DraftInput> {
   const pages = input.fetcher ?? defaultPages();
+  const reads = input.channel ?? {};
   let captions: string | undefined;
   let refused: string | undefined;
   try {
     captions = await readCaptionTrack(pages, page);
+    // Captions YouTube serves only to a browser are read the way a channel check reads them.
+    if (!captions && page.captionTracks.length) {
+      const one = await attachFetchedTranscripts({ channel: { id: page.channelId ?? "", title: "" }, source: "public-pages", videos: [{ id: page.id, title: page.title ?? page.id }] } as ChannelSnapshot, pages, {
+        sample: 1,
+        cache: config.fetch.cache && !reads.noCache,
+        direct: false,
+        browser: config.fetch.browser && !reads.noBrowser,
+        show: reads.showBrowser,
+        openBrowser: reads.openBrowser,
+        onProgress: reads.onProgress,
+      });
+      captions = one.videos[0]?.transcript;
+    }
   } catch (e) {
     refused = e instanceof Error ? e.message : String(e);
   }
+  const noScript = refused
+    ? `YouTube refused the captions read (${refused})`
+    : !page.captionTracks.length
+      ? "the video has no captions yet; YouTube adds automatic captions some time after upload"
+      : config.fetch.browser && !reads.noBrowser
+        ? "the video's captions could not be read"
+        : "YouTube serves this video's captions only to a browser, and the browser route is off (--no-browser)";
   const extra: GateCheck[] = [];
   let previous: Doc[] | undefined;
   if (page.channelId && !refused) {
@@ -233,6 +254,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     reason: `${input.target} is an unlisted video`,
     link: `https://youtu.be/${page.id}`,
     script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true } : undefined,
+    ...(captions ? {} : { noScriptReason: noScript }),
     title: input.title,
     ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
     idea: input.idea,
