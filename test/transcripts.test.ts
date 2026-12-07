@@ -152,6 +152,21 @@ test("the times of a transcript are cached beside it and come back with it", asy
   });
 });
 
+test("a cached transcript without times is read again when times are needed (a draft's own captions, #92)", async () => {
+  await withCache(async () => {
+    const plain = { ...base, sample: 1, cache: true, openBrowser: reader(() => ({ text: script(1) })) };
+    await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, plain);
+    const log: string[] = [];
+    const timed = { ...plain, needCues: true, openBrowser: reader(() => ({ text: script(1), cues: [{ t: 0, text: script(1) }] }), log) };
+    const again = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, timed);
+    assert.equal(again.videos[0]!.transcriptSource, "browser");
+    assert.equal(again.videos[0]!.transcriptCues?.[0]?.t, 0);
+    // Without needCues the cached text is used as before.
+    const cached = await attachFetchedTranscripts(snapshot(1, { captions: "locked" }), noPages, { ...plain, openBrowser: async () => assert.fail("cached") });
+    assert.equal(cached.videos[0]!.transcriptSource, "cache");
+  });
+});
+
 test("the installed Chrome reads a transcript panel from a page, hidden, and leaves nothing behind", async (t) => {
   const panel = { actions: [{ updateEngagementPanelAction: { content: { transcriptRenderer: { body: { transcriptSegmentListRenderer: { initialSegments: [{ transcriptSegmentRenderer: { snippet: { runs: [{ text: "the tide comes in" }] } } }, { transcriptSegmentRenderer: { startMs: "4000", snippet: { runs: [{ text: "and goes out again" }] } } }] } } } } } }] };
   const html = (kind: string) =>

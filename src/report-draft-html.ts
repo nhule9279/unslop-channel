@@ -122,19 +122,19 @@ function sheetHtml(r: DraftReport, h: DraftHistory): string {
   const item = (f: { title: string; at?: number; estimated?: boolean }, cls: string) => `<li class="${cls}">${f.at !== undefined ? `<span class="time">${esc(clock(f.at, f.estimated))}</span> ` : ""}${esc(f.title)}</li>`;
   const left = h.open.length + h.new.length;
   return `<section class="sheet" aria-label="Since the first check">
-<div class="sheethead"><div class="ch">Check ${h.run} · first checked ${esc(dateOf(h.firstRun))} · last ${esc(dateOf(h.lastRun))}</div>
+<div class="sheethead"><div class="ch">Check ${h.run} · first checked <span class="nw">${esc(dateOf(h.firstRun))}</span> · last <span class="nw">${esc(dateOf(h.lastRun))}</span></div>
 <h1>${esc(historyHeadline(h))}</h1>
 <p>${h.fixed.length ? `${plural(h.fixed.length, "fix", "fixes")} from last time ${h.fixed.length === 1 ? "is" : "are"} gone. ` : ""}${left ? `${plural(left, "fix", "fixes")} still to do.` : "None of the rules checked fires now."} The first check said ${esc(h.firstVerdict)}; this one says ${esc(r.verdict)}.</p>
 <div class="stamp"><b>${esc(r.verdict.toUpperCase())}</b><span>Only the rules checked here · not a guarantee from YouTube</span></div></div>
 ${metrics.length ? `<div class="ba">${metrics.map(([l, b, a]) => `<div><span>${esc(l)}</span><p><s>${esc(b)}</s> → <b>${esc(a)}</b></p></div>`).join("")}</div>` : ""}
-<div class="lists">${h.fixed.length ? `<div><h3>Fixed since last time</h3><ul class="done">${h.fixed.map((f) => item(f, "x")).join("")}</ul></div>` : ""}${h.open.length ? `<div><h3>Still open</h3><ul>${h.open.map((f) => item(f, "o")).join("")}</ul></div>` : ""}${h.new.length ? `<div><h3>New this time</h3><ul>${h.new.map((f) => item(f, "n")).join("")}</ul></div>` : ""}</div>
+${h.fixed.length || h.open.length || h.new.length ? `<div class="lists">${h.fixed.length ? `<div><h3>Fixed since last time</h3><ul class="done">${h.fixed.map((f) => item(f, "x")).join("")}</ul></div>` : ""}${h.open.length ? `<div><h3>Still open</h3><ul>${h.open.map((f) => item(f, "o")).join("")}</ul></div>` : ""}${h.new.length ? `<div><h3>New this time</h3><ul>${h.new.map((f) => item(f, "n")).join("")}</ul></div>` : ""}</div>` : ""}
 </section>`;
 }
 
 const DRAFT_CSS = `
 .dwrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
 .dhead{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:end;padding-block:clamp(24px,4vw,44px) 18px;border-bottom:1px solid var(--line)}
-.dhead .ch{color:var(--mut);font-size:15px}.dhead h1{margin:8px 0 0}
+.dhead .ch{color:var(--mut);font-size:15px}.nw{white-space:nowrap}.dhead h1{margin:8px 0 0}
 .bar{font-size:15px}.bar .track{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:8px 0 6px}
 .bar .new{background:#5fd38a}.bar .old{background:#e0a106}.bar small{color:var(--mut);font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 22px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut)}
@@ -182,7 +182,8 @@ function sideHtml(r: DraftReport): string {
   if (shared.length && !r.topFixes.some((f) => f.signalId === "script.repetition"))
     notes.push(`${plural(shared.length, "passage")} also in earlier scripts, under the repetition rule's limit: ${shared.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.label ?? "")}"`).join(", ")}.`);
   const figs = (r.marks ?? []).filter((m) => m.kind === "figure");
-  if (figs.length) notes.push(`${plural(figs.length, "figure or date", "figures or dates")} with no source in the table: ${esc([...new Set(figs.map((m) => m.text ?? ""))].slice(0, 5).join(" · "))}. Not required.`);
+  const figValues = [...new Set(figs.map((m) => (m.text ?? "").replace(/,/g, "").replace(/%$/, "")))];
+  if (figs.length) notes.push(`${plural(figValues.length, "figure or date", "figures or dates")} with no source in the table: ${esc(figValues.slice(0, 5).join(" · "))}. Not required.`);
   const stock = (r.marks ?? []).filter((m) => m.kind === "stock");
   if (stock.length) notes.push(`${plural(stock.length, "stock phrase")}: ${stock.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.text ?? "")}"`).join(", ")}. A note only.`);
   // The fixed notes (voice, presenter, footage, disclosure, sources) are folded: they are the same for every draft that states nothing.
@@ -229,7 +230,7 @@ ${REPORT_CSS}${DRAFT_CSS}</style></head>
 <body data-v="${BODY[r.result]}">
 <div class="dwrap">
 ${r.history ? sheetHtml(r, r.history) : ""}
-<header class="dhead"><div><div class="ch">${r.inputs.link ? "Unlisted draft" : "Draft"} · ${esc(title)} · checked ${esc(date)}${compared.length ? ` · compared with ${esc(compared.join(", "))}` : ""}</div>
+<header class="dhead"><div><div class="ch">${r.inputs.link ? "Unlisted draft" : "Draft"} · ${esc(title)} · checked <span class="nw">${esc(date)}</span>${compared.length ? ` · compared with ${esc(compared.join(", "))}` : ""}</div>
 <h1><span class="chip ${LEVEL[r.result]}" style="font-size:15px;vertical-align:middle">${esc(r.verdict)}</span><br>${esc(draftHeadlineText(r.history ? { ...r, history: undefined } : r).replace(/^Stop: /, ""))}</h1></div>${bar}</header>
 ${segs.length ? `<div class="legend" aria-label="Legend"><span><i class="lg-op"></i>Opening new to the channel</span><span><i class="lg-sh"></i>Also in an earlier script</span><span><i class="lg-fig"></i>Figure or date with no source (a note)</span><span><i class="lg-stk"></i>Stock phrase (a note)</span></div>` : ""}
 <div class="dgrid"><main aria-label="The script">${script}</main><aside class="side" aria-label="Beside the script">${sideHtml(r)}</aside></div>

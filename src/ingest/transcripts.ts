@@ -245,6 +245,8 @@ export interface TranscriptOptions {
   /** Read these videos, all of them, instead of a spread sample (--deep). */
   only?: string[];
   cache: boolean;
+  /** A cached transcript without times is read again: a draft's own captions need their times (#92). */
+  needCues?: boolean;
   /** Read the public caption track where YouTube still serves it. */
   direct: boolean;
   /** Fall back to the installed Chrome. */
@@ -279,9 +281,10 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const direct = opts.direct && (known.length < 3 || known.some((v) => v.captions === "open"));
   for (const v of wanted) {
     const cached = opts.cache ? cacheGet("transcripts", v.id) : undefined;
-    if (usable(cached)) {
+    const cachedTimes = usable(cached) ? cachedCues(v.id) : undefined;
+    if (usable(cached) && (cachedTimes || !opts.needCues)) {
       v.transcript = cached;
-      const cues = cachedCues(v.id);
+      const cues = cachedTimes;
       if (cues) v.transcriptCues = cues;
       v.transcriptSource = "cache";
       counts.cache++;

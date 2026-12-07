@@ -118,7 +118,8 @@ export function draftReportMarkdown(r: DraftReport): string {
   const shared = marks.filter((m) => m.kind === "shared");
   const notes: string[] = [];
   const figs = marks.filter((m) => m.kind === "figure");
-  if (figs.length) notes.push(`${figs.length} figure(s) or date(s) with no source in the table: ${[...new Set(figs.map((m) => m.text ?? ""))].slice(0, 5).join(", ")}. Not required.`);
+  const figValues = [...new Set(figs.map((m) => (m.text ?? "").replace(/,/g, "").replace(/%$/, "")))];
+  if (figs.length) notes.push(`${figValues.length} figure(s) or date(s) with no source in the table: ${figValues.slice(0, 5).join(", ")}. Not required.`);
   const stock = marks.filter((m) => m.kind === "stock");
   if (stock.length) notes.push(`${stock.length} stock phrase(s): ${stock.slice(0, 3).map((m) => `${at(m.seg)} "${m.text}"`).join(", ")}.`);
   notes.push(...r.notes.map((n) => n.text));
@@ -169,11 +170,13 @@ export function draftReportMarkdown(r: DraftReport): string {
     "## Limits",
     "",
     ...r.limits.map((l) => `- ${l}`),
-    ...(segs.some((s) => s.estimated) ? ["- Times marked ~ are estimated at 150 words a minute from the word count."] : []),
+    // Only when this page shows a time: fixes, shared passages and stock phrases carry one.
+    ...(segs.some((s) => s.estimated) && (r.topFixes.some((f) => f.where) || shared.length || stock.length) ? ["- Times marked ~ are estimated at 150 words a minute from the word count."] : []),
     "",
     `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
   ];
-  return lines.join("\n") + "\n";
+  // Sections left empty must not leave a double blank line behind.
+  return (lines.join("\n") + "\n").replace(/\n{3,}/g, "\n\n");
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

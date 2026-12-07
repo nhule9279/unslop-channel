@@ -439,3 +439,15 @@ test("the draft HTML report: self-contained, marks in the script, answers labell
   assert.match(fixListMarkdown(r), /^- \[ \] ~\d\d:\d\d /m);
   assert.match(renderDraftFragment(r), /Open full report/);
 });
+
+test("figures are counted once per value in every place the report counts them (live run on #92)", () => {
+  const facts = PARAS.map((p, i) => `${p} In 1910 the harbour logged ${120 + i} ships.`);
+  const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${facts.join("\n\n")}\n` }));
+  assert.equal(r.measures!.figures.total, 6);
+  assert.equal(r.marks!.filter((m) => m.kind === "figure").length, 10);
+  const md = render(r, "md");
+  assert.match(md, /- 6 figure\(s\) or date\(s\) with no source/);
+  assert.match(md, /The script has 6 figures or dates\./);
+  assert.doesNotMatch(md, /\n\n\n/);
+  assert.match(renderDraftHtml(r), /6 figures or dates with no source/);
+});

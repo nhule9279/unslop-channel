@@ -214,15 +214,17 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
 
   // --- Figures without a source -------------------------------------------------
   const isSourced = figureSourcedIn(opts.sources ?? []);
-  let total = 0;
-  let sourced = 0;
+  // Figures are counted once per value, as the figures check and the sources note count them; every place is marked.
+  const all = new Set<string>();
+  const withSource = new Set<string>();
   segments.forEach((s, seg) => {
     for (const m of s.text.matchAll(/\d(?:[\d,]*\d)?(?:\.\d+)?%?/g)) {
       const raw = m[0].replace(/,/g, "");
       if (!(raw.endsWith("%") || parseFloat(raw) >= 10)) continue;
-      total++;
+      const value = raw.replace(/%$/, "");
+      all.add(value);
       if (isSourced(raw)) {
-        sourced++;
+        withSource.add(value);
         continue;
       }
       marks.push({ seg, from: m.index!, to: m.index! + m[0].length, kind: "figure", text: m[0] });
@@ -244,7 +246,7 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
   });
 
   marks.sort((a, b) => a.seg - b.seg || a.from - b.from || a.to - b.to);
-  return { segments, marks, sharedShare, ...(sharedWith ? { sharedWith } : {}), compared: previous.length, figures: { total, sourced }, stockPhrases, newOpening };
+  return { segments, marks, sharedShare, ...(sharedWith ? { sharedWith } : {}), compared: previous.length, figures: { total: all.size, sourced: withSource.size }, stockPhrases, newOpening };
 }
 
 /** What is the creator's own in this draft, measured: only the items that are true are returned. */

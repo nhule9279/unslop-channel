@@ -246,6 +246,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
       const one = await attachFetchedTranscripts({ channel: { id: page.channelId ?? "", title: "" }, source: "public-pages", videos: [{ id: page.id, title: page.title ?? page.id }] } as ChannelSnapshot, pages, {
         sample: 1,
         cache: config.fetch.cache && !reads.noCache,
+        needCues: true,
         direct: false,
         browser: config.fetch.browser && !reads.noBrowser,
         show: reads.showBrowser,
