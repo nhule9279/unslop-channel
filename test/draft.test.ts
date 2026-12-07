@@ -414,3 +414,28 @@ test("the result sheet headline never promises anything", () => {
   assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }], open: [], new: [] }), "Nothing left to fix");
   assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }, { id: "b", title: "b" }], open: [{ id: "c", title: "c" }], new: [] }), "1 of 3 fixes left");
 });
+
+import { renderDraftHtml, renderDraftFragment, fixListMarkdown } from "../src/report-draft-html.ts";
+
+test("the draft HTML report: self-contained, marks in the script, answers labelled, no promises (#92)", () => {
+  const prev = tmp();
+  writeFileSync(join(prev, "old.md"), `# Old\n\n${PARAS.slice(0, 3).join(" ")}\n`);
+  const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n\nLet that sink in. In 1910 the harbour logged 140 ships.\n` });
+  const r = checkDraft(loadDraftFiles(dir, { previousDir: prev }), DEFAULT_CONFIG, [{ id: "script-promise-payoff", verdict: "pass", note: "The opening question is answered.", assessor: "agent" }]);
+  const html = renderDraftHtml(r, { date: "2026-12-07" });
+  assert.doesNotMatch(html, /<(img|script|link)[^>]+(src|href)="https?:/i);
+  assert.doesNotMatch(html, /\b(ready to publish|safe to publish|approved|guaranteed)\b/i);
+  assert.match(html, /class="sh"/);
+  assert.match(html, /class="fig"/);
+  assert.match(html, /class="stk"/);
+  assert.match(html, /id="s0"/);
+  assert.match(html, /Agent&#39;s judgment/);
+  assert.match(html, /Not answered/);
+  assert.match(html, /~00:00/);
+  const md = render(r, "md");
+  assert.match(md, /Agent's judgment/);
+  // A shared passage is quoted with at most 20 words.
+  for (const line of md.split("\n").filter((l) => l.includes("also in"))) assert.ok(line.split('"')[1]!.split(/\s+/).length <= 21, line);
+  assert.match(fixListMarkdown(r), /^- \[ \] ~\d\d:\d\d /m);
+  assert.match(renderDraftFragment(r), /Open full report/);
+});

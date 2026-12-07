@@ -181,7 +181,8 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
           const seg = segOf(spans[a]!.start);
           let b = a;
           while (b + 1 < j && segOf(spans[b + 1]!.start) === seg) b++;
-          marks.push({ seg, from: spans[a]!.start - offsets[seg]!, to: spans[b]!.end - offsets[seg]!, kind: "shared", ref: p.ref, label: p.label, at: where.at, atEstimated: where.estimated });
+          // A word or two spilling over a segment break is not worth a mark of its own.
+          if (b - a + 1 >= 3 || a === i) marks.push({ seg, from: spans[a]!.start - offsets[seg]!, to: spans[b]!.end - offsets[seg]!, kind: "shared", ref: p.ref, label: p.label, at: where.at, atEstimated: where.estimated });
           a = b + 1;
         }
       }
@@ -216,7 +217,7 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
   let total = 0;
   let sourced = 0;
   segments.forEach((s, seg) => {
-    for (const m of s.text.matchAll(/\d[\d,]*(?:\.\d+)?%?/g)) {
+    for (const m of s.text.matchAll(/\d(?:[\d,]*\d)?(?:\.\d+)?%?/g)) {
       const raw = m[0].replace(/,/g, "");
       if (!(raw.endsWith("%") || parseFloat(raw) >= 10)) continue;
       total++;
