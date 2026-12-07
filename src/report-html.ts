@@ -226,7 +226,7 @@ ${REPORT_CSS}</style></head>
 <header class="top">
 <div class="field"><div class="ch">${esc(r.channel.title)}<small>Checked ${esc(date)} with unslop-channel ${esc(r.version)}</small></div>
 <h1>${esc(headline(r))}</h1>${partialHtml(r)}${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
-${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged. Every finding below names the videos behind it.</span></div>` : ""}</div>
+${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>of ${s.rulesMeasured} measured rules flagged.${s.rulesFlagged ? " Every finding below names the videos behind it." : ""}</span></div>` : ""}</div>
 <div class="rules"><h3>What was checked, and how far to trust each rule</h3>${rows}</div>
 </header>
 <section class="read" aria-label="What was read">${read.map(([a, b]) => `<div><b>${esc(a!)}</b><span>${esc(b!)}</span></div>`).join("")}</section>
