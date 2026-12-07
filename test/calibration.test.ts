@@ -1,5 +1,6 @@
 // Detection gaps found when the tool was run on nine real AI channels.
 // The fixtures are invented channels that reproduce each pattern in the shape of a public feed
+// A title pattern standing alone, with no transcripts to corroborate it, is reported as a note ("info"): it is caught and quoted, but does not set the result.
 // (titles, dates and descriptions only, no transcripts). No real channel is named or copied.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -16,21 +17,21 @@ const signal = (r: ChannelReport, id: string): SignalResult => r.signals.find((s
 
 test("titles: a repeated suffix after an emoji is caught (12 of 15)", () => {
   const s = signal(run("suffix-after-emoji"), "title-templating");
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "info");
   assert.equal(s.metrics!.topClusterSize, 12);
   assert.match(s.summary, /12 of 15 recent titles repeat the phrase "true crime documentary"/);
 });
 
 test("titles: a repeated segment is caught wherever it sits, in any language (12 of 15)", () => {
   const s = signal(run("repeated-segment"), "title-templating");
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "info");
   assert.equal(s.metrics!.topClusterSize, 12);
   assert.match(s.summary, /ejercicio de gratitud/);
 });
 
 test("titles: the same hashtags on most titles are caught (10 of 15)", () => {
   const s = signal(run("hashtag-suffix"), "title-templating");
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "info");
   assert.equal(s.metrics!.topClusterSize, 10);
   assert.match(s.summary, /viral fyp viralvideo/);
 });
@@ -38,10 +39,10 @@ test("titles: the same hashtags on most titles are caught (10 of 15)", () => {
 test("titles: exact duplicate titles are flagged even when they are few", () => {
   const r = run("exact-duplicate-titles");
   const s = signal(r, "title-templating");
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "info");
   assert.equal(s.metrics!.duplicateTitles, 5);
   assert.match(s.summary, /5 videos have exactly the same title as another one/);
-  assert.equal(r.overall.verdict, "Fix first");
+  assert.equal(r.overall.verdict, "No flags");
   assert.deepEqual(duplicateTitles(["A b", "a  B", "c"]), [0, 1]);
 });
 
@@ -83,7 +84,7 @@ test("false positive guard: a channel name, a topic word or a question frame is 
 test("titles: several small templates are added together (3 pairs, 6 of 15)", () => {
   const r = run("three-small-templates");
   const s = signal(r, "title-templating");
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "info");
   assert.equal(s.metrics!.smallTemplates, 3);
   assert.match(s.summary, /6 of 15 recent titles fall into 3 small title templates/);
   assert.equal(s.evidence.length, 6);

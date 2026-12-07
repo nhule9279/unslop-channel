@@ -41,7 +41,12 @@ Options
 Environment
   YOUTUBE_API_KEY         Optional. Without it, only the newest ~15 videos are read.
 
-Results are No flags, Fix first or Stop. Exit codes: 0 No flags, 1 Fix first, 2 Stop, 3 error.
+  --exit-code             Make the result the exit code: 1 for Fix first, 2 for Stop.
+                          For CI steps that should fail on a flag
+
+Results are No flags, Fix first or Stop. A run that finishes exits 0 whatever the result;
+read the result from the report. With --exit-code: 0 No flags, 1 Fix first, 2 Stop.
+Exit code 3 always means the run itself failed.
 `;
 
 const SETUP = `A YouTube Data API key is free and optional.
@@ -81,11 +86,14 @@ async function main(argv: string[]): Promise<number> {
       judgments: { type: "string" },
       config: { type: "string" },
       "max-videos": { type: "string" },
+      "exit-code": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
   });
   const [cmd, ...rest] = positionals;
+  // A finished run is a success. The result only becomes the exit code when asked for.
+  const resultCode = (code: 0 | 1 | 2): number => (values["exit-code"] ? code : 0);
   if (values.version) return emit(`${VERSION}\n`), 0;
   if (values.help || !cmd || cmd === "help") return emit(HELP), 0;
   const format = values.format as "md" | "json" | "html";
@@ -97,7 +105,7 @@ async function main(argv: string[]): Promise<number> {
       if (!isStage) throw new Error("Usage: unslop-channel check pitch|script|cut <draft-folder>");
       const report = gate({ stage: rest[0] as Stage, dir: rest[1] ?? ".", configPath: values.config, judgmentsPath: values.judgments, previousDir: values.previous });
       emit(render(report, format), values.out);
-      return report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2;
+      return resultCode(report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2);
     }
     const report = await channelCheck({
       channel: rest[0],
@@ -108,7 +116,7 @@ async function main(argv: string[]): Promise<number> {
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
     });
     emit(render(report, format), values.out);
-    return report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0;
+    return resultCode(report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0);
   }
 
   if (cmd === "compare") {
@@ -119,7 +127,7 @@ async function main(argv: string[]): Promise<number> {
       emit(`Shared phrasing after masking names and numbers (review at ${result.thresholds.review * 100}%, fail at ${result.thresholds.fail * 100}%):\n${lines.join("\n")}\n`, values.out);
     }
     const max = result.pairs[0]?.similarity ?? 0;
-    return max >= result.thresholds.fail ? 2 : max >= result.thresholds.review ? 1 : 0;
+    return resultCode(max >= result.thresholds.fail ? 2 : max >= result.thresholds.review ? 1 : 0);
   }
 
   if (cmd === "snapshot") {

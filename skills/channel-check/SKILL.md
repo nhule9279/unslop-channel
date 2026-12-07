@@ -46,7 +46,7 @@ npx -y unslop-channel check <channel> --judgments judgments.json --format md
 
 Give the user one page, in the language they are writing in:
 
-1. The `verdict` (No flags, Fix first or Stop) and the counts behind it ("9 of 12 recent titles share one template"). Lead with counts. The 0-100 number comes second and is always labelled "Unslop estimate, not YouTube data". It is the worst measured signal, not an average.
+1. The `verdict` (No flags, Fix first or Stop) and the counts behind it ("9 of 12 recent titles share one template"). Lead with counts. The 0-100 number comes second and is always labelled "Unslop estimate, not YouTube data". It is the worst measured signal, not an average. A title or thumbnail pattern standing alone is a note ("Info") and does not set the result. With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags".
 2. The top three fixes from `topFixes`, each with its evidence videos. Lead with these.
 3. Which lines are **measured** by code and which are your **judgment**.
 4. The limits the engine printed.

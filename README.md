@@ -87,7 +87,7 @@ npx unslop-channel check @handle --transcripts ./transcripts --format html --out
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization.
+Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. The 0-100 policy alignment number is an Unslop estimate, shown second. It is the **worst** measured signal, not an average, because one policy area is enough to lose monetization. A title or thumbnail pattern standing alone is shown as a note and does not set the result: it counts when the scripts repeat too, or when titles and thumbnails are both flagged. A channel with fewer than 5 videos gets "Not measured", never "No flags".
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -108,7 +108,7 @@ npx unslop-channel check cut    drafts/my-video   # is it yours, and clean to pu
 | `script` | Facts have no source table, research is one encyclopedia page, the script reads a source out word for word, it poses as a doctor or lawyer, or it is an earlier script with the subject swapped |
 | `cut` | Most of the running time is outside footage with no narration, commentary or editing of your own, outside material has no license, a real person's likeness or voice is generated without permission, or realistic synthetic content is not disclosed |
 
-Each stage returns **No flags**, **Fix first** or **Stop**, and exits with code 0, 1 or 2, so it also works in CI. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
+Each stage returns **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. Fixing a pitch takes minutes; fixing a rendered video takes a render.
 
 ## Why you can trust the number
 
@@ -226,7 +226,7 @@ ingest  ->  checks  ->  score  ->  report
 
 - `src/ingest/` reads a channel (public feed, Data API, or a JSON snapshot) and draft files.
 - `src/checks/` and `src/gate/` are small pure functions: data in, score and evidence out. No network, no model.
-- `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins, top three fixes ranked.
+- `src/channel.ts` and `src/gate/index.ts` combine them: worst signal wins (a lone title or thumbnail flag is only a note), top three fixes ranked.
 - `src/report.ts` renders Markdown, JSON or a self-contained HTML page.
 - `src/cli.ts` and `src/mcp.ts` are thin shells over the same functions.
 - `skills/` holds the two `SKILL.md` workflows and their judgment rubrics.
