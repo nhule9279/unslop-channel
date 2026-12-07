@@ -115,3 +115,12 @@ test("a local draft with no channel says how to name one; the outline check neve
   assert.equal(withChannel.checks.find((x) => x.id === "script.outline")!.status, "warn");
   assert.equal(withChannel.verdict, "Fix first");
 });
+
+test("captions without sentence punctuation are not compared by outline, never flagged (#90 calibration)", () => {
+  const flat = (t: string) => t.replace(/[.?!]/g, "").toLowerCase();
+  const [draft, ...rest] = docs(templated);
+  const c = sameTemplateCheck(flat(draft!.text), rest, DEFAULT_CONFIG)!;
+  assert.equal(c.status, "skipped");
+  const others = sameTemplateCheck(draft!.text, rest.map((d) => ({ ...d, text: flat(d.text) })), DEFAULT_CONFIG)!;
+  assert.equal(others.status, "skipped");
+});
