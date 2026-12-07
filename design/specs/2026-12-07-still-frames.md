@@ -4,7 +4,7 @@ Issue: #71. PRD: R2's neighbour under "Generic or Repetitive Content" (6.1 Chann
 
 ## Why
 
-On 59 popularity-matched pairs of not-monetized (N) and monetized (M) channels (0.3.0, 2026-12-07), the share of a video that shows the same picture as the moment before (`visual-reuse.meanStillShare`, already computed, not used) had median N 0.15 against M 0.06, N higher in 35 pairs and lower in 22. Among measured values, only mass-production separated better. Slideshow-style production (one generated or stock image held for several seconds under narration, then the next) is the pattern YouTube describes as mass-produced, generic content.
+On 60 popularity-matched pairs of not-monetized (N) and monetized (M) channels (0.3.0, 2026-12-07; 59 scorable, because one monetized channel listed no public videos; per-channel data kept outside this repository, summary in #71), the share of a video that shows the same picture as the moment before (`visual-reuse.meanStillShare`, already computed, not used) had median N 0.15 against M 0.06, N higher in 35 pairs, lower in 22, and 2 ties. Among measured values, only mass-production separated better. Slideshow-style production (one generated or stock image held for several seconds under narration, then the next) is the pattern YouTube describes as mass-produced, generic content.
 
 It is still a weak signal: 22 pairs went the other way, and a still picture is legitimate in many formats. So it is built the same way as the other weak-basis signals: Fix first at most, never Stop, and standing alone it is a note that does not change the result.
 
@@ -66,7 +66,7 @@ Fictional frame-hash fixtures:
 
 ## Calibration gate
 
-Before review, on the 60 matched pairs (data on the maintainer's machine, run from the existing snapshots, no new reads):
+Before review, on the 59 scorable matched pairs (data on the maintainer's machine, run from the existing snapshots, no new reads):
 
 - Report, for the chosen defaults: flags in N and in M, pairs N worse / better / tie, sign test, AUC, and the same for the old `meanStillShare` so the change of measure is visible.
 - Pick `reviewShare` so that no more than about 1 in 10 monetized channels is flagged; state the N flag rate at that point.
