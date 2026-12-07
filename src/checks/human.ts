@@ -1,3 +1,6 @@
+import type { Config } from "../config.ts";
+import { DEFAULT_CONFIG } from "../config.ts";
+import type { GenreResult } from "../genre.ts";
 import type { SignalResult, Video, ChannelSnapshot } from "../types.ts";
 import { domainOf, round } from "../text.ts";
 
@@ -69,10 +72,11 @@ export function citesSources(description: string, ctx: SourceContext = { ownDoma
 
 /**
  * Positive signs that people do the work and stand behind it: cited sources,
- * public corrections, an About page. Reported as a bonus. It is never scored
- * down, because a channel cannot prove a negative.
+ * public corrections, an About page. A bonus for every genre. Only for a channel that
+ * explains real events (factual) do few sources become a Fix first, and the report
+ * shows that as a note that never changes the result: YouTube's policies do not require sources.
  */
-export function checkHumanSignals(snapshot: ChannelSnapshot): SignalResult {
+export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, genre?: GenreResult): SignalResult {
   const videos: Video[] = snapshot.videos;
   const ctx = sourceContext(snapshot);
   const withSources = videos.filter((v) => citesSources(v.description ?? "", ctx));
@@ -82,16 +86,33 @@ export function checkHumanSignals(snapshot: ChannelSnapshot): SignalResult {
   const parts = [`${withSources.length} of ${videos.length} descriptions cite sources`];
   if (withCorrections.length) parts.push(`${withCorrections.length} carry a public correction`);
   if (snapshot.channel.about !== undefined) parts.push(about.length >= 80 ? "the About page says who makes the channel" : "the About page is empty or very short");
+  const g = genre?.genre;
+  const intro = !genre ? "" : g === "unknown" ? `Genre: not clear (${genre.reason}). ` : `Genre: ${g} (${genre.reason}). `;
+  const general = "List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review.";
+  const factualNote = g === "factual" && videos.length >= 5 && share < config.thresholds.sourceCiting.factualNoteShare;
+  let summary = `${intro}${parts.join("; ")}.`;
+  let fix: string | undefined = share < 0.5 ? general : undefined;
+  if (g === "story" || g === "music") {
+    summary += " Sources are not expected for this genre, so this is not counted against the channel.";
+    fix = undefined;
+  } else if (g === "unknown" && share < 0.5) {
+    summary += " Pass --genre factual if this channel explains real events, so that missing sources are pointed out.";
+  } else if (factualNote) {
+    fix = "Add 2 to 3 source links under each video, or a Sources list in the description, starting with the videos listed. Say on the About page who makes the channel and how.";
+  }
+  const without = [...videos].filter((v) => !withSources.includes(v)).sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
   return {
     id: HUMAN_SIGNALS_ID,
     title: "Signs of real human work",
     policyArea: "Bonus across all areas",
     kind: "measured",
-    level: "info",
+    level: factualNote ? "review" : "info",
     score: null,
-    summary: `${parts.join("; ")}.`,
-    fix: share < 0.5 ? "List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review." : undefined,
-    evidence: withSources.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: "cites sources" })),
-    metrics: { sourceCitingShare: round(share), videosWithCorrections: withCorrections.length, aboutChars: about.length },
+    summary,
+    fix,
+    evidence: factualNote
+      ? without.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: "no sources in the description" }))
+      : withSources.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: "cites sources" })),
+    metrics: { sourceCitingShare: round(share), videosWithCorrections: withCorrections.length, aboutChars: about.length, ...(genre ? { genre: g! } : {}) },
   };
 }

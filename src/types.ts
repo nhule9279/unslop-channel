@@ -61,6 +61,8 @@ export interface Video {
    * A frame that is one flat colour (a fade, a black card) is kept as "" so that the timing stays right.
    */
   frames?: { intervalSeconds: number; hashes: string[] };
+  /** The YouTube category the creator picked for the video, by name, for example "Education". */
+  category?: string;
   /** Text of public viewer comments, most relevant first. No author names are kept. */
   comments?: string[];
   /** The video page says comments are turned off for this video. */
@@ -120,6 +122,8 @@ export interface ChannelReport {
   signals: SignalResult[];
   judgments: JudgmentItem[];
   topFixes: Fix[];
+  /** The channel's genre as far as sources are concerned, and why. */
+  genre?: { genre: "factual" | "story" | "music" | "unknown"; by: "category" | "text" | "setting" | "none"; reason: string };
   limits: string[];
 }
 

@@ -46,6 +46,9 @@ Options
                           answer a check from YouTube by hand
   --no-cache              Do not read or write the cache on this machine
   --feed-only             Only the public feed and thumbnails: none of the reads above
+  --genre factual|story|music
+                          What kind of channel this is, when the detected genre is wrong.
+                          Only factual channels are asked for sources
 
 Environment
   YOUTUBE_API_KEY         Optional. With it the video list comes from the official API.
@@ -106,6 +109,7 @@ async function main(argv: string[]): Promise<number> {
       "no-browser": { type: "boolean" },
       "show-browser": { type: "boolean" },
       "no-cache": { type: "boolean" },
+      genre: { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -144,6 +148,7 @@ async function main(argv: string[]): Promise<number> {
       configPath: values.config,
       judgmentsPath: values.judgments,
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
+      genre: values.genre,
       ...reads,
     });
     if (reads.onProgress) process.stderr.write("\r\x1b[K");

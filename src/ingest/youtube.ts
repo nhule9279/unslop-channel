@@ -1,4 +1,5 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
+import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
 import { paced, Refused, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
@@ -162,7 +163,7 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
     pageToken = page.nextPageToken;
   } while (pageToken && ids.length < maxVideos);
 
-  type V = { id: string; snippet: { title: string; description?: string; publishedAt?: string }; contentDetails?: { duration?: string }; statistics?: { viewCount?: string } };
+  type V = { id: string; snippet: { title: string; description?: string; publishedAt?: string; categoryId?: string }; contentDetails?: { duration?: string }; statistics?: { viewCount?: string } };
   const videos: Video[] = [];
   const wanted = ids.slice(0, maxVideos);
   for (let i = 0; i < wanted.length; i += 50) {
@@ -172,6 +173,7 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
         id: v.id,
         title: v.snippet.title,
         description: v.snippet.description ?? "",
+        ...(v.snippet.categoryId && CATEGORY_NAMES[v.snippet.categoryId] ? { category: CATEGORY_NAMES[v.snippet.categoryId] } : {}),
         publishedAt: v.snippet.publishedAt,
         durationSeconds: v.contentDetails?.duration ? parseIsoDuration(v.contentDetails.duration) : undefined,
         views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,

@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG } from "./config.ts";
 import { checkComments } from "./checks/comments.ts";
 import { checkFootage } from "./checks/footage.ts";
 import { checkHumanSignals } from "./checks/human.ts";
+import { creditHint, detectGenre } from "./genre.ts";
 import { checkPersona } from "./checks/persona.ts";
 import { checkProduction } from "./checks/production.ts";
 import { checkScripts } from "./checks/scripts.ts";
@@ -72,7 +73,9 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   if (notMeasured) scripts.summary = `${notMeasured} Pass transcripts with --transcripts to measure it.`;
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
-  const signals: SignalResult[] = [titles, thumbnails, checkFootage(recent, config), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
+  const genre = detectGenre(recent, config.channel.genre);
+  const footage = creditHint(checkFootage(recent, config), recent, genre.genre);
+  const signals: SignalResult[] = [titles, thumbnails, footage, scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level) }));
 
   const personaHit = signals.find((s) => s.id === "sensitive-persona" && (s.level === "review" || s.level === "fail"));
   // A hint for the reviewer, never a score: code cannot tell whether a video keeps its promise.
@@ -94,6 +97,13 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     lone.verdict = verdictOf("info");
     lone.summary += " On its own this is a note: it does not change the result.";
   }
+  // Missing sources on a factual channel can ask for a fix, but never set the result: YouTube's policies do not require sources.
+  for (const s of signals)
+    if (s.id === "human-signals" && s.level === "review") {
+      s.level = "info";
+      s.verdict = verdictOf("info");
+      s.summary += " On its own this is a note: it does not change the result.";
+    }
   const enough = snapshot.videos.length >= config.minVideos;
   const scored = enough ? signals.filter((s) => s.score !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
   const worst = [...scored].sort((a, b) => a.score! - b.score! || a.id.localeCompare(b.id))[0];
@@ -117,7 +127,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
   if (pending) limits.push(`${pending} judgment item(s) are not answered yet. They need a reviewer and are not part of the score.`);
 
-  const notes = signals.filter((s) => WEAK_BASIS.has(s.id) && s.level === "info" && /On its own this is a note/.test(s.summary));
+  const notes = signals.filter((s) => (WEAK_BASIS.has(s.id) || s.id === "human-signals") && s.level === "info" && /On its own this is a note/.test(s.summary));
   const summary = !enough
     ? `Not enough data: ${snapshot.videos.length} video(s) found, at least ${config.minVideos} needed. This is not a "No flags" result.`
     : !worst
@@ -139,6 +149,7 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
     signals,
     judgments,
     topFixes: rankFixes(signals, judgments),
+    genre,
     limits,
   };
 }

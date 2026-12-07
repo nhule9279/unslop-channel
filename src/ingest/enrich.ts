@@ -90,6 +90,7 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       v.publishedAt ??= page.publishedAt;
       v.description ??= page.description;
       v.durationSeconds ??= page.durationSeconds;
+      v.category ??= page.category;
       if (page.views !== undefined) v.views = page.views;
       v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
       if (opts.frames && images && page.storyboardSpec && !v.frames) {

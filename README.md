@@ -1,5 +1,7 @@
 # Unslop: AI Channel Check
 
+[Tiếng Việt](docs/readme/README.vi.md)
+
 [![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unslop-channel)
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
@@ -87,7 +89,7 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 | Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
-| Signs of real human work: cited sources, corrections, About page | Bonus, never scored down | measured |
+| Signs of real human work: cited sources, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources | Bonus; a note on factual channels without sources, never scored down | measured |
 | Interchangeable videos, novelty, reuse, emotional formula, persona, AI disclosure | Several | judgment |
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
