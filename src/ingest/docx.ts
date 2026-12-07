@@ -10,6 +10,8 @@ export function docxToText(bytes: Uint8Array): string {
   return documentXmlToText(readZipEntry(bytes, "word/document.xml"));
 }
 
+const MAX_XML_BYTES = 64 * 1024 * 1024;
+
 function readZipEntry(bytes: Uint8Array, name: string): string {
   const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // End of central directory: signature 0x06054b50, within the last 64 KB + 22 bytes.
@@ -32,10 +34,12 @@ function readZipEntry(bytes: Uint8Array, name: string): string {
     const local = buf.readUInt32LE(p + 42);
     const entry = buf.toString("utf8", p + 46, p + 46 + nameLen);
     if (entry === name) {
+      if (size === 0xffffffff || local === 0xffffffff) throw new Error("This .docx is saved in the ZIP64 format, which is not read. Save it again from Word or Google Docs.");
       const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
       const data = buf.subarray(start, start + size);
       if (method === 0) return data.toString("utf8");
-      if (method === 8) return inflateRawSync(data).toString("utf8");
+      // A script is small: a cap keeps a crafted file from expanding without limit.
+      if (method === 8) return inflateRawSync(data, { maxOutputLength: MAX_XML_BYTES }).toString("utf8");
       throw new Error(`Unsupported compression in .docx (method ${method}).`);
     }
     p += 46 + nameLen + extraLen + commentLen;
@@ -46,6 +50,7 @@ function readZipEntry(bytes: Uint8Array, name: string): string {
 const decode = (s: string) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d))).replace(/&#x([\da-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, "&");
 
+/** Paragraphs are matched flat: text inside a text box (a nested paragraph) may come out of order, which is fine for a script. */
 export function documentXmlToText(xml: string): string {
   const lines: string[] = [];
   for (const m of xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)) {
