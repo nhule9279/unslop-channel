@@ -32,4 +32,4 @@ With a temporary `UNSLOP_CACHE_DIR` and a stub page fetcher that counts requests
 
 ## Done when
 
-The tests pass with typecheck, the full suite and build; a live rerun on @NASA, @veritasium and @kurzgesagt shows the time for the upload history before and after, in the pull request.
+The tests pass with typecheck, the full suite and build; a live rerun on three large public channels (named only in the project chat) shows the time for the upload history before and after, in the pull request.
