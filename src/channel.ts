@@ -6,6 +6,7 @@ import { checkHumanSignals } from "./checks/human.ts";
 import { creditHint, detectGenre } from "./genre.ts";
 import { checkPersona } from "./checks/persona.ts";
 import { checkProduction } from "./checks/production.ts";
+import { checkStills } from "./checks/stills.ts";
 import { checkScripts, MIN_SCRIPT_WORDS } from "./checks/scripts.ts";
 import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
@@ -15,7 +16,7 @@ import type { ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, 
 import { VERSION } from "./version.ts";
 
 /** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
-export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "viewer-complaints"]);
+export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "still-frames", "viewer-complaints"]);
 
 const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
@@ -81,22 +82,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
   const genre = detectGenre(recent, config.channel.genre);
   const footage = creditHint(checkFootage(recent, config), recent, genre.genre);
-  const stillShare = footage.metrics.meanStillShare;
-  const still: CheckResult = {
-    id: "still-frames",
-    title: "Still frames",
-    policyArea: "Reused Content; Generic or Repetitive Content",
-    kind: "measured",
-    level: typeof stillShare === "number" ? "info" : "skipped",
-    strength: null,
-    summary:
-      typeof stillShare === "number"
-        ? `On average ${Math.round(stillShare * 100)}% of a video shows the same picture as the moment before. Reported only: it is not part of any result yet.`
-        : "Needs preview frames of at least 5 videos.",
-    evidence: [],
-    metrics: typeof stillShare === "number" ? { meanStillShare: stillShare } : {},
-  };
-  const signals: CheckResult[] = [titles, thumbnails, footage, scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), still, checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
+  const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
 
   // A hint in the title finding, never a result: code cannot tell whether a video keeps its promise.
   const promises = recent.filter((v) => STRONG_PROMISE.test(v.title));
@@ -135,7 +121,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
 
   const limits = [
     "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
-    "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, viewer complaints) is shown as a note and does not set the result.",
+    "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, still frames, viewer complaints) is shown as a note and does not set the result.",
     "Each rule says how far calibration backs it. On 59 popularity-matched pairs of demonetized and monetized channels (2026-12-07), only mass-production told them apart clearly; look-alike thumbnails pointed the right way; the other rules did not separate yet.",
   ];
   if (partialReasons) limits.unshift(`Partial check: YouTube blocked or lost part of the reads (${partialReasons.join(" ")}) ${partialClean ? "No result is given on part of the data." : "The problems below were found in what was read; more may be in the rest."} Run again later.`);

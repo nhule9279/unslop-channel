@@ -90,8 +90,8 @@ export function reuseShares(videos: string[][], maxDistance: number): number[] {
 /**
  * Footage shared between a channel's own videos, measured on small preview frames.
  * A flag only, never a Stop: the thresholds are not calibrated on outcomes yet, and preview
- * frames are tiny. How much of a video is a still picture is measured here and reported as its own Info row, never scored,
- * because a creator talking to a fixed camera is "still" in the same way a slideshow is.
+ * frames are tiny. Still pictures are measured by the still-frames signal; the raw share of frames
+ * equal to the one before (meanStillShare) stays here as a metric for calibration.
  */
 export function checkFootage(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.visualReuse;

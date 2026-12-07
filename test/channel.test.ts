@@ -52,7 +52,7 @@ test("every measured rule says how far calibration backs it, and still frames ar
   const still = withFrames.signals.find((s) => s.id === "still-frames")!;
   assert.equal(still.level, "info");
   assert.equal(still.calibration, "being-calibrated");
-  assert.match(still.summary, /not part of any result/);
+  assert.match(still.summary, /it does not change the result/);
   assert.ok(!withFrames.summary.flagged.some((f) => f.rule === "still-frames"));
 });
 
@@ -192,4 +192,48 @@ test("a saved snapshot keeps what YouTube blocked, so checking it later is still
   assert.equal(report.verdict, "Not measured");
   assert.match(render(report, "md"), /> \*\*Partial check:\*\*/);
   assert.match(render(report, "html"), /Partial check/);
+});
+
+// Still frames (#71): invented frame hashes, 36 different pictures held 10 s each.
+function frameHash(seed: number): string {
+  let x = (seed + 1) * 2654435761;
+  let out = "";
+  for (let i = 0; i < 16; i++) {
+    x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+    out += (x & 15).toString(16);
+  }
+  return out;
+}
+const slideFrames = (v: number) => ({ intervalSeconds: 2, hashes: Array.from({ length: 200 }, (_, k) => frameHash(v * 1000 + Math.floor(k / 5))) });
+
+const SCORED = resolveConfig({ thresholds: { stillFrames: { scored: true } } });
+
+test("still frames are Info by default and never change the result (#71)", () => {
+  const base = snap("templated-channel.json");
+  const withFrames = { ...base, videos: base.videos.map((v, i) => ({ ...v, frames: slideFrames(i) })) };
+  const s = auditChannel(withFrames).signals.find((x) => x.id === "still-frames")!;
+  assert.equal(s.level, "info");
+  assert.equal(auditChannel(withFrames).verdict, auditChannel(base).verdict);
+});
+
+test("with scoring on, still frames standing alone are a note and leave the result at No flags; music is Info (#71)", () => {
+  const base = snap("original-channel.json");
+  const slides = { ...base, videos: base.videos.map((v, i) => ({ ...v, frames: slideFrames(i) })) };
+  const r = auditChannel(slides, SCORED);
+  const s = r.signals.find((x) => x.id === "still-frames")!;
+  assert.equal(s.level, "info");
+  assert.match(s.summary, /On its own this is a note: it does not change the result\./);
+  assert.equal(r.verdict, "No flags");
+  const music = auditChannel(slides, resolveConfig({ channel: { genre: "music" }, thresholds: { stillFrames: { scored: true } } }));
+  assert.equal(music.signals.find((x) => x.id === "still-frames")!.level, "info");
+  assert.match(music.signals.find((x) => x.id === "still-frames")!.summary, /not used for music channels/);
+});
+
+test("with scoring on, still frames corroborated by repeating scripts count, and never reach Stop (#71)", () => {
+  const base = snap("templated-channel.json");
+  const r = auditChannel({ ...base, videos: base.videos.map((v, i) => ({ ...v, frames: slideFrames(i) })) }, SCORED);
+  const s = r.signals.find((x) => x.id === "still-frames")!;
+  assert.equal(s.level, "review");
+  assert.equal(s.verdict, "Fix first");
+  assert.ok(r.topFixes.length <= 3);
 });
