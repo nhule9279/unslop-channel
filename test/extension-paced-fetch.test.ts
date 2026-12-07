@@ -4,10 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert";
-
-// Import the compiled JavaScript (after build:extension runs)
-const pacedFetchModule = await import("../dist-extension/chromium/paced-fetch.js");
-const pacedFetch = pacedFetchModule.pacedFetch;
+import { pacedFetch } from "../extension/paced-fetch.ts";
 
 test("paced-fetch spaces requests >= 500ms apart", async () => {
 

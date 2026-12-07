@@ -1,11 +1,12 @@
 /**
  * Bundle the core library for browser parity testing.
- * Creates a single-file bundle with all dependencies inline.
+ * This bundles the same src/core.js that panel.js bundles, ensuring
+ * parity tests exercise the actual code that ships in the extension.
  */
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["dist/core.js"],
+  entryPoints: ["src/core.ts"],
   bundle: true,
   format: "esm",
   platform: "browser",

@@ -14,7 +14,26 @@ import { chromium } from "playwright-core";
 import { auditChannel, render, configurePlatform } from "../dist/core.js";
 import type { ChannelSnapshot } from "../dist/types.js";
 
-test("browser parity: golden set and examples match Node byte-for-byte", async () => {
+test("browser parity: golden set and examples match Node byte-for-byte", async (t) => {
+  // Skip if Playwright browsers are not installed
+  let browserPath: string | undefined;
+  try {
+    // Try to get the browser executable path
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { homedir } = await import("node:os");
+    
+    // Check common Playwright chromium location
+    const cachePath = join(homedir(), ".cache", "ms-playwright");
+    if (!existsSync(cachePath)) {
+      t.skip("Playwright chromium not installed (run: npx playwright install chromium)");
+      return;
+    }
+  } catch {
+    t.skip("Playwright chromium not installed (run: npx playwright install chromium)");
+    return;
+  }
+
   const snapshots = [
     ...readdirSync("golden").filter((f) => f.endsWith(".json")).map((f) => join("golden", f)),
     ...readdirSync("examples/channels").filter((f) => f.endsWith(".json")).map((f) => join("examples/channels", f)),

@@ -8,14 +8,12 @@ import {
   render,
   parseChannelRef,
   type FetchOptions,
-} from "../dist/core.js";
-import { ChromeStorageCache } from "./cache-store.js";
+} from "../src/core.js";
 import { loadWebpWasm } from "./webp-loader.js";
 import { pacedFetch } from "./paced-fetch.js";
 
-// Configure the platform once at startup
+// Configure the platform once at startup (no cache for now)
 configurePlatform({
-  cache: new ChromeStorageCache(),
   loadWebpWasm,
 });
 
@@ -37,21 +35,38 @@ function extractChannelRef(url: string): string | null {
   try {
     const parsed = new URL(url);
     const path = parsed.pathname;
+    const hostname = parsed.hostname;
     
-    // Channel page: /channel/UC..., /@handle, /c/name
-    if (path.startsWith("/channel/") || path.startsWith("/@") || path.startsWith("/c/")) {
-      const parts = path.split("/").filter(Boolean);
-      return parts[parts.length - 1];
+    let candidate: string | null = null;
+    
+    // Channel page: /channel/UC..., /@handle, /c/name, /user/name
+    // Extract the segment after the prefix, not the last segment
+    if (path.startsWith("/channel/")) {
+      candidate = path.substring("/channel/".length).split("/")[0] ?? null;
+    } else if (path.startsWith("/@")) {
+      const handle = path.substring(2).split("/")[0];
+      candidate = handle ? `@${handle}` : null;
+    } else if (path.startsWith("/c/")) {
+      candidate = path.substring("/c/".length).split("/")[0] ?? null;
+    } else if (path.startsWith("/user/")) {
+      candidate = path.substring("/user/".length).split("/")[0] ?? null;
+    } else if (path === "/watch" && parsed.searchParams.has("v")) {
+      // Video page: /watch?v=...
+      candidate = parsed.searchParams.get("v") ?? null;
+    } else if ((hostname === "youtu.be" || hostname === "www.youtu.be") && path.length > 1) {
+      // Short URL: youtu.be/videoId
+      candidate = path.substring(1).split("/")[0] ?? null;
     }
     
-    // Video page: /watch?v=...
-    if (path === "/watch" && parsed.searchParams.has("v")) {
-      return parsed.searchParams.get("v")!;
-    }
-    
-    // Short URL: youtu.be/...
-    if (parsed.hostname === "youtu.be") {
-      return path.substring(1);
+    // Validate through parseChannelRef
+    if (candidate) {
+      try {
+        parseChannelRef(candidate);
+        return candidate;
+      } catch {
+        // Invalid reference
+        return null;
+      }
     }
   } catch {
     // Invalid URL

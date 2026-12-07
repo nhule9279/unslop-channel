@@ -9,9 +9,14 @@
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
+    "https://youtu.be/*",
     "https://i.ytimg.com/*",
     "https://www.googleapis.com/*"
   ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
     "default_title": "Check this channel"
   },

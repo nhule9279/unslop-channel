@@ -30,6 +30,14 @@ npm run build
 node dist/cli.js check --from examples/channels/original-channel.json
 ```
 
+For extension development:
+
+```bash
+npm run build:extension  # Builds and bundles the browser extension
+```
+
+The extension artifacts are in `dist-extension/chromium/`. Load that directory as an unpacked extension in Chrome or Edge (`chrome://extensions/` → "Load unpacked").
+
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
 
 ## README hero image
