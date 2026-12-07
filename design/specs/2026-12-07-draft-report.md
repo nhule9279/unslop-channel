@@ -2,7 +2,7 @@
 
 Issue: #92.
 
-Status: direction approved by the maintainer on 2026-12-07 in the project chat (option "A + C, sharing later"). This spec waits for the maintainer's approval before code.
+Status: approved by the maintainer on 2026-12-07 in the project chat. Decision 1: answers never change the verdict. Decision 2: keep whatever the before and after needs, on this machine.
 
 PRD: 6.2 Video gate; R7 (report redesign) for the shared look and the no-score rule. Related: the draft check spec (#84, `2026-12-07-check-draft.md`), the MCP Apps view (#76). No threshold or signal changes, so no calibration gate.
 
@@ -65,7 +65,7 @@ The tool writes no rewrite suggestions of its own: code can say where and what i
 The draft check keeps a small local history per draft, in the existing cache directory (`--no-cache` turns it off, `--fresh` starts a new history):
 
 - Key: the video id for an unlisted link; else the absolute path of the folder or script file.
-- Stored per run: date, verdict, the fixed metric set below, the fix ids with their times, and the note ids. **No script text, no title, no thumbnail.** At most 20 runs per draft.
+- Stored per run: date, verdict, the metric set below, the fixes (id, title, time) and the note ids. The script text is not stored: nothing in the before and after needs it. At most 20 runs per draft.
 
 When a previous run exists, the page opens with the result sheet, and the annotated script follows below it:
 
@@ -103,7 +103,7 @@ Markdown keeps the same order without interactivity: fixes with times and the ma
 
 ## What it must not do
 
-- Store or upload script text, titles or thumbnails in the history.
+- Upload the history, or store the script text in it.
 - Show a score, a grade or a percentage labelled as originality or quality.
 - Guess whether text is AI-written.
 - Write rewrite text from code, or let an agent's answer set the verdict.
