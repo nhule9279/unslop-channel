@@ -2,6 +2,13 @@
 // Both channels, their videos and their transcripts are invented for testing.
 import { writeFileSync } from "node:fs";
 
+// Invented thumbnail hashes (64 bits as 16 hex characters). The templated channel reuses one
+// thumbnail with a detail changed, so its hashes differ from a base in one bit each. The
+// original channel has a different picture per video, so its hashes are unrelated.
+const flipBit = (hex, bit) => (BigInt(`0x${hex}`) ^ (1n << BigInt(bit))).toString(16).padStart(16, "0");
+const templatedThumb = (i) => flipBit("c3a51e7887e15ac3", (i * 11) % 64);
+const originalThumbs = ["0f0f0f0f0f0f0f0f", "00ff00ff00ff00ff", "3333cccc3333cccc", "5555aaaa5555aaaa", "0000ffffffff0000", "f0f00f0ff0f00f0f", "ff0000ffff0000ff", "aa55aa5555aa55aa"];
+
 const planets = ["Mars", "Venus", "Jupiter", "Saturn", "Mercury", "Neptune", "Uranus", "Pluto", "Titan", "Europa", "Ceres", "Io"];
 const facts = [10, 7, 10, 12, 10, 9, 10, 15, 10, 8, 10, 11];
 const boiler = "Subscribe for more amazing space facts!\nLike and share this video.\nFollow us for daily uploads.\n#space #facts #universe";
@@ -15,6 +22,7 @@ const templated = {
     publishedAt: new Date(Date.UTC(2026, 8, 1 + Math.floor(i / 4), 9, (i % 4) * 4)).toISOString(),
     durationSeconds: 482 + (i % 3),
     description: boiler,
+    thumbnailHash: templatedThumb(i),
     transcript: `Welcome back to the channel. Today we are counting down the top ${facts[i]} facts about ${p} that will blow your mind. Number one. ${p} is one of the most fascinating objects in our solar system, and scientists have studied it for hundreds of years. Number two. A day on ${p} is very different from a day on Earth, which surprises most people. Number three. The temperature on ${p} can reach extremes that no human could survive without protection. Number four. Many missions have been sent to study ${p}, and each one has revealed something new. Number five. ${p} still holds mysteries that researchers hope to solve in the coming ${facts[i]} years. If you enjoyed these facts about ${p}, smash the like button and subscribe for more.`,
   })),
 };
@@ -42,6 +50,7 @@ const original = {
     publishedAt: new Date(Date.UTC(2026, 7, 3 + i * 9, 15, 0)).toISOString(),
     durationSeconds: 500 + i * 7,
     description: `${title}\n\nOne question about the sea, answered with the sources we could read in full.\n\n${src(i + 1)}`,
+    thumbnailHash: originalThumbs[i],
     transcript,
   })),
 };

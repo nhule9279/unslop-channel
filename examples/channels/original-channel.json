@@ -12,6 +12,7 @@
       "publishedAt": "2026-08-03T15:00:00.000Z",
       "durationSeconds": 500,
       "description": "Why Do Eels Cross an Ocean to Breed?\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/1\nhttps://archive.example/marine/1",
+      "thumbnailHash": "0f0f0f0f0f0f0f0f",
       "transcript": "For centuries nobody had seen a wild eel spawn. Fishermen found adults in rivers and tiny glass eels at the coast, but never an egg. This episode follows the search across two thousand nautical miles of open water, the tagging experiments that finally tracked the adults, and the uncomfortable gap that remains: the journey has been traced, the destination inferred, and the moment itself is still unwitnessed."
     },
     {
@@ -20,6 +21,7 @@
       "publishedAt": "2026-08-12T15:00:00.000Z",
       "durationSeconds": 507,
       "description": "The Lighthouse Keeper Who Mapped a Reef by Hand\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/2\nhttps://archive.example/marine/2",
+      "thumbnailHash": "00ff00ff00ff00ff",
       "transcript": "She kept a log every low tide for nineteen years. Each page lists which pools held water, which rocks were bare, and where the kelp line stood. When surveyors arrived with sonar, her notebooks matched their chart to within a boat length. We read the notebooks in the county archive and rebuilt her method with string, a clock and a tide table."
     },
     {
@@ -28,6 +30,7 @@
       "publishedAt": "2026-08-21T15:00:00.000Z",
       "durationSeconds": 514,
       "description": "Why Is the Sea Salty but Rivers Are Not?\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/3\nhttps://archive.example/marine/3",
+      "thumbnailHash": "3333cccc3333cccc",
       "transcript": "Rain is nearly pure, rivers taste fresh, and yet they feed an ocean that stings your eyes. The answer is patience. Rivers carry a pinch of dissolved rock, the sun lifts only water back out, and the pinch stays behind. Run that loop for long enough and the pinch becomes brine. We test it with a kettle, a tray and a kitchen scale."
     },
     {
@@ -36,6 +39,7 @@
       "publishedAt": "2026-08-30T15:00:00.000Z",
       "durationSeconds": 521,
       "description": "How a Tide Pool Survives Being Abandoned Twice a Day\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/4\nhttps://archive.example/marine/4",
+      "thumbnailHash": "5555aaaa5555aaaa",
       "transcript": "Twice a day the ocean leaves and the pool is on its own. It heats in the sun, loses oxygen at night, and turns saltier as it evaporates. The animals that live there are not the toughest in the sea. They are the ones with a plan for each hour: clamp shut, hide under weed, or simply wait. We filmed one pool for a full cycle."
     },
     {
@@ -44,6 +48,7 @@
       "publishedAt": "2026-09-08T15:00:00.000Z",
       "durationSeconds": 528,
       "description": "Why Do Octopuses Have Three Hearts?\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/5\nhttps://archive.example/marine/5",
+      "thumbnailHash": "0000ffffffff0000",
       "transcript": "Two hearts push blood through the gills and one sends it to the body, and the body heart stops when the animal swims. That single fact explains why an octopus prefers to crawl. Copper based blood carries oxygen well in the cold but moves slowly, so the plumbing needs extra pumps. We walk through the circuit with a garden hose model."
     },
     {
@@ -52,6 +57,7 @@
       "publishedAt": "2026-09-17T15:00:00.000Z",
       "durationSeconds": 535,
       "description": "What Sailors Got Wrong About the Doldrums\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/6\nhttps://archive.example/marine/6",
+      "thumbnailHash": "f0f00f0ff0f00f0f",
       "transcript": "Old logbooks describe a belt of dead air where ships sat for weeks. The belt is real, but it moves with the seasons and it is full of storms, not silence. We compare a captain's diary with modern buoy records from the same waters and find that his worst week of calm included three squalls he did not think worth writing down."
     },
     {
@@ -60,6 +66,7 @@
       "publishedAt": "2026-09-26T15:00:00.000Z",
       "durationSeconds": 542,
       "description": "Why Are Deep Sea Fish So Often Red?\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/7\nhttps://archive.example/marine/7",
+      "thumbnailHash": "ff0000ffff0000ff",
       "transcript": "Red light is the first colour water swallows. A few hundred metres down there is none left, so a red fish reflects nothing and vanishes. It is camouflage by subtraction. The trick fails the moment a predator brings its own red lamp, and one family of dragonfish did exactly that. We show the effect in a pool with coloured gels."
     },
     {
@@ -68,6 +75,7 @@
       "publishedAt": "2026-10-05T15:00:00.000Z",
       "durationSeconds": 549,
       "description": "The Year a Harbour Froze and What the Fishermen Did\n\nOne question about the sea, answered with the sources we could read in full.\n\nSources:\nhttps://journal.example/tidepool/8\nhttps://archive.example/marine/8",
+      "thumbnailHash": "aa55aa5555aa55aa",
       "transcript": "A harbour that never froze was locked solid for six weeks. The fleet could not sail, so the crews cut channels by hand and hauled boats over the ice on sledges built from spare masts. Newspaper reports disagree on how thick the ice was. We measured the only surviving photograph against the pier, which still stands, to settle it."
     }
   ]

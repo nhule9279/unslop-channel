@@ -48,6 +48,8 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
+  /** 64-bit perceptual hash of the thumbnail, as 16 hex characters. Filled in when a channel is fetched. */
+  thumbnailHash?: string;
 }
 
 export interface ChannelSnapshot {
