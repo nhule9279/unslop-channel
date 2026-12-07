@@ -85,3 +85,37 @@ test("audit_channel still returns the check when the report file cannot be writt
     await client.close();
   }
 });
+
+test("check_video_draft takes the agent's answers, shows them labelled, never changes the result, and returns an inline view (#92)", async () => {
+  const { existsSync, mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const cache = mkdtempSync(join(tmpdir(), "unslop-mcp-"));
+  process.env.UNSLOP_CACHE_DIR = cache;
+  try {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const server = createMcpServer();
+    const client = new Client({ name: "test", version: "0" });
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "check_video_draft")!;
+    assert.equal((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, "ui://unslop/report.html");
+    type R = { structuredContent: { reportPath: string; html: string; card: { level: string; fixes: string[] } }; content: { text: string }[] };
+    const first = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human" } })) as R;
+    const plain = JSON.parse(first.content[0]!.text);
+    const answers = plain.judgments.map((j: { id: string }) => ({ id: j.id, verdict: "fail", note: "Fictional answer." }));
+    const second = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", answers } })) as R;
+    const answered = JSON.parse(second.content[0]!.text);
+    assert.equal(answered.verdict, plain.verdict);
+    assert.deepEqual(answered.topFixes, plain.topFixes);
+    assert.ok(answered.judgments.every((j: { verdict?: { assessor: string } }) => j.verdict?.assessor === "agent"));
+    // Passing answers is the same check shown again, not a new run in the draft's history.
+    assert.equal(answered.history, undefined);
+    assert.ok(existsSync(second.structuredContent.reportPath));
+    assert.match(readFileSync(second.structuredContent.reportPath, "utf8"), /Agent&#39;s judgment/);
+    assert.match(second.structuredContent.html, /Open full report/);
+    assert.doesNotMatch(second.structuredContent.html, /id="save"/);
+  } finally {
+    delete process.env.UNSLOP_CACHE_DIR;
+    rmSync(cache, { recursive: true, force: true });
+  }
+});

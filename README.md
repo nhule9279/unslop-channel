@@ -137,7 +137,7 @@ The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` th
 - A link only counts as a source when it points to an outside reference for that video. Shop, social and "watch next" links, your own site, and the same link pasted under every video do not earn credit.
 - Licensed stock footage with your own narration over it is not counted as reused.
 - An AI voice, AI visuals or an AI avatar presenter is not a flag. Unslop is not an AI detector; the policies are about the content, not the tool.
-- Only rules checked by code can fail a channel or block a draft. A reviewer's judgment can raise a warning, never a block.
+- Only rules checked by code can fail a channel or block a draft. In a draft check, answers to the reviewer questions (yours, a reviewer's or an agent's) are shown beside the result and never change it. In the one-stage commands (`check pitch|script|cut`) a judgment can raise a warning, never a block.
 
 Every one of these has a test with fictional data in `test/`.
 

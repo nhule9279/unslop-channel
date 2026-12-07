@@ -195,10 +195,12 @@ export interface DraftCheckInput extends DraftFileOptions {
   images?: ImageFetcher;
   /** Reads of the channel a linked video belongs to, as in a channel check. */
   channel?: Omit<ChannelCheckInput, "channel" | "snapshotPath" | "configPath">;
-  /** Keep this run in the draft's local history for a before and after: on by default with the cache; "fresh" starts a new history. */
-  history?: "on" | "off" | "fresh";
+  /** Keep this run in the draft's local history for a before and after: on by default with the cache; "fresh" starts a new history; "peek" compares without storing. */
+  history?: "on" | "off" | "fresh" | "peek";
   /** For tests: the time of this run. */
   now?: Date;
+  /** Answers to the reviewer questions given directly, as by an agent through MCP. Shown; never change the result. */
+  answers?: JudgmentVerdict[];
 }
 
 /** Where a draft's history is kept: the video id for a link, else a hash of the absolute path. Never the script. */
@@ -211,13 +213,16 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const local = !input.page;
   const dirs = local ? [existsSync(input.target) && statSync(input.target).isDirectory() ? input.target : dirname(input.target), process.cwd()] : [process.cwd()];
   const { config } = loadConfig(input.configPath, dirs);
-  const verdicts = loadVerdicts(input.judgmentsPath);
+  const verdicts = [...loadVerdicts(input.judgmentsPath), ...(input.answers ?? [])];
   const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
   const report = local ? checkDraft(loadDraftFiles(input.target, { ...input, declared }), config, verdicts) : checkDraft(await draftFromLink(input, input.page!, config, declared), config, verdicts);
   const mode = input.history ?? "on";
   if (mode === "off" || !config.fetch.cache || input.channel?.noCache) return report;
   const key = draftHistoryKey(input.target, input.page);
-  const { report: withRuns, file } = withHistory(report, mode === "fresh" ? [] : parseHistory(cacheGet("draft-history", key)), input.now ?? new Date());
+  const runs = mode === "fresh" ? [] : parseHistory(cacheGet("draft-history", key));
+  // "peek" shows the same check again (an agent passing its answers): compared like the last run, and not stored as a new one.
+  if (mode === "peek") return withHistory(report, runs.slice(0, -1), input.now ?? new Date(runs[runs.length - 1]?.at ?? Date.now())).report;
+  const { report: withRuns, file } = withHistory(report, runs, input.now ?? new Date());
   cachePut("draft-history", key, JSON.stringify(file));
   return withRuns;
 }

@@ -266,3 +266,11 @@ export function renderDraftFragment(r: DraftReport): string {
 <div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">Open full report</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">Copy fix list</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
 <p class="note">Runs on your computer. Not YouTube data. Not affiliated with YouTube.</p></div>`;
 }
+
+/** One terminal line on a rerun: "Since check 1: phrasing shared with earlier scripts 41% → 3%; 2 of 2 fixes done." */
+export function historyLine(h: DraftHistory): string {
+  const metrics = changedMetrics(h).map(([l, b, a]) => `${l.toLowerCase()} ${b} → ${a}`);
+  const all = h.fixed.length + h.open.length + h.new.length;
+  const fixes = all ? `${h.fixed.length} of ${all} fix${all === 1 ? "" : "es"} done` : "no fixes before or now";
+  return `Since check 1 (${dateOf(h.firstRun)}): ${[...metrics, fixes].join("; ")}. This is check ${h.run}.`;
+}
