@@ -14,13 +14,15 @@ Creators who are not comfortable with a terminal get nothing from Unslop today (
 4. **Optional API key.** A key can be pasted in the extension's options and is kept in the extension's local storage only. With a key, the official API is used as in the CLI.
 5. **Nothing leaves the machine.** No server of ours, no account, no analytics, no telemetry, no remote code. Results and the cache stay in the extension's local storage; a "Clear data" button empties it.
 6. **Read-only.** It never posts, edits, likes, comments or changes anything on YouTube, and never acts on the page the user is viewing beyond reading the channel id from the URL.
-7. **Permissions.** Host access to `www.youtube.com`, `i.ytimg.com` and `www.googleapis.com` only (the last only for the key mode), plus `storage` and `sidePanel`. Nothing for other sites, no `tabs`/`history`/`cookies`.
+7. **Permissions.** Host access to `www.youtube.com`, `i.ytimg.com` and `www.googleapis.com` only (the last only for the key mode), plus `storage` (and `sidePanel` on Chrome and Edge). Nothing for other sites, no `tabs`/`history`/`cookies`.
 8. **Export.** "Download report" saves the Markdown or JSON report, the same formats as the CLI.
-9. **Not in the first version.** The video gate (pitch, script, cut) stays in the CLI, MCP server and skills. Transcripts from user files: not in the first version.
+9. **Browsers.** Chrome, Edge and Firefox, all from the first version, with the same features and the same report.
+10. **Distribution.** First loaded by hand (unpacked in Chrome and Edge, a temporary add-on in Firefox) from a zip attached to a GitHub release, with install steps in the README. Store listings (Chrome Web Store, Edge Add-ons, Firefox Add-ons) come only after the maintainer says it is stable; that step is its own issue.
+11. **Not in the first version.** The video gate (pitch, script, cut) stays in the CLI, MCP server and skills. Transcripts from user files: not in the first version.
 
 ## How
 
-- **Package.** A new folder `extension/` in this repository (the PRD keeps one repo). Manifest V3, side panel, built with the same TypeScript toolchain into `dist-extension/`. Chrome and Edge first; Firefox later if MV3 side panels are supported there.
+- **Package.** A new folder `extension/` in this repository (the PRD keeps one repo). Manifest V3, built with the same TypeScript toolchain into `dist-extension/chromium/` and `dist-extension/firefox/`. One panel page serves all three browsers; only the manifest differs: Chrome and Edge open it with the `side_panel` key and `chrome.sidePanel`, Firefox with `sidebar_action` (Firefox has no `sidePanel` API). Calls go through a small wrapper so the rest of the code does not care which browser it runs in.
 - **Engine.** Imports `unslop-core` (#26). The core must run in a browser: no `node:` imports. Today `node:` is used only in ingestion (`cache.ts`, `files.ts`, `image.ts`), config file loading, CLI and gate file reading; the core split must keep those out of the core. The checks, `phash.ts` (with `jpeg-js` and `@jsquash/webp`, both browser-capable) and `report.ts` move into the core.
 - **Ingestion in the browser.** The public-page readers in `src/ingest/` take a fetcher already, so the extension passes a paced `fetch`. The cache interface gets a second backend over `chrome.storage.local` with the same keys and expiry rules as the machine cache. Captions: the extension can read the public caption track the page offers; where YouTube requires the signed-in player, the report says "not readable" as the CLI does. The extension never opens hidden tabs or drives the page.
 - **Ownership.** Scoring core, cache rules and the browser-safe split (#26) are Claude's. The extension folder, UI, manifest, store listing and its docs are Grok's, per AGENTS.md.
@@ -36,7 +38,8 @@ Unchanged: the extension shows what the core returns. It cannot return a verdict
 
 ## Risks
 
-- **Store review.** Chrome Web Store asks for a single purpose and minimal permissions; the purpose is "check your YouTube channel against published monetization policies". The listing must say it reads YouTube pages outside the official API when no key is set, as the README already does.
+- **Store review (later step).** The stores ask for a single purpose and minimal permissions; the purpose is "check your YouTube channel against published monetization policies". The listing must say it reads YouTube pages outside the official API when no key is set, as the README already does. Firefox Add-ons also reviews the bundled source, so the build must be reproducible from the repository.
+- **Manual install friction.** Unpacked extensions show a developer-mode warning in Chrome and Edge, and a temporary Firefox add-on is removed when the browser restarts. Accepted for the test phase; the README says so.
 - **YouTube Terms.** The same risk already accepted for the CLI's no-key mode (R3 table). The extension adds no new kind of request.
 - **Being used on other people's channels.** Same as the CLI: the report is written for the owner; nothing is published.
 
@@ -44,10 +47,11 @@ Unchanged: the extension shows what the core returns. It cannot return a verdict
 
 1. #26: split the scoring core into a browser-safe package (Claude). Needs its own short spec.
 2. Extension skeleton, side panel, paced fetcher, storage-backed cache, golden parity test in a headless browser (Grok).
-3. Options page with API key, export, clear data, store listing text (Grok).
-4. Live run on a few public channels comparing extension and CLI reports (Claude reviews).
+3. Firefox build (sidebar manifest, wrapper), options page with API key, export, clear data, release zip and manual-install steps in the README (Grok).
+4. Live run on a few public channels in all three browsers, comparing extension and CLI reports (Claude reviews).
+5. Later, on the maintainer's word: store listings.
 
-## Open questions for the maintainer
+## Decided by the maintainer (2026-12-07)
 
-1. Chrome and Edge only at first, or Firefox too?
-2. Is the first version for the store, or loaded unpacked for testing only?
+1. Chrome, Edge and Firefox from the first version.
+2. Manual install first; store listings only once it is stable.
