@@ -12,13 +12,14 @@ on:
   pull_request_review_comment:
     types: [created]
 
-concurrency:
-  group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    # Only a newer push cancels a running review. Comments (including Claude's own progress comment)
+    # must not cancel anything, so there is no workflow-level concurrency group.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
