@@ -273,6 +273,21 @@ Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 
 Done when: a user with no terminal gets the same report for the same channel as the CLI gives.
 
+### R6. Browser extension that runs the channel check (approved 2026-12-07)
+
+Spec: `design/specs/2026-12-07-browser-extension.md`, issue #29. Depends on #26 (scoring core split).
+
+Goal: close gap 7 for creators without a terminal, for free, in their own browser.
+
+- A toolbar button opens a side panel on a YouTube channel or video page. "Check this channel" shows the same report as the CLI: verdict, score, three fixes with evidence, judgment items, limits, genre.
+- Same engine and version as the npm package: the same snapshot gives the same result as `check --from`. No checks, thresholds or wording of its own.
+- Reads only public pages, as the CLI's no-key mode, from the user's browser, paced, stopping at the first refusal. No sign-in, no cookies sent. An API key is optional and stays in the extension.
+- Nothing leaves the machine: no server, no account, no telemetry; a button clears its data. Read-only on YouTube.
+- Minimal permissions: `www.youtube.com`, `i.ytimg.com`, `www.googleapis.com`, plus `storage` (and `sidePanel` on Chrome and Edge).
+- Chrome, Edge and Firefox from the first version. Installed by hand from a zip on a GitHub release first; store listings are a separate step, only when the maintainer says it is stable.
+- Not in the first version: the video gate and transcripts from user files.
+- Order: Claude splits a browser-safe scoring core (#26), Grok builds the extension, then a live run in all three browsers against the CLI.
+
 ### R5. Later candidates
 
 Not yet specified in detail. Each needs its own requirements before work starts.
