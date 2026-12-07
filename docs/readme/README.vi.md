@@ -62,7 +62,7 @@ YouTube nêu rõ các lý do một kênh mất quyền kiếm tiền. Unslop ki�
 | [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Hoạt hình phong cách hóa; sự trợ giúp AI với kịch bản, tiêu đề và thumbnail | Nội dung tổng hợp chân thực chưa được tiết lộ; người thật bị làm cho nói những gì họ không nói | Chặn cảnh với nội dung chân thực chưa tiết lộ, giọng nói nhân bản hoặc avatar của người thật không có sự cho phép |
 | [**Spam**](https://support.google.com/youtube/answer/2801973) | Upload đều đặn do bạn tự làm | Sản xuất tự động hàng loạt, nội dung scrape, trốn tránh phát hiện, clickbait lừa đảo | Đánh dấu upload đột ngột và mô tả boilerplate; không bao giờ gợi ý cách trốn tránh phát hiện |
 
-YouTube không công bố con số nào cho bất kỳ chính sách nào trong số này: không có phần trăm tương đồng, không có số lượng video, không có giới hạn upload. Ngưỡng của Unslop là riêng của nó, là mở, và được ghi nhãn là ước tính. Bản đồ đầy đủ với các nguồn nằm trong [docs/policy-map.md](../../policy-map.md).
+YouTube không công bố con số nào cho bất kỳ chính sách nào trong số này: không có phần trăm tương đồng, không có số lượng video, không có giới hạn upload. Ngưỡng của Unslop là riêng của nó, là mở, và được ghi nhãn là ước tính. Bản đồ đầy đủ với các nguồn nằm trong [docs/policy-map.md](../policy-map.md).
 
 ## Hai điều nó làm
 
@@ -96,7 +96,7 @@ Bạn có thể dán `@handle`, channel ID (`UC...`), bất kỳ URL kênh nào,
 
 Kết quả dẫn đầu với số đếm ("9 of 12 recent titles share one template") và verdict: **No flags**, **Fix first** hoặc **Stop**. Số policy alignment 0-100 là ước tính của Unslop, hiển thị thứ hai. Đó là signal đo được **tệ nhất**, không phải trung bình, bởi vì một lĩnh vực chính sách là đủ để mất quyền kiếm tiền. Một signal yếu đứng một mình (tiêu đề, thumbnail, cảnh quay tái sử dụng, khiếu nại người xem) được hiển thị dưới dạng ghi chú và không đặt kết quả: nó chỉ được tính khi script cũng lặp lại, hoặc khi hai signal yếu được đánh dấu cùng nhau. Kênh có ít hơn 5 video nhận "Not measured", không bao giờ "No flags".
 
-YouTube nói rằng các nhà đánh giá của họ có thể tập trung vào các video mới nhất và được xem nhiều nhất của kênh, nên đó là mẫu mà Unslop lấy. Xem [docs/policy-map.md](../../policy-map.md) để biết cách mỗi kiểm tra ánh xạ đến chính sách đã công bố, và những gì chưa được biết.
+YouTube nói rằng các nhà đánh giá của họ có thể tập trung vào các video mới nhất và được xem nhiều nhất của kênh, nên đó là mẫu mà Unslop lấy. Xem [docs/policy-map.md](../policy-map.md) để biết cách mỗi kiểm tra ánh xạ đến chính sách đã công bố, và những gì chưa được biết.
 
 ### 2. Video gate
 
@@ -251,7 +251,7 @@ npm run build
 
 ## Lộ trình
 
-Kế hoạch được sắp xếp nằm trong [ROADMAP.md](../../ROADMAP.md), và các yêu cầu đằng sau nó nằm trong [docs/PRD.md](../../PRD.md).
+Kế hoạch được sắp xếp nằm trong [ROADMAP.md](../../ROADMAP.md), và các yêu cầu đằng sau nó nằm trong [docs/PRD.md](../PRD.md).
 
 - [x] v0.1: engine, CLI, MCP server, skill `channel-check` và `video-gate`
 - [x] Golden set được xây dựng từ các ví dụ được phép và không được phép đã công bố của YouTube
