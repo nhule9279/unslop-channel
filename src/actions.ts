@@ -2,11 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Pair } from "./checks/scripts.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig, type Config } from "./config.ts";
 import { runGate } from "./gate/index.ts";
 import { attachTranscripts, loadSnapshot, readTextFile } from "./ingest/files.ts";
-import { fetchChannel } from "./ingest/youtube.ts";
-import type { ChannelReport, GateReport, JudgmentVerdict, Stage } from "./types.ts";
+import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";
+import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
+import type { ChannelReport, ChannelSnapshot, GateReport, JudgmentVerdict, Stage } from "./types.ts";
 
 /** The operations behind both the CLI and the MCP server. */
 
@@ -16,6 +17,8 @@ function loadVerdicts(path?: string): JudgmentVerdict[] {
   if (!Array.isArray(data)) throw new Error(`${path} must be a JSON array of { id, verdict, note }.`);
   return data as JudgmentVerdict[];
 }
+
+const withFiles = (s: ChannelSnapshot, dir?: string) => (dir ? attachTranscripts(s, dir) : s);
 
 export interface ChannelCheckInput {
   /** Channel ID, URL or @handle. Fetched from the public feed, or the Data API when a key is set. */
@@ -31,26 +34,52 @@ export interface ChannelCheckInput {
   noHistory?: boolean;
   noFrames?: boolean;
   noComments?: boolean;
+  /** Do not look for transcripts beyond the files given. */
+  noTranscripts?: boolean;
+  /** Never start Chrome to read a transcript panel. */
+  noBrowser?: boolean;
+  /** Start Chrome with a visible window, to watch it or to answer a check by hand. */
+  showBrowser?: boolean;
+  /** Neither read nor write this machine's transcript cache. */
+  noCache?: boolean;
+  /** For tests: stand-ins for the network and the browser. */
+  fetcher?: Fetcher;
+  openBrowser?: TranscriptOptions["openBrowser"];
   onProgress?: (message: string) => void;
+}
+
+/** Everything a channel check reads: the channel's public data, the user's transcript files, then transcripts for a sample of the rest. */
+export async function readChannel(input: ChannelCheckInput, config: Config): Promise<ChannelSnapshot> {
+  let snapshot = await fetchChannel(input.channel!, {
+    apiKey: input.apiKey ?? process.env.YOUTUBE_API_KEY,
+    maxVideos: input.maxVideos,
+    history: config.fetch.history && !input.noHistory,
+    frames: config.fetch.frames && !input.noFrames,
+    comments: config.fetch.comments && !input.noComments,
+    maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
+    recentVideos: config.recentVideos,
+    mostViewedVideos: config.mostViewedVideos,
+    onProgress: input.onProgress,
+    ...(input.fetcher ? { fetcher: input.fetcher } : {}),
+  });
+  if (input.transcriptsDir) snapshot = attachTranscripts(snapshot, input.transcriptsDir);
+  if (config.fetch.transcripts && !input.noTranscripts)
+    snapshot = await attachFetchedTranscripts(snapshot, input.fetcher ?? defaultPages(), {
+      sample: config.fetch.transcriptSample,
+      cache: config.fetch.cache && !input.noCache,
+      direct: true,
+      browser: config.fetch.browser && !input.noBrowser,
+      show: input.showBrowser,
+      openBrowser: input.openBrowser,
+      onProgress: input.onProgress,
+    });
+  return snapshot;
 }
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {
   if (!input.channel && !input.snapshotPath) throw new Error("Give a channel (ID, URL or @handle) or a snapshot file.");
   const { config } = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]);
-  let snapshot = input.snapshotPath
-    ? loadSnapshot(input.snapshotPath)
-    : await fetchChannel(input.channel!, {
-        apiKey: input.apiKey ?? process.env.YOUTUBE_API_KEY,
-        maxVideos: input.maxVideos,
-        history: config.fetch.history && !input.noHistory,
-        frames: config.fetch.frames && !input.noFrames,
-        comments: config.fetch.comments && !input.noComments,
-        maxSheetsPerVideo: config.fetch.maxSheetsPerVideo,
-        recentVideos: config.recentVideos,
-        mostViewedVideos: config.mostViewedVideos,
-        onProgress: input.onProgress,
-      });
-  if (input.transcriptsDir) snapshot = attachTranscripts(snapshot, input.transcriptsDir);
+  const snapshot = input.snapshotPath ? withFiles(loadSnapshot(input.snapshotPath), input.transcriptsDir) : await readChannel(input, config);
   return auditChannel(snapshot, config, loadVerdicts(input.judgmentsPath));
 }
 

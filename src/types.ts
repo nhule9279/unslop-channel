@@ -48,6 +48,12 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
+  /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
+  transcriptSource?: "file" | "cache" | "captions" | "browser";
+  /** Why there is no transcript, when one was looked for. */
+  transcriptStatus?: "no-captions" | "could-not-fetch";
+  /** Whether YouTube lists captions for the video: none, open to a plain request, or served only to a browser. */
+  captions?: "none" | "open" | "locked";
   /** 64-bit perceptual hash of the thumbnail, as 16 hex characters. Filled in when a channel is fetched. */
   thumbnailHash?: string;
   /**

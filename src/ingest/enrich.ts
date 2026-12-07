@@ -45,7 +45,6 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
   const byId = new Map(snapshot.videos.map((v) => [v.id, { ...v }]));
   const notes = [...(snapshot.notes ?? [])];
   let done = 0;
-  let withCaptions = 0;
   for (const picked of sample) {
     const v = byId.get(picked.id)!;
     try {
@@ -58,7 +57,7 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       v.description ??= page.description;
       v.durationSeconds ??= page.durationSeconds;
       if (page.views !== undefined) v.views = page.views;
-      if (page.captionTracks.length) withCaptions++;
+      v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
       if (opts.frames && images && page.storyboardSpec && !v.frames) v.frames = await readFrames(page.storyboardSpec, images, opts.maxSheets);
       if (opts.comments && !v.comments) v.comments = await fetchComments(pages, page);
     } catch (err) {
@@ -68,6 +67,5 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
     }
     opts.onProgress?.(++done, sample.length);
   }
-  if (withCaptions) notes.push(`${withCaptions} of ${done} sampled videos have captions on YouTube, but YouTube only serves caption text to a verified browser, so Unslop did not read them. Pass transcripts with --transcripts to measure script repetition.`);
   return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
 }

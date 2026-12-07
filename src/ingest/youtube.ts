@@ -209,10 +209,15 @@ export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSn
   return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
 }
 
+/** Plain requests to public pages, spaced out, with nothing that identifies the user. */
+export function defaultPages(): Fetcher {
+  return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
+}
+
 export async function fetchChannel(input: string, opts: FetchOptions = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
   const standIn = opts.fetcher !== undefined;
-  const fetcher: Fetcher = opts.fetcher ?? paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
+  const fetcher: Fetcher = opts.fetcher ?? defaultPages();
   let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
   // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
   const wants = (flag: boolean | undefined) => flag ?? !standIn;

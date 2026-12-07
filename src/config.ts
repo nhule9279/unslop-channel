@@ -20,7 +20,20 @@ export interface Config {
   /** Below this many videos a channel gets no verdict and no score: there is too little to judge. */
   minVideos: number;
   /** What a channel check reads from public YouTube pages beyond the feed. Each can be turned off. */
-  fetch: { history: boolean; frames: boolean; comments: boolean; maxSheetsPerVideo: number };
+  fetch: {
+    history: boolean;
+    frames: boolean;
+    comments: boolean;
+    maxSheetsPerVideo: number;
+    /** Look for transcripts of a sample of videos when the user gave no files. */
+    transcripts: boolean;
+    /** How many videos, spread over the whole history, get a transcript. */
+    transcriptSample: number;
+    /** May the Chrome installed on this machine be started, hidden and with a temporary profile, to read the transcript panel of public video pages. */
+    browser: boolean;
+    /** Keep fetched transcripts in this machine's cache folder so that the next run only reads new videos. */
+    cache: boolean;
+  };
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
     /** maxDistance: how many of the 64 hash bits two thumbnails may differ by and still count as one layout. */
@@ -56,7 +69,7 @@ export const DEFAULT_CONFIG: Config = {
   recentVideos: 20,
   mostViewedVideos: 10,
   minVideos: 5,
-  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12 },
+  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true },
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },

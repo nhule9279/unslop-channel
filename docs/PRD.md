@@ -50,7 +50,7 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 - "Humanizing" content or helping it evade detection.
 - Generating videos, scripts, voices or thumbnails.
 - Predicting revenue, RPM, virality or the probability of demonetization.
-- Downloading video or audio from YouTube. Preview frames are read as small public pictures, never the video. Caption text is not read while YouTube serves it only to a verified browser (see R3).
+- Downloading video or audio from YouTube. Preview frames are read as small public pictures, never the video. Caption text is read from the public page in the user's own browser, never by forging a verification token (see R3).
 - Getting around a block: no proxy rotation, no generated browser-verification tokens, no pretending to be another YouTube app.
 - Publishing verdicts on other people's channels.
 
@@ -82,7 +82,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 | `--feed-only` | Public channel feed only | About the 15 newest videos |
 | `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
 | `--from file.json` | Local snapshot | Offline |
-| `--transcripts dir` | The user's own transcript files | Enables script repetition |
+| `--transcripts dir` | The user's own transcript files | Win over fetched captions; allow script repetition to reach Stop |
 
 **Signals.**
 
@@ -91,7 +91,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 | Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
 | Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
 | Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds). Still-picture share is reported, never scored | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
-| Script repetition (needs transcripts): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
+| Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest verdict is Fix first): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
 | Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Fix first at most, with another weak signal | Weak, lowest weight |
@@ -186,7 +186,7 @@ Still open:
 
 ### R3. Transcripts and repeated scripts
 
-**Status (2026-12-07): default fetching is blocked.** A test from a home connection on 8 videos of 4 channels found that every caption track is served only to a verified browser: the caption address returned an empty body 16 times out of 16, and the page's own "Show transcript" request was refused 3 times out of 3. The open-source tools that still fetch captions do it by generating the verification token or by presenting themselves as another YouTube app, which the requirement below ("no technique whose purpose is to get around a block") rules out. Until a decision is taken, Unslop detects that captions exist, says in the report that it could not read them, and keeps script repetition on user-provided transcripts.
+**Status (2026-12-07): built, not released.** A test from a home connection on 8 videos of 4 channels found that every caption track is served only to a verified browser: the caption address returned an empty body 16 times out of 16, and a plain request for the page's "Show transcript" data was refused 3 times out of 3. The open-source tools that still fetch captions do it by generating the verification token or by presenting themselves as another YouTube app, which stays ruled out. The route chosen instead is the browser the user already has: Unslop starts the installed Chrome, hidden, with a temporary profile, opens the public video page and reads the transcript panel as a viewer would. The details are under "Decided" and "Requirements" below. It has passed tests against a local page in a real Chrome; it has not yet been confirmed against YouTube.
 
 ### R5a. Upload history, frames and comments without a key (built, not released)
 
@@ -202,20 +202,24 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
 **Decided (2026-12-07):**
 
 - **No sign-in.** Unslop will not ask a creator to sign in to their YouTube account, even for their own captions. The official API offers no other way to download captions: it requires the owner's authorization.
-- **Unslop reads public captions itself, by default.** For each sampled video it reads the caption track that YouTube shows to any viewer, with no key and no account.
+- **Unslop reads public captions itself, by default, and the user picks nothing.** Sources are tried in order for each video: a file the user provided; this machine's cache; the public caption track, where YouTube still serves it to a plain request; the "Show transcript" panel of the public video page, read in the Chrome installed on the user's machine.
+- **The browser route.** Chrome is started hidden with a new temporary profile that is deleted when the run ends. The user's own profile, tabs, cookies and accounts are never opened. `--show-browser` shows the window, to watch it or to answer a check from YouTube by hand. If Chrome is missing or the page refuses, the result is "could not be fetched".
+- **Not done, by decision:** generating verification tokens, proxies or residential addresses, posing as another YouTube app, downloading video or audio, bundling a video downloader.
+- **Sample.** About 12 videos spread evenly over the whole upload history, not only the newest, so that a reused outline shows between old and new uploads. The whole transcript is kept: reading only the first minutes would save no time, because the page returns the transcript in one answer.
+- **Architecture.** One repository. The scoring core is to be split into its own package so that a browser extension and a hosted version can reuse it; both of those come later.
 
 **Requirements:**
 
 - Fetching is on by default in the channel check. A flag and a config key turn it off, for users who want only official API traffic.
 - Order of sources for each video: a file the user provided (their own script, or a caption file in `.srt`, `.vtt` or plain text) wins; then a transcript handed over by the agent; then the public caption track.
-- Only caption text is read. No video or audio is downloaded. Text is used in memory for the comparison and is not written to disk unless the user asks for it.
-- Requests are paced, limited to the sampled videos, and never retried in a loop. No proxy rotation and no technique whose purpose is to get around a block: when YouTube refuses, Unslop stops and says so.
+- Only caption text is read. No video or audio is downloaded. Fetched text is kept in a cache folder on the user's machine so that the next run only reads new videos; `--no-cache` turns that off. Nothing is uploaded.
+- Requests are paced, limited to the sampled videos, and never retried in a loop: three pages at a time in the browser, and reading stops after three failures in a row. No proxy rotation and no forged credentials: when YouTube refuses, Unslop stops and says so.
 - The report separates the cases that look alike, and never treats any of them as "No flags":
   - **Not available.** The video has no caption track.
   - **Could not be fetched.** The request was refused or the format changed. The report says how to bring a file instead.
   - **Could not be read.** A file was provided but could not be parsed or matched to a video.
   - **No speech.** The video has no narration to compare. Script repetition does not apply.
-- When too few of the sampled videos have a transcript, the script repetition line reads "not enough to judge".
+- When fewer than two of the sampled videos have a transcript, the script repetition line reads "Not measured" and gives the count and the reason.
 - Automatic captions are noisy. Thresholds must be recalibrated on auto-generated text before script repetition from fetched captions is allowed to reach Stop, and the false-positive tests must include two different scripts on the same topic as auto-captions.
 - The fetcher is isolated in `src/ingest/`, with its own tests, so a change on YouTube's side breaks one module and degrades to "could not be fetched".
 
@@ -224,6 +228,7 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
 - README, "What it will not do": remove the line about not downloading captions from channels you do not own, and replace it with what is true (reads public caption text, downloads no video or audio).
 - README, "Your data": list the caption requests, state that they go to `youtube.com` outside the official API, and show how to turn them off.
 - `explain`: say where each transcript came from.
+- README, "Your data": say plainly that a hidden Chrome is started, what it opens, what it never touches, and where the cache is.
 
 **Accepted risks of this decision.** Recorded so they are not rediscovered later.
 

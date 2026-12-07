@@ -28,19 +28,20 @@ export function createMcpServer(): McpServer {
     {
       title: "Check a channel",
       description:
-        "Score a YouTube channel against the published monetization policies on inauthentic and reused content. Scores are computed by code and reproducible. Returns per-signal scores with evidence videos, the top three fixes, and judgment items for you to answer. Works without an API key: the upload history, preview frames and viewer comments are read from public YouTube pages. Set feedOnly to read only the public feed.",
+        "Score a YouTube channel against the published monetization policies on inauthentic and reused content. Scores are computed by code and reproducible. Returns per-signal scores with evidence videos, the top three fixes, and judgment items for you to answer. Works without an API key: the upload history, preview frames, viewer comments and transcripts for a sample of videos are read from public YouTube pages (transcripts through a hidden Chrome with a temporary profile when YouTube serves them to browsers only). Set feedOnly to read only the public feed.",
       inputSchema: {
         channel: z.string().optional().describe("@handle, channel ID (UC...), channel URL, or a link to one of the channel's videos"),
         snapshotPath: z.string().optional().describe("Path to a saved channel snapshot JSON, instead of fetching"),
         transcriptsDir: z.string().optional().describe("Folder of transcripts named <videoId>.txt|.md|.srt|.vtt"),
         judgmentsPath: z.string().optional().describe("JSON file of reviewer verdicts to include"),
         configPath: z.string().optional(),
-        feedOnly: z.boolean().optional().describe("Read only the public feed and thumbnails: no upload history page, no preview frames, no comments"),
+        feedOnly: z.boolean().optional().describe("Read only the public feed and thumbnails: no upload history page, no preview frames, no comments, no transcripts"),
+        noBrowser: z.boolean().optional().describe("Never start the Chrome installed on this machine (hidden, temporary profile) to read transcript panels of public video pages"),
         format,
       },
       annotations: { readOnlyHint: true },
     },
-    ({ feedOnly, ...a }) => reply(async () => render(await channelCheck({ ...a, noHistory: feedOnly, noFrames: feedOnly, noComments: feedOnly }), a.format)),
+    ({ feedOnly, ...a }) => reply(async () => render(await channelCheck({ ...a, noHistory: feedOnly, noFrames: feedOnly, noComments: feedOnly, noTranscripts: feedOnly }), a.format)),
   );
 
   server.registerTool(
