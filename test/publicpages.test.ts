@@ -232,3 +232,15 @@ test("frame cache: an entry read with another sheet limit, another format or a b
     assert.equal(snap.videos.filter((v) => v.frames).length, 3);
   });
 });
+
+test("watch page: comments turned off are told apart from comments that were not read", () => {
+  const offNotice = { messageRenderer: { text: { runs: [{ text: "Comments are turned off. " }, { text: "Learn more" }] } } };
+  const player = { videoDetails: { videoId: vid(1), title: "Harbour story number 1" } };
+  const turnedOff = parseWatchPage(vid(1), page({ contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [offNotice] } }] }, player))!;
+  assert.equal(turnedOff.commentsOff, true);
+  assert.equal(turnedOff.commentsToken, undefined);
+  // The same words in the page's own strings, as every watch page carries them, are not a notice.
+  const open = parseWatchPage(vid(1), page({ contents: [{ itemSectionRenderer: { sectionIdentifier: "comment-item-section", contents: [more("comments-1")] } }], strings: { COMMENTS_DISABLED: "Comments are turned off." } }, player))!;
+  assert.equal(open.commentsOff, undefined);
+  assert.ok(open.commentsToken);
+});
