@@ -97,7 +97,7 @@ export function openingSimilarity(draft: string, others: string[], cfg: Config["
 }
 
 /** Outlines need sentences: automatic captions without punctuation give one "sentence" per video. */
-export const punctuated = (text: string) => sentences(text).length >= words(text).length / 60;
+export const punctuated = (text: string, maxWordsPerSentence = 60) => sentences(text).length >= words(text).length / maxWordsPerSentence;
 
 /**
  * Same template as the channel's recent videos: the outline measure. Shared phrasing is the existing
@@ -107,9 +107,9 @@ export function sameTemplateCheck(narration: string, previous: Doc[], config: Co
   const cfg = config.thresholds.outline;
   const base = { id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured" as const };
   if (!previous.length) return null;
-  if (!punctuated(narration))
+  if (!punctuated(narration, cfg.maxWordsPerSentence))
     return { ...base, status: "skipped", message: "The script has almost no sentence punctuation (often automatic captions), so its outline cannot be split into sentences.", evidence: [] };
-  const recent = previous.filter((d) => words(d.text).length >= 50 && punctuated(d.text)).slice(0, cfg.recentVideos);
+  const recent = previous.filter((d) => words(d.text).length >= 50 && punctuated(d.text, cfg.maxWordsPerSentence)).slice(0, cfg.recentVideos);
   if (recent.length < cfg.minVideos)
     return { ...base, status: "skipped", message: `Needs transcripts of at least ${cfg.minVideos} of the channel's videos to compare outlines; found ${recent.length}.`, evidence: [] };
   const [body, ...bodies] = stripSharedFrame([narration, ...recent.map((d) => d.text)]);

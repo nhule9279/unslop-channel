@@ -63,7 +63,7 @@ export interface Config {
      * and subject words; review: share of the draft's sentences in the same order as one recent video; minVideos: how many recent
      * videos must reach it. scored: false keeps it at Fix first until calibration backs it; failShare is the share of recent videos for Stop then.
      */
-    outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean };
+    outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean; maxWordsPerSentence: number };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
   };
   script: {
@@ -101,7 +101,7 @@ export const DEFAULT_CONFIG: Config = {
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },
     sensitivePersona: { failShare: 0.3 },
     reuse: { warnShare: 0.5, blockShare: 0.8 },
-    outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false },
+    outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false, maxWordsPerSentence: 60 },
     verbatim: { runWords: 12, warnShare: 0.05, blockShare: 0.2 },
   },
   script: {
