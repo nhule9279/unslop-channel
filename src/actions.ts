@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Pair } from "./checks/scripts.ts";
-import { loadConfig, type Config } from "./config.ts";
+import { loadConfig, resolveConfig, type Config } from "./config.ts";
 import { runGate } from "./gate/index.ts";
 import { attachTranscripts, loadSnapshot, readTextFile } from "./ingest/files.ts";
 import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";
@@ -25,6 +25,8 @@ export interface ChannelCheckInput {
   channel?: string;
   /** Path to a channel snapshot JSON file, instead of fetching. */
   snapshotPath?: string;
+  /** Override the detected genre: factual, story or music. */
+  genre?: string;
   transcriptsDir?: string;
   configPath?: string;
   judgmentsPath?: string;
@@ -79,7 +81,8 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {
   if (!input.channel && !input.snapshotPath) throw new Error("Give a channel (ID, URL or @handle) or a snapshot file.");
-  const { config } = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]);
+  const loaded = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]).config;
+  const config = input.genre ? resolveConfig({ ...loaded, channel: { ...loaded.channel, genre: input.genre } }) : loaded;
   const snapshot = input.snapshotPath ? withFiles(loadSnapshot(input.snapshotPath), input.transcriptsDir) : await readChannel(input, config);
   return auditChannel(snapshot, config, loadVerdicts(input.judgmentsPath));
 }
