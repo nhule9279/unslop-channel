@@ -12,6 +12,8 @@ export interface Config {
     niche?: string;
     /** Set true when a real, credentialed person hosts the channel. Turns off the fake-expert rule. */
     hostIsCredentialedHuman: boolean;
+    /** What kind of channel this is, when detection from the YouTube categories and the videos' words gets it wrong. */
+    genre?: "factual" | "story" | "music";
   };
   /** How many of the newest videos the repetition checks look at. */
   recentVideos: number;
@@ -42,6 +44,8 @@ export interface Config {
     visualReuse: { maxDistance: number; edgeSeconds: number; reviewShare: number };
     /** minPerVideo: complaint comments a video needs before it counts. */
     viewerComplaints: { minPerVideo: number; reviewShare: number };
+    /** factualNoteShare: below this share of sampled videos citing sources, a factual channel gets a note. Never a result. */
+    sourceCiting: { factualNoteShare: number };
     scriptRepetition: { shingleSize: number; introOutroWords: number; review: number; fail: number };
     massProduction: { burstMinutes: number; reviewShare: number; failShare: number; maxPerDayReview: number; perDayBurst: number; perDayShareReview: number };
     boilerplateDescriptions: { minUniqueChars: number; reviewShare: number };
@@ -75,6 +79,7 @@ export const DEFAULT_CONFIG: Config = {
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
     visualReuse: { maxDistance: 6, edgeSeconds: 20, reviewShare: 0.3 },
     viewerComplaints: { minPerVideo: 2, reviewShare: 0.3 },
+    sourceCiting: { factualNoteShare: 0.2 },
     scriptRepetition: { shingleSize: 5, introOutroWords: 60, review: 0.15, fail: 0.35 },
     massProduction: { burstMinutes: 10, reviewShare: 0.1, failShare: 0.3, maxPerDayReview: 5, perDayBurst: 3, perDayShareReview: 0.5 },
     boilerplateDescriptions: { minUniqueChars: 40, reviewShare: 0.8 },
@@ -122,7 +127,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 }
 
 /** Keys that have no default, so they are absent from DEFAULT_CONFIG but still valid. */
-const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche"]);
+const OPTIONAL_KEYS = new Set(["channel.name", "channel.niche", "channel.genre"]);
 
 function merge<T>(base: T, over: unknown, path: string): T {
   if (!isObject(base) || !isObject(over)) return (over === undefined ? base : over) as T;
@@ -139,7 +144,10 @@ function merge<T>(base: T, over: unknown, path: string): T {
 }
 
 export function resolveConfig(overrides?: unknown): Config {
-  return overrides === undefined || overrides === null ? DEFAULT_CONFIG : merge(DEFAULT_CONFIG, overrides, "");
+  const config = overrides === undefined || overrides === null ? DEFAULT_CONFIG : merge(DEFAULT_CONFIG, overrides, "");
+  const genre = config.channel.genre;
+  if (genre !== undefined && !["factual", "story", "music"].includes(genre)) throw new Error(`channel.genre must be factual, story or music; got "${String(genre)}".`);
+  return config;
 }
 
 export const CONFIG_FILES = ["unslop.config.yaml", "unslop.config.yml", "unslop.config.json"];

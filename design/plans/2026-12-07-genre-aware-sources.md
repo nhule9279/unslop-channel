@@ -1,0 +1,11 @@
+# Plan: sources check that knows the channel's genre (#52)
+
+Spec: [design/specs/2026-12-07-genre-aware-sources.md](../specs/2026-12-07-genre-aware-sources.md).
+
+1. **Category in the data.** `Video.category` (YouTube category name). Filled from `playerMicroformatRenderer.category` in `parseWatchPage` and copied in `enrichSample`; from `snippet.categoryId` (mapped to names) with an API key. Test: a watch page with a category gives it.
+2. **`src/genre.ts`, pure.** `detectGenre(videos, override?)` returns `{ genre, by: "category" | "text" | "setting" | "none", reason }`. Category votes first; a genre needs more than half of the voting videos and at least 3. Otherwise per-video text cues with the same rule. Otherwise `unknown`. Tests: 18/20 Education gives factual; a 10/10 split falls to text cues; no cues gives unknown; an override wins and says so.
+3. **Config and CLI.** `channel.genre` (optional key) and `--genre factual|story|music`, also on the MCP tool. Threshold `thresholds.sourceCiting.factualNoteShare: 0.2`. Test: an unknown genre value is refused.
+4. **Human signals by genre.** `checkHumanSignals(snapshot, config, genre)`: factual below the share gives `review` with the "Add 2 to 3 source links" fix and the most viewed videos without sources as evidence; story and music give info with "Sources are not expected for this genre" and no fix; unknown keeps today's wording plus the `--genre factual` hint. Every summary starts with "Genre: ... (reason)." Tests on fictional explainer, story and music channels.
+5. **Never result-setting.** In `auditChannel`, a `review` from human-signals is always shown as a note (level info, "On its own this is a note: it does not change the result."), whatever other signals say. The report carries `genre`. Test: a factual channel with no sources keeps its verdict and score.
+6. **Credit hint.** When visual-reuse has a fix and the genre is factual or unknown, and fewer than half of the sampled descriptions carry a credit line, the fix gains "Credit outside footage in the description (source and license)." Test with a crafted visual-reuse result.
+7. **Explain, README, golden.** `explain human-signals` describes the genre rule; README row updated; golden set clean.
