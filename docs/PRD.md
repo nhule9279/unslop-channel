@@ -28,7 +28,7 @@ The tools that exist today mostly go the wrong way. They either claim to detect 
 | On-camera creator who uses AI for scripts, b-roll or dubbing | Reassurance that is based on the policy, not on rumor | Channel check, mostly expecting "No flags" |
 | Creator who lost monetization or was rejected | A list of what to fix, with evidence, before re-applying | Channel check with transcripts |
 | Agency or operator running several channels | The same check on every channel, in CI | CLI exit codes, JSON output, per-channel config |
-| Creator with no terminal (ChatGPT or Claude on the web) | The same report without installing anything | Not served today. See the hosted MCP item in the roadmap |
+| Creator with no terminal (ChatGPT or Claude on the web) | The same report without installing anything | Not served today. A hosted version is planned as a paid service. See the roadmap |
 
 Not a target user: someone who wants a channel to look less AI-made without changing the content.
 
@@ -41,7 +41,7 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 - **G3. No false alarms on allowed content.** A legitimate creator being told to "fix" allowed content is the worst failure the product can have.
 - **G4. Evidence first.** Every finding quotes the titles, videos or lines it counted.
 - **G5. Early.** The video gate asks the question at the stage where the fix is cheapest.
-- **G6. Private and free.** Runs locally, no account, no paid data provider, no telemetry.
+- **G6. Private and free.** The CLI, MCP server and skills run locally, with no account, no paid data provider and no telemetry, and stay free and open source. The planned hosted version is a separate paid service (R4).
 - **G7. Agent-neutral.** One engine, reachable from any agent or MCP client.
 
 ### Non-goals
@@ -221,17 +221,21 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
 
 Done when: a creator can run one command on a channel handle and get a script repetition result, or a clear line saying why not.
 
-### R4. Hosted MCP for chat apps
+### R4. Hosted MCP for chat apps (paid service)
+
+**Decided (2026-12-07):** the hosted version is the commercial offering. The engine, CLI, MCP server and skills stay free and open source under the same license, with the same checks and thresholds. The hosted service charges for convenience and operation, never for a better verdict.
 
 Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 
 - A remote MCP endpoint exposing the same four read-only tools, running the same engine and version as the npm package.
 - Channel check works from a handle or link. The video gate works on text the user pastes; nothing reads the user's disk.
 - Transcripts on this surface come from text the user or their agent provides. Public caption fetching (R3) is expected to be blocked from server addresses, so it must not be relied on here; test before launch and state the result.
-- Privacy statement rewritten for this surface: what the server receives, that nothing is stored, and that there are no accounts. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
+- The hosted service runs the published open-source engine unchanged, so a user can reproduce any hosted result with the free CLI.
+- Accounts and billing exist only on this surface. The CLI never asks for either.
+- Privacy statement written for this surface: what the server receives, what is kept for the account and for how long, and that channel data is not sold or used for anything but the report. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
 - Abuse limits: rate limit per client, and a cap on channel size per request.
 - The same golden and calibration tests run against the hosted build before each deploy.
-- Open questions: whose YouTube API quota it uses, where it is hosted, and how cost is capped while it stays free.
+- Open questions: whose YouTube API quota it uses and where it is hosted. Pricing and plans are not part of this document.
 
 Done when: a user with no terminal gets the same report for the same channel as the CLI gives.
 
@@ -274,11 +278,12 @@ What cannot be measured today: whether a channel that followed the report kept o
 | A report is used to attack someone else's channel | Reputational harm to a creator | Reports are framed for the owner; real channels are never named in the repository |
 | The tool is used to tune content to pass | Becomes an evasion aid | Every suggested fix adds value (a source, an angle, original material, disclosure); evasion features are refused |
 | Hosted endpoint weakens the privacy claim | Loss of trust | Separate, explicit privacy statement for the hosted surface |
+| A paid hosted version makes the free tool look like a teaser | Loss of trust in an open-source project | Same engine, checks and thresholds in both; nothing is held back from the free CLI; hosted results are reproducible locally |
 | Thresholds are wrong | Missed cases or false alarms | Open thresholds, per-channel overrides, wrong-call reports become fixtures |
 
 ## 11. Open questions
 
 1. Does public caption fetching work from the hosted endpoint at all, and if not, what does the hosted report say about scripts (R3, R4)?
-2. Who pays for and operates the hosted endpoint, and on whose API quota (R4)?
+2. On whose API quota does the hosted service run, and what does it keep per account (R4)?
 3. What is the smallest outcomes dataset that would let a threshold be checked against reality, and how is consent recorded?
 4. Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?

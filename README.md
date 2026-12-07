@@ -247,7 +247,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [ ] Evidence pack export for Partner Program applications and appeals
 - [ ] `fix-plan` skill: turn a channel report into a plan for the next ten videos
 - [ ] Policy change watch
-- [ ] Free hosted MCP for chat apps without a terminal
+- [ ] Hosted MCP for chat apps without a terminal, as a paid service. The CLI, MCP server and skills stay free and open source
 - [ ] Open dataset of scores and outcomes, opt-in only
 
 ## Prior art

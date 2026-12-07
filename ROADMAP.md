@@ -36,14 +36,14 @@ Script repetition is the signal with the strongest basis in policy, and today it
 - No video or audio is downloaded, and nothing is done to get around a block. When captions cannot be fetched, the report says so and explains how to bring a file.
 - Thresholds recalibrated for automatic captions before fetched text can lead to Stop.
 
-### 3. Hosted MCP for chat apps
+### 3. Hosted MCP for chat apps (paid service)
 
 For creators who use ChatGPT or Claude on the web and have no terminal.
 
 - The same four read-only tools and the same engine as the npm package.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
 - Public caption fetching is likely blocked from servers, so transcripts here come from what the user or their agent provides.
-- Free, with rate limits.
+- This is the commercial offering. The CLI, MCP server and skills stay free and open source, with the same checks and thresholds.
 
 ## Later
 
@@ -63,7 +63,8 @@ Not ordered yet. Each needs written requirements first.
 - "Humanizing" or any feature whose purpose is to evade detection.
 - Generating videos, scripts, voices or thumbnails.
 - Revenue, RPM or virality prediction.
-- Telemetry.
+- Telemetry in the CLI, MCP server or skills.
+- A check or threshold that exists only in the paid hosted version.
 - A judgment item that can block. Only rules checked by code can return Stop.
 
 ## How the order is decided
