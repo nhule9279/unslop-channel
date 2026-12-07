@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, chmodSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { auditChannel } from "../src/channel.ts";
+import { autoHtml, reportPath } from "../src/cli-output.ts";
+import { loadSnapshot } from "../src/ingest/files.ts";
+import { SHARE_CARD_BANNED, headline, postText, renderChannelHtml, verdictLine } from "../src/report-html.ts";
+
+const snap = (file: string) => loadSnapshot(new URL(`../examples/channels/${file}`, import.meta.url).pathname);
+
+test("the HTML report is one self-contained file that makes no network request", () => {
+  for (const f of ["templated-channel.json", "original-channel.json"]) {
+    const html = renderChannelHtml(auditChannel(snap(f)), { date: "2026-12-07" });
+    assert.match(html, /^<!DOCTYPE html>/);
+    // No remote script, stylesheet, font or picture: only links a reader clicks.
+    assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+(src|href)="https?:/i);
+    assert.doesNotMatch(html, /@import|url\(https?:/i);
+    assert.match(html, /Not affiliated with YouTube/);
+    assert.doesNotMatch(html, /\/100|policy alignment|Judgment/i);
+  }
+});
+
+test("the verdict sets the page colour, and a clean channel says there is nothing to fix", () => {
+  const stop = renderChannelHtml(auditChannel(snap("templated-channel.json")));
+  assert.match(stop, /<body data-v="fail">/);
+  assert.match(stop, /Fix these 3 first/);
+  assert.match(stop, /Backed by calibration/);
+  const clean = renderChannelHtml(auditChannel(snap("original-channel.json")));
+  assert.match(clean, /<body data-v="pass">/);
+  assert.match(clean, /Nothing to fix first/);
+  assert.match(clean, /No flags on 5 measured rules/);
+});
+
+test("report data embedded in the page cannot close its script block", () => {
+  const s = snap("templated-channel.json");
+  const r = auditChannel({ ...s, channel: { ...s.channel, title: "</script><script>alert(1)</script>" } });
+  const html = renderChannelHtml(r);
+  assert.equal(html.split("</script>").length - 1, 2);
+  assert.match(html, /&lt;\/script&gt;/);
+});
+
+test("thumbnails are embedded only as data URIs", () => {
+  const r = auditChannel(snap("templated-channel.json"));
+  const id = r.topFixes[1]!.evidence[0]!.ref;
+  const html = renderChannelHtml(r, { thumbnails: { [id]: "data:image/jpeg;base64,/9j/AA==" } });
+  assert.match(html, /<img src="data:image\/jpeg;base64,\/9j\/AA=="/);
+});
+
+test("the share card and post text make no prediction and always disclaim YouTube", () => {
+  for (const f of ["templated-channel.json", "original-channel.json"]) {
+    const r = auditChannel(snap(f));
+    for (const t of [headline(r), verdictLine(r), postText(r, { name: true, read: true, fixing: true }), postText(r, { name: false, read: false, fixing: false })]) assert.doesNotMatch(t, SHARE_CARD_BANNED);
+    assert.match(postText(r, { name: false, read: false, fixing: false }), /^My channel: .*\nChecked with Unslop.*Not YouTube data, not affiliated with YouTube/);
+  }
+  assert.equal(headline(auditChannel(snap("templated-channel.json"))), "Stop: fix script repetition first");
+});
+
+test("a terminal run without --format or --out writes and opens HTML; pipes and explicit formats do not", () => {
+  assert.equal(autoHtml({}, true), true);
+  assert.equal(autoHtml({}, false), false);
+  assert.equal(autoHtml({}, undefined), false);
+  assert.equal(autoHtml({ format: "md" }, true), false);
+  assert.equal(autoHtml({ out: "r.md" }, true), false);
+  assert.match(reportPath("Kurzgesagt – In a Nutshell", "/tmp"), /\/tmp\/unslop-kurzgesagt-in-a-nutshell-\d{4}-\d{2}-\d{2}\.html$/);
+  const ro = mkdtempSync(join(tmpdir(), "ro-"));
+  chmodSync(ro, 0o500);
+  if (process.getuid?.() !== 0) assert.ok(!reportPath("X", ro).startsWith(ro));
+});
+

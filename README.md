@@ -6,7 +6,7 @@
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Unslop report for a fictional channel: verdict Stop, the rules it flagged, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Unslop HTML report for a fictional channel: verdict Stop, fix script repetition first, 4 of 5 measured rules flagged, and every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
@@ -40,6 +40,8 @@ Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 3. Mass-production patterns (Stop, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
+
+In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
 
 Try it yourself, offline:
 

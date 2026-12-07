@@ -1,6 +1,7 @@
 import type { ChannelReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
 import { CALIBRATION_LABEL } from "./config.ts";
+import { renderChannelHtml } from "./report-html.ts";
 import { verdictOf } from "./types.ts";
 
 const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
@@ -155,5 +156,6 @@ export function render(report: ChannelReport | GateReport, format: "json" | "md"
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";
   const md = report.type === "channel-check" ? channelReportMarkdown(report) : gateReportMarkdown(report);
   if (format === "md") return md;
-  return markdownToHtml(md, report.type === "channel-check" ? `Unslop channel check: ${report.channel.title}` : `Unslop video gate: ${report.draft}`);
+  if (report.type === "channel-check") return renderChannelHtml(report);
+  return markdownToHtml(md, `Unslop video gate: ${report.draft}`);
 }

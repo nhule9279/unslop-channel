@@ -6,7 +6,9 @@ import { compareScripts, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
+import { sampleVideos } from "./sample.ts";
 import { attachTranscripts, loadSnapshot, readTextFile } from "./ingest/files.ts";
+import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
 import { attachFetchedTranscripts, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
 import type { ChannelReport, ChannelSnapshot, GateReport, JudgmentVerdict, Stage } from "./types.ts";
@@ -31,6 +33,8 @@ export interface ChannelCheckInput {
   genre?: string;
   transcriptsDir?: string;
   configPath?: string;
+  /** Read the transcript of every closely checked video, not a spread sample. */
+  deep?: boolean;
   maxVideos?: number;
   apiKey?: string;
   /** Turn off one kind of public-page reading for this run. The config file can turn them off for good. */
@@ -70,6 +74,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
   if (config.fetch.transcripts && !input.noTranscripts)
     snapshot = await attachFetchedTranscripts(snapshot, input.fetcher ?? defaultPages(), {
       sample: config.fetch.transcriptSample,
+      ...(input.deep ? { only: deepIds(snapshot, config) } : {}),
       cache: config.fetch.cache && !input.noCache,
       direct: true,
       browser: config.fetch.browser && !input.noBrowser,
@@ -78,6 +83,12 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
       onProgress: input.onProgress,
     });
   return snapshot;
+}
+
+/** The videos the channel check looks at closely: --deep reads a transcript for each of them. */
+export function deepIds(snapshot: ChannelSnapshot, config: Config): string[] {
+  const { newest, mostViewed } = sampleVideos(snapshot.videos, config);
+  return [...newest, ...mostViewed].map((v) => v.id);
 }
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {
@@ -108,4 +119,24 @@ export function compare(paths: string[], configPath?: string): { pairs: Pair[]; 
   const cfg = config.thresholds.scriptRepetition;
   const { pairs } = compareScripts(paths.map((p) => ({ ref: p, label: p, text: readTextFile(p) })), cfg);
   return { pairs, thresholds: { review: cfg.review, fail: cfg.fail } };
+}
+
+/**
+ * Thumbnails of the videos a report names, as JPEG data URIs, so the HTML report opens with no
+ * network request. Read once, when the report is written. A thumbnail that fails is left out.
+ */
+export async function reportThumbnails(report: ChannelReport, fetcher: (url: string) => Promise<Uint8Array | null> = defaultImageFetcher): Promise<Record<string, string>> {
+  const ids = [...new Set(report.topFixes.flatMap((f) => f.evidence.map((e) => e.ref)).filter((ref) => /^[\w-]{11}$/.test(ref)))].slice(0, 12);
+  const out: Record<string, string> = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const bytes = await fetcher(thumbnailUrl(id));
+        if (bytes && bytes.length < 200_000 && bytes[0] === 0xff && bytes[1] === 0xd8) out[id] = `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`;
+      } catch {
+        // Offline or blocked: the report shows a plain box instead.
+      }
+    }),
+  );
+  return out;
 }

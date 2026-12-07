@@ -182,6 +182,8 @@ export function pickSpread<T>(items: T[], n: number): T[] {
 
 export interface TranscriptOptions {
   sample: number;
+  /** Read these videos, all of them, instead of a spread sample (--deep). */
+  only?: string[];
   cache: boolean;
   /** Read the public caption track where YouTube still serves it. */
   direct: boolean;
@@ -201,7 +203,8 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const videos = snapshot.videos.map((v) => ({ ...v }));
   const have = videos.filter((v) => v.transcript?.trim());
   for (const v of have) v.transcriptSource ??= "file";
-  const wanted = pickSpread(videos.filter((v) => !v.transcript?.trim()), Math.max(0, opts.sample - have.length));
+  const missing = videos.filter((v) => !v.transcript?.trim());
+  const wanted = opts.only ? missing.filter((v) => opts.only!.includes(v.id)) : pickSpread(missing, Math.max(0, opts.sample - have.length));
   const counts = { file: have.length, cache: 0, captions: 0, browser: 0, none: 0, failed: 0 };
   const reasons = new Map<string, number>();
   const fail = (v: Video, reason: string) => {
