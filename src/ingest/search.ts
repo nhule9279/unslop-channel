@@ -92,17 +92,36 @@ export async function searchPage(fetcher: PageFetcher, query: string, opts: Sear
   return pickCompetitors(parseSearch(data), opts);
 }
 
-/** search.list with a key: titles and channels only, so length and age come from the request filters. */
+/** ISO 8601 durations as the Data API gives them ("PT14M20S") to seconds. */
+export function isoSeconds(iso: string): number | undefined {
+  const m = iso.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return undefined;
+  return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
+}
+
+/**
+ * search.list with a key, then videos.list for the lengths, so the API path keeps the same videos as the
+ * page path (long-form of any length, not only search.list's 4 to 20 minute bucket).
+ */
 export async function searchApi(fetcher: PageFetcher, key: string, query: string, opts: SearchOptions = {}, now = Date.now()): Promise<SearchHit[]> {
   const after = new Date(now - (opts.maxAgeYears ?? 3) * 365.25 * 86_400_000).toISOString();
-  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&videoDuration=medium&q=${encodeURIComponent(query)}&publishedAfter=${encodeURIComponent(after)}&key=${encodeURIComponent(key)}`;
-  const res = await fetcher(url);
-  if (!res.ok) throw new Refused(`the YouTube Data API answered HTTP ${res.status}.`);
-  const body = obj(JSON.parse(await res.text()));
-  const hits: SearchHit[] = ((body.items as unknown[]) ?? []).map((it) => {
-    const i = obj(it);
-    const sn = obj(i.snippet);
-    return { id: String(obj(i.id).videoId ?? ""), title: String(sn.title ?? ""), channelId: sn.channelId as string | undefined, channelName: sn.channelTitle as string | undefined };
-  }).filter((h) => h.id);
+  const api = async (url: string) => {
+    const res = await fetcher(url);
+    if (!res.ok) throw new Refused(`the YouTube Data API answered HTTP ${res.status}.`);
+    return obj(JSON.parse(await res.text()));
+  };
+  const body = await api(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q=${encodeURIComponent(query)}&publishedAfter=${encodeURIComponent(after)}&key=${encodeURIComponent(key)}`);
+  const hits: SearchHit[] = ((body.items as unknown[]) ?? [])
+    .map((it) => {
+      const i = obj(it);
+      const sn = obj(i.snippet);
+      return { id: String(obj(i.id).videoId ?? ""), title: String(sn.title ?? ""), channelId: sn.channelId as string | undefined, channelName: sn.channelTitle as string | undefined, ageYears: 0 };
+    })
+    .filter((h) => h.id);
+  if (hits.length) {
+    const details = await api(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${hits.map((h) => h.id).join(",")}&key=${encodeURIComponent(key)}`);
+    const secs = new Map(((details.items as unknown[]) ?? []).map((it) => [String(obj(it).id), isoSeconds(String(obj(obj(it).contentDetails).duration ?? ""))]));
+    for (const h of hits) h.durationSeconds = secs.get(h.id);
+  }
   return pickCompetitors(hits, opts);
 }

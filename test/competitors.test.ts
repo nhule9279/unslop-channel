@@ -41,8 +41,8 @@ test("a draft that reads a competitor transcript for 30% of its words is Fix fir
 });
 
 test("the same passage in quotation marks with commentary around it is left out of the word-for-word share (#90 test 5)", () => {
-  const quoted = `${OWN_WORDS} As one documentary put it, "${COPIED}" We disagree, and here is why. ${OWN_WORDS.replace(/research/g, "work")}`;
-  assert.equal(verbatimShare(withoutQuotes(quoted), RIVAL, 12).share, 0);
+  const quoted = `${OWN_WORDS} As one documentary put it, "${COPIED}" We disagree, and here is why. ${OWN_WORDS.replace(/research/g, "work")} ${OWN_WORDS.replace(/research/g, "digging")}`;
+  assert.equal(verbatimShare(withoutQuotes(quoted).text, RIVAL, 12).share, 0);
   const c = competitorCheck(quoted, [{ ref: "rivalVid001", label: "The harbour records", text: RIVAL }], DEFAULT_CONFIG)!;
   assert.equal(c.metrics!.maxVerbatimShare, 0);
 });
@@ -114,8 +114,8 @@ test("a local draft with --channel reads that channel, leaves its videos out of 
   const { fetcher, calls } = stub();
   const r = await draftCheck({ target: draftDir(), fetcher, images: async () => null, channel: offline, history: "off", channelRef: OWN });
   assert.ok(calls.some((u) => u.includes("feeds/videos.xml")));
-  assert.ok(!calls.includes("https://www.youtube.com/watch?v=ownVideo001") || r.limits.every((l) => !l.includes('"Our own harbour video"')));
-  assert.match(r.limits.join(" "), /searching YouTube for "The harbour records" .*: "The harbour records"\./);
+  // The search found the draft's own video and the rival; only the rival is listed as a competitor.
+  assert.ok(r.limits.some((l) => /^Competing videos were found by searching YouTube for "The harbour records" from this machine on the public search page: "The harbour records"\. /.test(l)));
   assert.match(r.limits.join(" "), /compared with the published videos of Harbour Notes/);
   assert.equal(r.checks.find((x) => x.id === "script.outline")!.status, "skipped");
   assert.equal(r.checks.find((x) => x.id === "script.competitor-copy")!.status, "warn");
@@ -127,4 +127,29 @@ test("when no competitor transcript comes back, the limits say YouTube may be li
   const r = await draftCheck({ target: draftDir(), fetcher: blocked, images: async () => null, channel: offline, history: "off" });
   assert.equal(r.checks.find((x) => x.id === "script.competitor-copy")!.status, "skipped");
   assert.match(r.limits.join(" "), /None of the 2 competing videos gave a transcript\. Either they have no captions, or YouTube is limiting reads/);
+});
+
+test("quotes are left out only while they stay commentary-sized; a whole narration in quotes, or 5\" for inches, is not a way around the check (#95 review)", () => {
+  const allQuoted = `Here is what they said. ${RIVAL.split(/(?<=\.) /).map((x) => `"${x}"`).join(" ")}`;
+  const q = withoutQuotes(allQuoted);
+  assert.equal(q.exempt, false);
+  const c = competitorCheck(allQuoted, [{ ref: "rivalVid001", label: "The harbour records", text: RIVAL }], DEFAULT_CONFIG)!;
+  assert.equal(c.status, "warn");
+  assert.match(c.message, /Quoted passages were not left out/);
+  const inches = `The lamp is 5" wide and ${COPIED} and the frame is 7" tall.`;
+  assert.equal(withoutQuotes(inches).text, inches);
+});
+
+test("with a key, lengths come from videos.list so long videos are kept, as on the page path (#95 review)", async () => {
+  const { searchApi, isoSeconds } = await import("../src/ingest/search.ts");
+  assert.equal(isoSeconds("PT1H2M3S"), 3723);
+  const fetcher = async (url: string) => ({
+    ok: true,
+    status: 200,
+    text: async () =>
+      url.includes("/search?")
+        ? JSON.stringify({ items: [{ id: { videoId: "longVideo01" }, snippet: { title: "Long", channelId: OTHER } }, { id: { videoId: "shortClip01" }, snippet: { title: "Short", channelId: OTHER } }] })
+        : JSON.stringify({ items: [{ id: "longVideo01", contentDetails: { duration: "PT42M10S" } }, { id: "shortClip01", contentDetails: { duration: "PT55S" } }] }),
+  });
+  assert.deepEqual((await searchApi(fetcher, "k", "harbour")).map((h) => h.id), ["longVideo01"]);
 });

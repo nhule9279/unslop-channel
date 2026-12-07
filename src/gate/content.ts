@@ -149,15 +149,20 @@ export interface Competitor {
 }
 
 /**
- * The script without quoted passages: text in quotation marks, and lines labelled "Quote:". Quoting
- * with commentary is allowed, so it is left out of the word-for-word share.
+ * The script without quoted passages: text in quotation marks that open after a space or line start and
+ * close before a space, punctuation or line end (so 5" for inches does not open a quote), and lines that
+ * start with "Quote:" or ">". Quoting with commentary is allowed, so quotes are left out of the
+ * word-for-word share, but only while they stay a small part of the script: above maxQuotedShare of the
+ * words, nothing is left out, because a script that is mostly quotation is a re-reading, not commentary.
  */
-export function withoutQuotes(script: string): string {
-  return script
-    .split("\n")
-    .filter((l) => !/^\s*(>|quote\s*:)/i.test(l))
-    .join("\n")
-    .replace(/["“”][^"“”]{1,800}["“”]/g, " ");
+export function withoutQuotes(script: string, maxQuotedShare = 0.4): { text: string; quotedShare: number; exempt: boolean } {
+  const lines = script.split("\n");
+  const kept = lines.filter((l) => !/^\s*(>|quote\s*:)/i.test(l)).join("\n");
+  const stripped = kept.replace(/(^|[\s(\[—–-])["“][^"“”\n]{1,800}?["”](?=[\s.,;:!?)\]—–-]|$)/gm, "$1 ");
+  const total = words(script).length || 1;
+  const quotedShare = round(1 - words(stripped).length / total, 3);
+  const exempt = quotedShare <= maxQuotedShare;
+  return { text: exempt ? stripped : script, quotedShare, exempt };
 }
 
 /** Share of the draft's words inside runs of runWords or more words found word for word in the other text. */
@@ -189,7 +194,8 @@ export function competitorCheck(narration: string, competitors: Competitor[], co
   const v = config.thresholds.verbatim;
   const rep = config.thresholds.scriptRepetition;
   const ol = config.thresholds.outline;
-  const own = withoutQuotes(narration);
+  const quotes = withoutQuotes(narration, config.thresholds.competitorCopy.maxQuotedShare);
+  const own = quotes.text;
   const rows = readable.map((c) => {
     const vb = verbatimShare(own, c.text!, v.runWords);
     const { pairs } = compareScripts([{ ref: "draft", label: "draft", text: narration }, { ref: c.ref, label: c.label, text: c.text! }], rep);
@@ -203,7 +209,8 @@ export function competitorCheck(narration: string, competitors: Competitor[], co
   const stop = config.thresholds.competitorCopy.scored && top.verbatim >= v.blockShare;
   const flagged = [...copied, ...alike];
   const pct = (x: number) => `${Math.round(x * 100)}%`;
-  return {
+  const quoteNote = quotes.exempt ? "" : ` Quoted passages were not left out: ${pct(quotes.quotedShare)} of the script is quotation, more than commentary allows.`;
+  const result: GateCheck = {
     ...base,
     status: stop ? "block" : flagged.length ? "warn" : "pass",
     message: copied.length
@@ -217,8 +224,10 @@ export function competitorCheck(narration: string, competitors: Competitor[], co
         ? "Check the script against these videos and build it from your own research and angle, not their order and phrasing."
         : undefined,
     evidence: flagged.slice(0, 3).map((r) => ({ ref: r.c.ref, label: r.c.label, detail: r.sample ? `"${r.sample} ..."` : `${pct(r.reworded)} shared phrasing, ${pct(r.outline)} same outline` })),
-    metrics: { compared: readable.length, unreadable: competitors.length - readable.length, maxVerbatimShare: top.verbatim, maxReworded: Math.max(...rows.map((r) => r.reworded)), maxOutline: Math.max(...rows.map((r) => r.outline)) },
+    metrics: { quotedShare: quotes.quotedShare, quotesLeftOut: quotes.exempt ? 1 : 0, compared: readable.length, unreadable: competitors.length - readable.length, maxVerbatimShare: top.verbatim, maxReworded: Math.max(...rows.map((r) => r.reworded)), maxOutline: Math.max(...rows.map((r) => r.outline)) },
   };
+  result.message += quoteNote;
+  return result;
 }
 
 // --- 3. Title vs script -----------------------------------------------------------

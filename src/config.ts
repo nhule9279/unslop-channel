@@ -68,7 +68,7 @@ export interface Config {
     outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean; maxWordsPerSentence: number };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
     /** The draft against competing videos (#90 item 2). Stop on word-for-word copying only once calibrated. */
-    competitorCopy: { scored: boolean; max: number; maxAgeYears: number; minSeconds: number };
+    competitorCopy: { scored: boolean; max: number; maxAgeYears: number; minSeconds: number; maxQuotedShare: number };
   };
   script: {
     /** Label (or labels) that introduce narration inside a section, as in "**Narration:**". Common labels in several languages are recognised without being listed. */
@@ -107,7 +107,7 @@ export const DEFAULT_CONFIG: Config = {
     reuse: { warnShare: 0.5, blockShare: 0.8 },
     outline: { skeletonTokens: 4, review: 0.5, minVideos: 3, recentVideos: 12, failShare: 0.5, scored: false, maxWordsPerSentence: 60 },
     verbatim: { runWords: 12, warnShare: 0.05, blockShare: 0.2 },
-    competitorCopy: { scored: false, max: 5, maxAgeYears: 3, minSeconds: 240 },
+    competitorCopy: { scored: false, max: 5, maxAgeYears: 3, minSeconds: 240, maxQuotedShare: 0.4 },
   },
   script: {
     narrationLabel: "Narration",
