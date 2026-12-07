@@ -20,8 +20,9 @@ npx -y unslop-channel check <folder | script file | unlisted video link> --forma
 
 - A folder or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) is a draft check. A Google Doc works once downloaded as `.docx`. Files are read in place and never sent anywhere.
 - A link to an unlisted YouTube video is compared with the channel's published videos: shared script, title template, look-alike thumbnail. It reads public pages only.
-- The first line says which check ran and why. `--draft` or `--channel` forces it.
+- The first line says which check ran and why. `--draft` or a bare `--channel` forces it.
 - Pass `previousDir` (`--previous`) with the channel's earlier scripts when you have them: a script reused with the subject swapped is a Stop.
+- Pass `channel` (`--channel @handle`) when you know the creator's channel: a local draft's outline is compared with the channel's recent videos (Fix first at most). The report also carries `ads`, the ads-on-this-video estimate. Report it in its own line, never as part of the result and never as a fix.
 
 **Never ask the user questions to fill in inputs.** What the engine cannot determine comes back as `notes`. Pass `voice`, `presenter`, `footage` or `aiLabel` only when the user has already said them. A stated fact hides its note and lets the cut rules check it (`voice: cloned` with no recorded permission is a Stop).
 

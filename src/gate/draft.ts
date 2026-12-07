@@ -11,6 +11,7 @@ import { verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
+import { adSuitability, sameTemplateCheck, titleChecks } from "./content.ts";
 import { draftNotes } from "./notes.ts";
 import { gatePitch, type Pitch } from "./pitch.ts";
 import { figuresIn, gateScript, parseScript } from "./script.ts";
@@ -100,6 +101,12 @@ export interface DraftInput {
   link?: string;
   /** A title the caller already knows, such as the video page's, used when no --title is given. */
   knownTitle?: { value: string; from: TitleFrom };
+  /** The video page's description, for ad suitability. */
+  description?: string;
+  /** The channel the draft was compared with, for the report. */
+  channelName?: string;
+  /** Lengths of the channel's recent videos in seconds, reported next to the draft's length. */
+  channelSeconds?: number[];
   /** Why there is no script, when the caller knows (a linked video without readable captions). */
   noScriptReason?: string;
   /** Checks from comparing a linked video with its channel; the id prefix names the stage. */
@@ -219,6 +226,25 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     script: script ? scriptChecks(input, narration, inferred, config) : null,
     cut: cutChecks(input, declared, config),
   };
+  // The draft against the channel's recent videos, and its title against its script (#90).
+  let promise: string | undefined;
+  if (stageChecks.script && script) {
+    const outline = input.previous?.length ? sameTemplateCheck(narration, input.previous, config) : null;
+    if (outline) stageChecks.script.push(outline);
+    const t2 = titleChecks(title.value, body);
+    stageChecks.script.push(...t2.checks);
+    promise = t2.promise;
+    const lengthCheck = stageChecks.script.find((c) => c.id === "script.length");
+    const secs = (input.channelSeconds ?? []).filter((x) => x > 0);
+    if (lengthCheck && secs.length >= 3) {
+      const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+      lengthCheck.message += ` The channel's last ${secs.length} videos run ${mmss(Math.min(...secs))} to ${mmss(Math.max(...secs))}.`;
+    }
+  }
+  if (input.previous !== undefined && !input.previous.length && script && !input.link)
+    stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No earlier scripts or channel transcripts were found to compare with.", evidence: [] });
+  if (input.previous === undefined && script && !input.link)
+    stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No channel to compare with. Pass --channel @handle, set channel.handle in unslop.config.yaml, or pass --previous with earlier scripts.", evidence: [] });
   // Comparisons of a linked video with its channel join the stage they belong to.
   for (const c of input.extraChecks ?? []) {
     const stage = c.id.split(".")[0] as Stage;
@@ -237,7 +263,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   });
   const checks = (["pitch", "script", "cut"] as Stage[]).flatMap((s) => stageChecks[s] ?? []).map((c) => ({ ...c, verdict: verdictText(c.status) }));
 
-  const judgments = attachVerdicts([...GATE_JUDGMENTS.pitch!, ...GATE_JUDGMENTS.script!, ...GATE_JUDGMENTS.cut!], verdicts);
+  const judgments = attachVerdicts([...GATE_JUDGMENTS.pitch!, ...GATE_JUDGMENTS.script!, ...GATE_JUDGMENTS.cut!].map((j) => (j.id === "script-packaging-delivers" && promise ? { ...j, trigger: promise } : j)), verdicts);
   let result: DraftReport["result"] = worst(checks);
   // A reviewer's judgment can turn No flags into Fix first, never into Stop: only code-checked rules stop.
   if (result === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) result = "warn";
@@ -252,6 +278,8 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     noSources: !!script && !input.sources && !(inferred && inferred.length),
     figures: figuresIn(narration).length,
   });
+  if (input.link) notes.push({ id: "note.thumbnail", text: "The thumbnail's text and meaning are not measured: code does not read pictures. A reviewer should check that it promises only what the video shows." });
+  const ads = script || input.link ? adSuitability({ title: title.value, description: input.description, script: script ? narration : undefined, factual: config.channel.genre === "factual" || !!input.sources || !!inferred?.length }) : undefined;
 
   const fixes: Omit<Fix, "rank">[] = [
     ...checks
@@ -264,6 +292,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   const limits = ['"No flags" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.', "Notes are what the tool could not determine. They never change the result."];
   const pending = judgments.filter((j) => !j.verdict).length;
   if (pending) limits.push(`${pending} judgment item(s) need a second pair of eyes: someone who did not make this draft.`);
+  if (input.channelName) limits.push(`The draft was compared with the published videos of ${input.channelName}.`);
   if (input.link) limits.push("The linked video was read from its public page on this machine. Only a hash of its thumbnail is kept, never the picture.");
 
   return {
@@ -278,6 +307,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     stages,
     checks,
     notes,
+    ...(ads ? { ads } : {}),
     judgments,
     topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })),
     limits,

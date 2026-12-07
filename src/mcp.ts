@@ -102,7 +102,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Check a video draft",
       description:
-        "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Returns No flags, Fix first or Stop per stage, up to three fixes, notes and the judgment items for a second reviewer. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
+        "Check a video draft before it is published. Give path: a draft folder, a script file (.md, .txt, .docx, .srt, .vtt) or a link to an unlisted YouTube video, which is compared with its channel's published videos. Nothing is required beyond the path: the title and sources are taken from the script, and what cannot be determined comes back as notes that never change the result. Pass vs only for competing videos you actually opened, and the declarations (voice, presenter, footage, aiLabel) only when the user already said them; never ask the user for them. Pass channel (the creator's @handle) when known, so a local draft's outline is compared with the channel's recent videos. Returns No flags, Fix first or Stop per stage, up to three fixes, notes, an ads section that never changes the result, and the judgment items for a second reviewer. With stage, runs that one stage of the old gate on a folder of pitch.yaml / script.md + sources.csv / manifest.yaml instead.",
       inputSchema: {
         path: z.string().optional().describe("Draft folder, script file or unlisted video link"),
         stage: z.enum(["pitch", "script", "cut"]).optional().describe("Run one stage of the old gate on dir instead"),
@@ -115,6 +115,7 @@ export function createMcpServer(): McpServer {
         footage: z.enum(["none", "stock", "third-party"]).optional(),
         aiLabel: z.enum(["on", "off"]).optional(),
         previousDir: z.string().optional().describe("Folder of earlier scripts, to catch a reused outline"),
+        channel: z.string().optional().describe("The creator's channel (@handle or link), to compare a local draft's outline with its recent videos"),
         judgmentsPath: z.string().optional(),
         configPath: z.string().optional(),
         format,
@@ -127,7 +128,7 @@ export function createMcpServer(): McpServer {
         const target = a.path ?? a.dir;
         if (!target) throw new Error("Give path: a draft folder, a script file or a link to an unlisted video.");
         const detected = await detectTarget(target, "draft");
-        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel } });
+        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel } });
         report.detected.reason = detected.reason;
         return render(report, a.format);
       }),
