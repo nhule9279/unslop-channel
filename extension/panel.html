@@ -84,6 +84,11 @@
     #report:empty {
       display: none;
     }
+    #transcript-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #555;
+    }
   </style>
 </head>
 <body>
@@ -97,6 +102,11 @@
       <button id="options-btn" class="secondary" type="button">Options</button>
       <button id="clear-data" class="danger" type="button">Clear data</button>
     </div>
+    <p id="transcript-note">
+      To read transcripts, the check opens each sampled video (about 12) in a background tab, one at
+      a time, muted and paused, and closes it. If you are signed in to YouTube, this may add the
+      videos to your watch history.
+    </p>
   </div>
   <div id="report"></div>
   <script type="module" src="panel.js"></script>

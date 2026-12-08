@@ -2,7 +2,8 @@
  * Panel page shared by Chrome, Edge and Firefox.
  * Browser differences go through ./browser.ts.
  */
-import { auditChannel, configurePlatform, fetchChannel, render } from "../src/core.ts";
+import { auditChannel, configurePlatform, DEFAULT_CONFIG, fetchChannel, render } from "../src/core.ts";
+import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
@@ -10,6 +11,8 @@ import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
 import { cacheStorageKey, cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
 import { runGuard } from "./run-guard.ts";
+import { openTabReader, tabTranscriptOptions } from "./transcript-tab.ts";
+import { pacedFetch } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
 
 // Called by the unpacked-extension test from this extension page.
@@ -150,7 +153,16 @@ function boot(): void {
       const stored = await extensionApi().storage.local.get(API_KEY_STORAGE_KEY);
       const apiKey = readApiKey(stored);
       setStatus(apiKey ? "Fetching channel data with the YouTube Data API..." : "Fetching channel data...", "loading");
-      const snapshot = await fetchChannel(ref, panelFetchOptions(apiKey));
+      const fetched = await fetchChannel(ref, panelFetchOptions(apiKey));
+      // #127: the sampled videos' transcripts, read from each video page in a background tab.
+      const reader = openTabReader(extensionApi(), { isCurrent: current });
+      const snapshot = await attachFetchedTranscripts(
+        fetched,
+        pacedFetch,
+        tabTranscriptOptions(reader, DEFAULT_CONFIG.fetch.transcriptSample, (message) => {
+          if (current()) setStatus(message, "loading");
+        }),
+      );
       setStatus("Analyzing...", "loading");
       const report = await auditChannel(snapshot);
       const saved: StoredReport = { ref, markdown: render(report, "md"), json: render(report, "json") };

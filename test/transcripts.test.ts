@@ -278,3 +278,37 @@ test("transcripts too short to compare are counted apart, so the not-measured li
   assert.match(scripts.summary, /not measured: 1 usable transcript\(s\) were found and at least 2 are needed\. 2 more were too short to compare \(under 50 words\)\./);
   assert.doesNotMatch(scripts.summary, /3 usable/);
 });
+
+// #127: the extension reads one background tab at a time, never retries, and stops at the first consent page.
+test("one-tab reading: one page at a time, no retry, a refusal stops the rest, a missing reply is not read", async () => {
+  let open = 0;
+  let most = 0;
+  const log: string[] = [];
+  const oneTab = async (): Promise<BrowserReader> => ({
+    read: async (id) => {
+      log.push(id);
+      most = Math.max(most, ++open);
+      await new Promise((r) => setTimeout(r, 5));
+      open--;
+      const n = Number(id.slice(3));
+      if (n === 0) return {}; // no reply at all
+      if (n === 5) return { reason: "YouTube showed a consent or verification page" };
+      return { text: script(n) };
+    },
+    close: async () => void log.push("closed"),
+  });
+  const opts = { ...base, sample: 8, workers: 1, retryEmpty: false, stopOnRefusal: true, browserNote: "read from the video page in a background tab", openBrowser: oneTab };
+  const progress: string[] = [];
+  const snap = await attachFetchedTranscripts(snapshot(8, { captions: "locked" }), noPages, { ...opts, onProgress: (m: string) => progress.push(m), progressLine: (d: number, n: number) => `Reading transcripts: ${d} of ${n} (opens each video in a background tab)` });
+  assert.ok(progress.includes("Reading transcripts: 3 of 8 (opens each video in a background tab)"), progress.join(" | "));
+  assert.equal(most, 1, "one page at a time");
+  const reads = log.filter((x) => x !== "closed");
+  assert.equal(reads.length, new Set(reads).size, "no video is asked twice");
+  assert.equal(reads.includes("vid00000006"), false, "nothing is asked after a refusal");
+  const byId = new Map(snap.videos.map((v) => [v.id, v]));
+  assert.equal(byId.get("vid00000000")!.transcriptStatus, "could-not-fetch", "a missing reply is not read, never no captions");
+  assert.equal(byId.get("vid00000006")!.transcriptStatus, "could-not-fetch");
+  assert.equal(byId.get("vid00000001")!.transcriptSource, "browser");
+  assert.match(snap.notes!.join(" "), /read from the video page in a background tab/);
+  assert.match(snap.notes!.join(" "), /reading stopped after YouTube refused/);
+});

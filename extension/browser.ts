@@ -31,6 +31,11 @@ export interface ExtensionApi {
   tabs: {
     query(query: { active?: boolean; currentWindow?: boolean; url?: string }): Promise<Array<{ id?: number; url?: string; active?: boolean }>>;
     sendMessage(tabId: number, message: unknown): Promise<unknown>;
+    // create, update, get and remove need no "tabs" permission (#127: transcripts in a background tab).
+    create(props: { url: string; active: boolean }): Promise<{ id?: number }>;
+    update(tabId: number, props: { muted: boolean }): Promise<unknown>;
+    get(tabId: number): Promise<{ status?: string; url?: string }>;
+    remove(tabId: number): Promise<void>;
     // Both events work without the "tabs" permission. The URL in them is only
     // filled in for sites in host_permissions, which is all the panel needs.
     onActivated?: { addListener(cb: () => void): void };

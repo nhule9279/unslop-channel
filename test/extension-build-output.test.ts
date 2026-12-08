@@ -84,3 +84,11 @@ test("firefox build: sidebar manifest, same panel, and both release zips", (t) =
     }
   }
 });
+
+test("build output (#127): the panel never loads the CLI's browser library; the content script answers transcripts", (t) => {
+  if (!requireArtifact(t, existsSync(file("manifest.json")), "dist-extension/chromium")) return;
+  const panel = readFileSync(file("panel.js"), "utf-8");
+  assert.ok(!/import\(\s*["']playwright-core["']\s*\)/.test(panel), "playwright-core must be replaced by the stub, not left as an import");
+  assert.ok(!panel.includes("node_modules/playwright-core"), "playwright-core must not be bundled");
+  assert.ok(readFileSync(file("page-relay.js"), "utf-8").includes("unslop-transcript"));
+});
