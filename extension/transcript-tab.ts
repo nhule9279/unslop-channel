@@ -2,6 +2,8 @@
  * Panel side of #127 (spec 2026-12-08-extension-transcripts): read one video's transcript by
  * opening its public page in a background tab, muted, and asking the content script there to
  * press "Show transcript". One tab at a time, paced, never retried, always closed.
+ * Firefox does not draw a page in a background tab or a minimized window, so there the page opens
+ * in a small popup window that does not take focus, and the window is closed after the read.
  * tabs.create, tabs.update, tabs.get, tabs.remove and tabs.sendMessage need no "tabs" permission;
  * the URL of a youtube.com tab is visible because www.youtube.com is in host_permissions.
  */
@@ -17,7 +19,17 @@ export interface TabApi {
     remove(tabId: number): Promise<void>;
     sendMessage(tabId: number, message: unknown): Promise<unknown>;
   };
+  /** Only for the "window" way (Firefox). */
+  windows?: {
+    create(props: { url: string; type: "popup"; focused: boolean; width: number; height: number; left?: number; top?: number }): Promise<{ id?: number; tabs?: { id?: number }[] }>;
+    remove(windowId: number): Promise<void>;
+  };
 }
+
+/** How a video page is opened: a background tab (Chrome, Edge) or a small popup window (Firefox). */
+export type TabWay = "tab" | "window";
+/** Small enough to stay out of the way, large enough for YouTube to lay out the description. */
+export const POPUP_SIZE = { width: 480, height: 360 } as const;
 
 /** Matches the refusal pattern in attachFetchedTranscripts, so the remaining reads stop. */
 export const TAB_REFUSAL = "YouTube showed a consent or verification page instead of the video";
@@ -35,6 +47,8 @@ export interface TabReaderOptions {
   timeoutMs?: number;
   /** How long to wait for the tab to finish loading. */
   loadMs?: number;
+  /** "window" opens each video in a small popup window that does not take focus. Default "tab". */
+  way?: TabWay;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
 }
@@ -108,8 +122,15 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
       if (!opts.isCurrent()) return { reason: STOPPED };
     }
     let tabId: number | undefined;
+    let windowId: number | undefined;
     try {
-      tabId = (await api.tabs.create({ url: watchTabUrl(videoId), active: false })).id;
+      if (opts.way === "window") {
+        if (!api.windows) return { reason: "the browser cannot open a window" };
+        const win = await api.windows.create({ url: watchTabUrl(videoId), type: "popup", focused: false, ...POPUP_SIZE, left: 0, top: 0 });
+        windowId = win.id;
+        tabId = win.tabs?.[0]?.id;
+        if (tabId === undefined) return { reason: "the browser did not open a window" };
+      } else tabId = (await api.tabs.create({ url: watchTabUrl(videoId), active: false })).id;
       if (tabId === undefined) return { reason: "the browser did not open a tab" };
       await api.tabs.update(tabId, { muted: true }).catch(() => undefined);
       const tab = await loaded(tabId);
@@ -127,7 +148,8 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
     } catch (err) {
       return { reason: err instanceof Error ? err.message.split("\n")[0]! : String(err) };
     } finally {
-      if (tabId !== undefined) await api.tabs.remove(tabId).catch(() => undefined);
+      if (windowId !== undefined) await api.windows?.remove(windowId).catch(() => undefined);
+      else if (tabId !== undefined) await api.tabs.remove(tabId).catch(() => undefined);
       lastEnd = now();
     }
   }
@@ -145,24 +167,12 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
   };
 }
 
-/** Firefox does not draw a video page in a background tab, so the page never shows its transcript button. */
-export const FIREFOX_NO_TRANSCRIPTS = "Firefox does not read transcripts yet: it does not draw a video page in a background tab, so the page never shows its transcript button";
-
 /**
- * How the panel asks attachFetchedTranscripts to use the tab reader: one tab, no retry, stop at a refusal.
- * readsTabs is false in Firefox: no tab is opened and the report says why the transcripts are missing.
+ * How the panel asks attachFetchedTranscripts to use the tab reader: one page at a time, no retry, stop at a refusal.
+ * way "window" is Firefox: the same reads, from a small popup window, and every message says so.
  */
-export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void, readsTabs = true): TranscriptOptions {
-  if (!readsTabs)
-    return {
-      sample,
-      cache: true,
-      direct: false,
-      browser: false,
-      offReason: FIREFOX_NO_TRANSCRIPTS,
-      failedHint: "Run the check in Chrome or Edge, or check the channel with the command line tool and your own transcript files.",
-      onProgress,
-    };
+export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void, way: TabWay = "tab"): TranscriptOptions {
+  const where = way === "window" ? "a small window" : "a background tab";
   return {
     sample,
     cache: true,
@@ -173,10 +183,17 @@ export function tabTranscriptOptions(reader: BrowserReader, sample: number, onPr
     workers: 1,
     retryEmpty: false,
     stopOnRefusal: true,
-    browserStart: "Reading transcripts (opens each video in a background tab)",
-    browserNote: "read from the video page in a background tab (it uses your YouTube session if you are signed in and may add the videos to your watch history)",
+    browserStart: `Reading transcripts (opens each video in ${where})`,
+    browserNote: `read from the video page in ${where} (it uses your YouTube session if you are signed in and may add the videos to your watch history)`,
     failedHint: "Run the check again later, or check the channel with the command line tool and your own transcript files.",
-    progressLine: (done, total) => `Reading transcripts: ${done} of ${total} (opens each video in a background tab)`,
+    progressLine: (done, total) => `Reading transcripts: ${done} of ${total} (opens each video in ${where})`,
     onProgress,
   };
+}
+
+/** What the panel says before a check, so a window that appears on its own is never a surprise. */
+export function transcriptNote(way: TabWay): string {
+  return way === "window"
+    ? "To read transcripts, Firefox opens each sampled video (about 12) in a small muted window, one at a time, for about 10 seconds, then closes it. Firefox does not draw a video page in a background tab, so a window is the only way it can read one. If you are signed in to YouTube, the videos may show up in your watch history."
+    : "The check opens each sampled video (about 12) in a muted background tab, one at a time, then closes it. If you are signed in to YouTube, the videos may show up in your watch history.";
 }

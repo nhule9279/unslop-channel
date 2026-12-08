@@ -5,13 +5,13 @@
 import { auditChannel, configurePlatform, DEFAULT_CONFIG, fetchChannel, render } from "../src/core.ts";
 import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
-import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, readsTranscriptTabs, runtimeUrl } from "./browser.ts";
+import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, runtimeUrl, transcriptWay } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
 import { cacheStorageKey, cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
 import { runGuard } from "./run-guard.ts";
-import { openTabReader, tabTranscriptOptions } from "./transcript-tab.ts";
+import { openTabReader, tabTranscriptOptions, transcriptNote } from "./transcript-tab.ts";
 import { pacedFetch } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
 import { parseChannelReport, progressStep, resultHtml, resultViews } from "./panel-view.ts";
@@ -50,6 +50,8 @@ configurePlatform({
 
 function boot(): void {
   const statusLine = document.getElementById("status-line");
+  const transcriptNoteEl = document.getElementById("transcript-note");
+  if (transcriptNoteEl) transcriptNoteEl.textContent = transcriptNote(transcriptWay(extensionApi()));
   const channelRefDiv = document.getElementById("channel-ref");
   const checkBtn = document.getElementById("check-btn");
   const optionsBtn = document.getElementById("options-btn");
@@ -251,8 +253,9 @@ function boot(): void {
       const apiKey = readApiKey(stored);
       setStatus(apiKey ? "Fetching channel data with the YouTube Data API..." : "Fetching channel data...", "loading");
       const fetched = await fetchChannel(ref, panelFetchOptions(apiKey));
-      // #127: the sampled videos' transcripts, read from each video page in a background tab.
-      const reader = openTabReader(extensionApi(), { isCurrent: current });
+      // #127: the sampled videos' transcripts, read from each video page in a background tab (a small window in Firefox).
+      const way = transcriptWay(extensionApi());
+      const reader = openTabReader(extensionApi(), { isCurrent: current, way });
       const snapshot = await attachFetchedTranscripts(
         fetched,
         pacedFetch,
@@ -262,7 +265,7 @@ function boot(): void {
           (message) => {
             if (current()) setStatus(message, "loading");
           },
-          readsTranscriptTabs(extensionApi()),
+          way,
         ),
       );
       setStatus("Analyzing...", "loading");

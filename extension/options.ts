@@ -2,7 +2,8 @@
  * Options page: an optional YouTube Data API key, kept only in extension local storage.
  */
 import { API_KEY_STORAGE_KEY, normalizeApiKey, readApiKey } from "./api-key.ts";
-import { extensionApi } from "./browser.ts";
+import { extensionApi, transcriptWay } from "./browser.ts";
+import { transcriptNote } from "./transcript-tab.ts";
 
 export async function saveApiKey(
   api: { storage: { local: { set(items: Record<string, unknown>): Promise<void> } } },
@@ -14,6 +15,8 @@ export async function saveApiKey(
 }
 
 function wireOptionsPage(): void {
+  const transcriptNoteEl = document.getElementById("transcript-note");
+  if (transcriptNoteEl) transcriptNoteEl.textContent = transcriptNote(transcriptWay(extensionApi()));
   const input = document.getElementById("api-key");
   const form = document.getElementById("key-form");
   const status = document.getElementById("key-status");

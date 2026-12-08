@@ -50,3 +50,24 @@ test("options page is local and loads no remote script", () => {
   assert.match(html, /type="password"/);
   assert.match(html, /local storage/);
 });
+
+test("the panel reads thumbnails and preview frames: a stand-in page fetcher must not switch the image reads off", async () => {
+  const options = panelFetchOptions(undefined);
+  assert.equal(typeof options.imageFetcher, "function", "with only a page fetcher, fetchChannel reads no thumbnail and no frame");
+  // The image fetcher sends no header of its own, so Firefox (which would send a custom user-agent) asks exactly as Chrome does.
+  const seen: { url: string; init?: RequestInit }[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    seen.push({ url: String(url), init });
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const bytes = await options.imageFetcher!("https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg");
+    assert.deepEqual(Array.from(bytes ?? []), [0xff, 0xd8, 0xff, 0xe0]);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]!.init?.headers, undefined);
+  assert.equal(seen[0]!.init?.credentials, "omit");
+});

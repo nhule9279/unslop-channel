@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerTranscript, isWatchUrl, TRANSCRIPT_TYPE, type PageDeps } from "../extension/transcript-page-core.ts";
-import { openTabReader, TAB_REFUSAL, tabTranscriptOptions, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
+import { openTabReader, POPUP_SIZE, TAB_REFUSAL, tabTranscriptOptions, transcriptNote, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
 import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
 import { NO_BUTTON } from "../src/ingest/transcript-panel.ts";
@@ -234,15 +234,54 @@ test("tab reader: a new tab that still shows about:blank as complete (Firefox) i
   assert.equal(t.open.size, 0);
 });
 
-test("Firefox opens no video tab and says plainly that it does not read transcripts; no video counts as having no captions", async () => {
-  const opened: string[] = [];
-  const reader = { read: async (id: string) => (opened.push(id), { reason: "x" }), close: async () => {} };
+test("Firefox: each video opens in a small popup window that does not take focus, and the window is always closed", async () => {
+  const t = tabs(() => ({ rows: ROWS }));
+  let nextWin = 100;
+  const windows = new Map<number, number>();
+  t.api.windows = {
+    create: async (props) => {
+      t.log.push(`window ${props.type} focused=${props.focused} ${props.width}x${props.height} ${props.url}`);
+      const tab = await t.api.tabs.create({ url: props.url, active: true });
+      const id = nextWin++;
+      windows.set(id, tab.id!);
+      return { id, tabs: [tab] };
+    },
+    remove: async (id) => {
+      t.log.push(`close window ${id}`);
+      t.open.delete(windows.get(id)!);
+      windows.delete(id);
+    },
+  };
+  const reader = openTabReader(t.api, { isCurrent: () => true, sleep: t.sleep, now: t.now, way: "window" });
+  const got = await reader.read("abcdefghijk");
+  assert.ok(got.text, String(got.reason));
+  assert.equal(t.log[0], `window popup focused=false ${POPUP_SIZE.width}x${POPUP_SIZE.height} ${WATCH}`);
+  assert.ok(t.log.includes("update 1 muted=true"), "the window's tab is muted");
+  assert.equal(windows.size, 0, "the window is closed");
+  assert.equal(t.open.size, 0);
+  assert.equal(t.log.filter((l) => l.startsWith("remove")).length, 0, "the window is closed, not just its tab");
+  // A page that fails to answer still closes its window.
+  const fail = tabs(() => ({ reason: "the transcript panel stayed empty" }));
+  fail.api.windows = t.api.windows;
+  const before = nextWin;
+  await openTabReader(fail.api, { isCurrent: () => true, sleep: fail.sleep, now: fail.now, way: "window" }).read("abcdefghijk");
+  assert.equal(nextWin, before + 1);
+  assert.equal(windows.size, 0);
+});
+
+test("Firefox: the panel and the report say a small window opens; Chrome keeps the background tab", async () => {
+  const line = (i: number) => `On day ${i} the keeper counted the gulls on the north rock and wrote the tide tables down by lamplight.`;
+  const cues = Array.from({ length: 40 }, (_, i) => ({ t: i * 5, text: line(i) }));
+  const reader = { read: async () => ({ text: cues.map((c) => c.text).join(" "), cues }), close: async () => {} };
+  const progress: string[] = [];
   const snap: ChannelSnapshot = { channel: { id: "UCfictional0000000000000", title: "Tidepool Atlas" }, source: "public-pages", videos: Array.from({ length: 6 }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`, title: `Story ${i}` })) };
-  const out = await attachFetchedTranscripts(snap, async () => ({ ok: false, status: 404, text: async () => "" }), { ...tabTranscriptOptions(reader, 6, () => {}, false), cache: false });
-  assert.deepEqual(opened, []);
-  assert.equal(out.videos.filter((v) => v.transcriptStatus === "no-captions").length, 0);
-  assert.match(out.notes!.at(-1)!, /Firefox does not read transcripts yet/);
-  assert.match(out.notes!.at(-1)!, /Chrome/);
-  // Chrome and Edge still read them in a background tab.
-  assert.equal(tabTranscriptOptions(reader, 6, () => {}).browser, true);
+  const opts = tabTranscriptOptions(reader, 6, (m) => progress.push(m), "window");
+  assert.equal(opts.browser, true);
+  const out = await attachFetchedTranscripts(snap, async () => ({ ok: false, status: 404, text: async () => "" }), { ...opts, cache: false });
+  assert.match(progress[0]!, /small window/);
+  assert.match(out.notes!.at(-1)!, /small window/);
+  assert.doesNotMatch(out.notes!.at(-1)!, /background tab/);
+  assert.match(transcriptNote("window"), /small muted window/);
+  assert.match(transcriptNote("tab"), /background tab/);
+  assert.match(tabTranscriptOptions(reader, 6, () => {}).browserStart!, /background tab/);
 });
