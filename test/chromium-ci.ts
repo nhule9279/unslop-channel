@@ -9,9 +9,9 @@ export function missingBrowser(err: unknown): boolean {
   return msg.includes("Executable doesn't exist") || msg.includes("npx playwright install");
 }
 
-/** Missing Chromium fails the test in CI and skips it locally. Any other launch error fails everywhere. */
-export function requireBrowser(t: TestContext, err: unknown): void {
-  const message = `Chromium did not launch (${err instanceof Error ? err.message : String(err)}). Install it with: npx playwright-core install chromium`;
+/** A missing browser fails the test in CI and skips it locally. Any other launch error fails everywhere. */
+export function requireBrowser(t: TestContext, err: unknown, name = "Chromium"): void {
+  const message = `${name} did not launch (${err instanceof Error ? err.message : String(err)}). Install it with: npx playwright-core install ${name.toLowerCase()}`;
   if (process.env.CI || !missingBrowser(err)) throw new Error(message);
   t.skip(message);
 }

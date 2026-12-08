@@ -14,6 +14,7 @@ Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên 
 - **Không cần API key.** API key miễn phí của YouTube Data API là tùy chọn và mở khóa toàn bộ kênh.
 - **Điểm số được tính bằng code.** Cùng một đầu vào luôn cho cùng một điểm số. AI agent của bạn giải thích kết quả; nó không bịa ra.
 - **Hoạt động với bất kỳ agent nào.** Một engine đằng sau CLI, MCP server và các `SKILL.md` chuẩn cho Claude Code, Codex, Grok và các agent khác.
+- **Dùng được trên trình duyệt.** Chrome, Edge và Firefox, cài bằng tay từ file zip. Xem [Tiện ích trình duyệt](#tiện-ích-trình-duyệt).
 - **Được kiểm tra trên các kênh thật.** 10 kênh cho đến nay, trên nền tảng golden set được xây dựng từ các ví dụ được phép và không được phép của chính YouTube.
 
 ```bash
@@ -210,6 +211,41 @@ Sau đó hỏi: *"Check my channel @handle"* hoặc *"Run the script gate on dra
 
 Để agent của bạn chạy gate mà không cần được yêu cầu, dán [examples/AGENTS-snippet.md](../../examples/AGENTS-snippet.md) vào production repo của bạn.
 
+## Tiện ích trình duyệt
+
+Cùng một lần kiểm tra, trên Chrome, Edge và Firefox, khi bạn không muốn dùng terminal. Nút trên thanh công cụ mở side panel (sidebar trên Firefox). Trên trang kênh hoặc trang video YouTube, **Check this channel** chạy kiểm tra ngay trong trình duyệt của bạn. Báo cáo khớp với CLI trên cùng dữ liệu. Tiện ích chỉ đọc: không đăng bài, không thích, không bình luận, không đăng nhập, và request được gửi với cookie bị bỏ qua.
+
+Không có gì được tải lên. Không có tài khoản, không có telemetry. YouTube Data API key là tùy chọn, lưu ở trang options của tiện ích. Key chỉ nằm trong local storage của tiện ích và chỉ được gửi tới API chính thức, giống như `YOUTUBE_API_KEY` của CLI. Để trống thì tiện ích đọc trang công khai. **Clear data** xóa key, báo cáo đã lưu và cache. **Download Markdown** và **Download JSON** lưu báo cáo đúng hai định dạng của CLI.
+
+Bản này chưa lên store. Hai file zip được đính kèm [GitHub release](https://github.com/nhule9279/unslop-channel/releases) khi một phiên bản được phát hành. Bạn cũng có thể tự build cùng thư mục:
+
+```bash
+npm run build:extension
+```
+
+Lệnh này ghi `dist-extension/chromium/` (Chrome và Edge), `dist-extension/firefox/` (Firefox), và hai file zip cạnh đó: `unslop-channel-chromium.zip` và `unslop-channel-firefox.zip`. Mỗi file zip có `manifest.json` ở thư mục gốc. Bước tạo zip cần `python3` và module `zipfile` trong thư viện chuẩn. Hai thư mục giải nén được ghi trước bước zip.
+
+### Chrome và Edge
+
+1. Tải `unslop-channel-chromium.zip` từ GitHub release, hoặc dùng thư mục `dist-extension/chromium/` sau khi build.
+2. Giải nén. `manifest.json` nằm ngay trong thư mục đó, không nằm trong một thư mục con.
+3. Mở `chrome://extensions` trên Chrome, hoặc `edge://extensions` trên Edge.
+4. Bật **Developer mode**. Chrome và Edge cảnh báo rằng tiện ích cài theo cách này không đến từ Chrome Web Store hay Edge Add-ons, và tiện ích ở Developer mode có thể gây hại. Cảnh báo đó là bình thường khi cài bằng tay. Unslop chỉ xin đọc YouTube, máy chủ ảnh của YouTube và, khi bạn đặt key, `www.googleapis.com`, cùng bộ nhớ của chính tiện ích.
+5. Bấm **Load unpacked** và chọn thư mục đã giải nén.
+6. Mở một trang kênh hoặc video YouTube rồi bấm nút Unslop. Side panel mở ra.
+
+### Firefox
+
+1. Tải `unslop-channel-firefox.zip` từ GitHub release, hoặc dùng thư mục `dist-extension/firefox/` sau khi build.
+2. Giải nén nếu bạn muốn dùng thư mục. Firefox cũng nhận chính file zip.
+3. Mở `about:debugging#/runtime/this-firefox`.
+4. Bấm **Load Temporary Add-on** và chọn `manifest.json` trong thư mục đã giải nén, hoặc chọn file zip.
+5. Mở một trang kênh hoặc video YouTube rồi mở sidebar Unslop từ nút trên thanh công cụ hoặc menu sidebar.
+
+Add-on tạm của Firefox bị gỡ khi Firefox khởi động lại. Hãy tải lại sau mỗi lần khởi động lại. Đó là cách add-on tạm hoạt động.
+
+Firefox không cấp quyền truy cập trang lúc cài. Trước lần kiểm tra đầu tiên, mở Add-ons Manager (`about:addons`), chọn Unslop, mở **Permissions**, và cho phép `www.youtube.com`, `youtu.be`, `i.ytimg.com` và `www.googleapis.com`. Khi chưa cho phép, **Check this channel** không đọc được kênh.
+
 ## Dữ liệu của bạn
 
 - Mọi thứ chạy local. Không có gì được upload, và không có telemetry.
@@ -220,6 +256,7 @@ Sau đó hỏi: *"Check my channel @handle"* hoặc *"Run the script gate on dra
 - Một snapshot đã lưu (lệnh `snapshot`) giữ hash frame, văn bản bình luận và transcript đã được đọc. Với `@handle` hoặc link video, một request bổ sung đọc trang công khai đó để tìm channel ID; channel ID không cần tra cứu. Lần đọc trang này nằm ngoài API chính thức. Nếu điều đó quan trọng với bạn, truyền channel ID hoặc đặt API key.
 - Với `YOUTUBE_API_KEY`, danh sách video đến từ YouTube Data API chính thức trên `googleapis.com`. Thumbnail, preview frame và bình luận được đọc như trên trừ khi bị tắt. Key được đọc từ environment và không bao giờ được ghi vào đĩa. Chạy `npx unslop-channel setup` để có hướng dẫn từng bước về key miễn phí.
 - Gate đọc các file local và hoàn toàn không cần mạng.
+- Tiện ích trình duyệt giữ API key tùy chọn, báo cáo gần nhất và cache trong local storage của tiện ích. Clear data xóa sạch bộ nhớ đó. Không có gì từ đó được tải lên.
 - Read-only: Unslop không bao giờ post, chỉnh sửa hoặc thay đổi bất cứ điều gì trên kênh.
 
 ## Nó sẽ không làm gì

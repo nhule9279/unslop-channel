@@ -7,13 +7,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { chromium, type Browser } from "playwright-core";
 import { auditChannel, render, configurePlatform } from "../dist/core.js";
-import type { ChannelSnapshot } from "../dist/types.js";
 import { requireArtifact, requireBrowser } from "./chromium-ci.ts";
+import { paritySnapshots } from "./parity-snapshots.ts";
 
 test("browser parity: golden set and examples match Node byte-for-byte", async (t) => {
   const bundlePath = join(process.cwd(), "dist-extension", "test-bundle.js");
@@ -27,32 +27,7 @@ test("browser parity: golden set and examples match Node byte-for-byte", async (
     return;
   }
 
-  // Golden files are case wrappers. Channel cases carry a snapshot. Cut cases are
-  // the video gate, which this extension does not run.
-  const snapshots: { label: string; snapshot: ChannelSnapshot }[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(path);
-        continue;
-      }
-      if (!entry.name.endsWith(".json")) continue;
-      const parsed = JSON.parse(readFileSync(path, "utf-8")) as {
-        kind?: string;
-        snapshot?: ChannelSnapshot;
-      } & ChannelSnapshot;
-      if (parsed.kind === "cut") continue;
-      if (parsed.kind === "channel") {
-        assert.ok(parsed.snapshot, `${path} is a channel case without a snapshot`);
-        snapshots.push({ label: path, snapshot: parsed.snapshot });
-      } else if (parsed.channel && parsed.videos) {
-        snapshots.push({ label: path, snapshot: parsed });
-      }
-    }
-  };
-  walk("golden");
-  walk("examples/channels");
+  const snapshots = paritySnapshots();
   assert.ok(snapshots.some((s) => s.label.startsWith("golden/")), "parity must include the golden channel set");
   assert.ok(snapshots.some((s) => s.label.startsWith("examples/")), "parity must include the examples");
 

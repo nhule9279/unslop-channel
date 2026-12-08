@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unslop options</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 24px;
+      max-width: 40rem;
+      line-height: 1.5;
+      color: #333;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      font: inherit;
+    }
+    button {
+      margin-top: 12px;
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    #key-status { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Unslop options</h1>
+  <form id="key-form">
+    <label for="api-key">YouTube Data API key (optional)</label>
+    <input id="api-key" name="api-key" type="password" autocomplete="off" spellcheck="false">
+    <button type="submit" id="save-key">Save</button>
+  </form>
+  <p id="key-status"></p>
+  <p>
+    The key stays in this extension's local storage. With a key, the video list comes from the
+    official YouTube Data API on www.googleapis.com, the same way as YOUTUBE_API_KEY for the CLI.
+    With no key, public pages are read. Clear data on the panel deletes the key.
+  </p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
