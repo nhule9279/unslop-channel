@@ -140,6 +140,15 @@ test("lang on the MCP tools gives the words in that language and the same result
   assert.match(viMd, /Chưa thấy lỗi/);
   const explained = JSON.parse(text(await client.callTool({ name: "explain_signal", arguments: { id: "mass-production", lang: "vi" } })));
   assert.notEqual(explained[0].how, JSON.parse(text(await client.callTool({ name: "explain_signal", arguments: { id: "mass-production" } })))[0].how);
+  // The inline view: each language copy copies, draws and speaks in its own language, whatever lang was asked.
+  type View = { structuredContent: { cards: Record<string, { fixes: string[] }>; words: Record<string, { copied: string }>; html: string } };
+  const view = ((await client.callTool({ name: "audit_channel", arguments: { snapshotPath } })) as View).structuredContent;
+  assert.match(view.cards.en!.fixes[0]!, /Script repetition/);
+  assert.match(view.cards.vi!.fixes[0]!, /Kịch bản lặp lại/);
+  assert.equal(view.words.vi!.copied, "Đã sao chép.");
+  assert.match(view.html, /id="vi-copyfix"/);
+  const draftView = ((await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/slop-draft"), fresh: true } })) as View).structuredContent;
+  assert.notDeepEqual(draftView.cards.vi!.fixes, draftView.cards.en!.fixes);
   const wrong = await client.callTool({ name: "audit_channel", arguments: { snapshotPath, lang: "fr" } });
   assert.equal(wrong.isError, true);
   await client.close();

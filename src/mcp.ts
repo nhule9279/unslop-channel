@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { channelCheck, compare, detectTarget, draftCheck, gate, reportThumbnails } from "./actions.ts";
 import { localDate, openFile, reportPath } from "./cli-output.ts";
-import { REPORT_VIEW_URI, reportViewHtml } from "./mcp-app.ts";
+import { REPORT_VIEW_URI, reportViewHtml, viewWords } from "./mcp-app.ts";
 import { renderChannelFragment, renderChannelHtml, reportData } from "./report-html.ts";
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
@@ -16,7 +16,11 @@ import { draftHeadlineText, fixListMarkdown, renderDraftFragment, renderDraftHtm
 
 const DRAFT_LEVEL = { pass: "pass", warn: "review", block: "fail", skipped: "skipped" } as const;
 import { VERSION } from "./version.ts";
-import { LANGS, parseLang, reportLang, translator, type Lang } from "./i18n.ts";
+import { inLang, LANGS, parseLang, reportLang, translator, type Lang } from "./i18n.ts";
+
+/** One value per language, for the inline view: each language copy uses its own (#98). */
+const perLang = <T>(f: (lang: Lang) => T): Record<Lang, T> => Object.fromEntries(LANGS.map((l) => [l, f(l)])) as Record<Lang, T>;
+const words = perLang(viewWords);
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -71,7 +75,7 @@ export function createMcpServer(): McpServer {
           written.add(file);
           return {
             content: [text, { type: "text" as const, text: `Full HTML report, with a share card the user can fill: ${file}` }],
-            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date, translator(reportLang(report)).t), html: renderChannelFragment(report, { thumbnails }) },
+            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date, translator(reportLang(report)).t), cards: perLang((l) => reportData(inLang(report, l), date, translator(l).t)), words, html: renderChannelFragment(report, { thumbnails }) },
           };
         } catch {
           return { content: [text] };
@@ -153,7 +157,7 @@ export function createMcpServer(): McpServer {
           written.add(file);
           return {
             content: [text, { type: "text" as const, text: `Full HTML report, with the annotated script: ${file}` }],
-            structuredContent: { summary: { verdict: report.verdict, headline: draftHeadlineText(report) }, reportPath: file, card: { level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(report).split("\n").filter(Boolean) }, html: renderDraftFragment(report) },
+            structuredContent: { summary: { verdict: report.verdict, headline: draftHeadlineText(report) }, reportPath: file, card: { level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(report).split("\n").filter(Boolean) }, cards: perLang((l) => ({ level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(inLang(report, l), l).split("\n").filter(Boolean) })), words, html: renderDraftFragment(report) },
           };
         } catch {
           return { content: [text] };
