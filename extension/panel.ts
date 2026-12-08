@@ -4,7 +4,7 @@
  */
 import { auditChannel, configurePlatform, fetchChannel, render } from "../src/core.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
-import { activeTabUrl, extensionApi, openOptionsPage } from "./browser.ts";
+import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
@@ -57,6 +57,7 @@ function boot(): void {
   }
 
   let current: StoredReport | undefined;
+  let checking = false;
 
   const setStatus = (message: string, kind: "" | "loading" | "error"): void => {
     statusLine.className = kind;
@@ -123,6 +124,7 @@ function boot(): void {
   });
 
   const checkChannel = async (): Promise<void> => {
+    checking = true;
     try {
       checkBtn.disabled = true;
       setStatus("Checking channel...", "loading");
@@ -148,15 +150,26 @@ function boot(): void {
       }
       setStatus("Check complete", "");
       showReport(saved);
+      checking = false;
       await refreshPage();
     } catch (err) {
       setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
+      checking = false;
       await refreshPage();
     }
   };
 
   checkBtn.addEventListener("click", () => {
     void checkChannel();
+  });
+
+  // Follow the user to another tab or another YouTube page. A check that is
+  // running keeps its button state until it ends.
+  onActiveTabChange(() => {
+    if (checking) return;
+    refreshPage().catch((err: unknown) => {
+      setStatus(err instanceof Error ? err.message : String(err), "error");
+    });
   });
 
   checkBtn.disabled = true;

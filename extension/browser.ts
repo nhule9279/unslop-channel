@@ -30,6 +30,12 @@ export interface ExtensionApi {
   };
   tabs: {
     query(query: { active: boolean; currentWindow: boolean }): Promise<Array<{ url?: string }>>;
+    // Both events work without the "tabs" permission. The URL in them is only
+    // filled in for sites in host_permissions, which is all the panel needs.
+    onActivated?: { addListener(cb: () => void): void };
+    onUpdated?: {
+      addListener(cb: (tabId: number, change: { url?: string; status?: string }, tab: { active?: boolean }) => void): void;
+    };
   };
 }
 
@@ -73,4 +79,17 @@ export function openOptionsPage(api: ExtensionApi = extensionApi()): Promise<voi
 export async function activeTabUrl(api: ExtensionApi = extensionApi()): Promise<string | undefined> {
   const tabs = await api.tabs.query({ active: true, currentWindow: true });
   return tabs[0]?.url;
+}
+
+/**
+ * Call `refresh` when the user switches tabs or the active tab moves to another page.
+ * YouTube changes pages without a reload, so a new URL counts as well as a finished load.
+ * Needs no "tabs" permission.
+ */
+export function onActiveTabChange(refresh: () => void, api: ExtensionApi = extensionApi()): void {
+  api.tabs.onActivated?.addListener(() => refresh());
+  api.tabs.onUpdated?.addListener((_tabId, change, tab) => {
+    if (!tab.active) return;
+    if (change.url !== undefined || change.status === "complete") refresh();
+  });
 }
