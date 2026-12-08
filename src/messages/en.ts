@@ -714,6 +714,9 @@ export const en = {
   "explain.kind.measuredJudgment": "measured + judgment",
   "explain.kind.measuredHardJudgment": "measured + hard rule + judgment",
   "explain.kind.apart": "measured (reported apart, never sets the result)",
+  "panel.rules": "Rules",
+  "panel.read": "{videos} videos, {transcripts} transcripts read.",
+  "panel.notPrediction": "Not a prediction: only YouTube decides monetization.",
 } as const satisfies Record<string, string>;
 
 

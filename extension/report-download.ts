@@ -9,6 +9,10 @@ export interface StoredReport {
   ref: string;
   markdown: string;
   json: string;
+  /** The panel's result view by language (en, vi). Missing in reports saved by an earlier version. */
+  views?: Record<string, string>;
+  /** The full HTML report, the same file as `--format html`. Missing in reports saved by an earlier version. */
+  html?: string;
 }
 
 export interface ReportFile {
@@ -17,13 +21,15 @@ export interface ReportFile {
   body: string;
 }
 
-export function reportFile(ref: string, format: "md" | "json", body: string): ReportFile {
+export function reportFile(ref: string, format: "md" | "json" | "html", body: string): ReportFile {
   const safe = ref.replace(/[^A-Za-z0-9._-]+/g, "").replace(/^_+|_+$/g, "") || "channel";
   switch (format) {
     case "md":
       return { filename: `unslop-${safe}.md`, mime: "text/markdown;charset=utf-8", body };
     case "json":
       return { filename: `unslop-${safe}.json`, mime: "application/json;charset=utf-8", body };
+    case "html":
+      return { filename: `unslop-${safe}.html`, mime: "text/html;charset=utf-8", body };
     default: {
       const unreachable: never = format;
       return unreachable;
@@ -37,7 +43,11 @@ export function lastReportFromStorage(all: Record<string, unknown>): StoredRepor
   const report = value as Partial<StoredReport>;
   if (typeof report.ref !== "string" || typeof report.markdown !== "string" || typeof report.json !== "string") return undefined;
   if (!report.ref || !report.markdown || !report.json) return undefined;
-  return { ref: report.ref, markdown: report.markdown, json: report.json };
+  const stored: StoredReport = { ref: report.ref, markdown: report.markdown, json: report.json };
+  const views = report.views;
+  if (views && typeof views === "object" && Object.values(views).every((v) => typeof v === "string")) stored.views = { ...views };
+  if (typeof report.html === "string" && report.html) stored.html = report.html;
+  return stored;
 }
 
 export function downloadText(file: ReportFile): void {

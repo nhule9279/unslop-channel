@@ -7,7 +7,8 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { auditChannel, configurePlatform, render } from "../src/core.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
-import { levelClass, parseChannelReport, progressStep, resultHtml, verdictField } from "../extension/panel-view.ts";
+import { langSwitch, levelClass, parseChannelReport, progressStep, resultHtml, resultViews, verdictField } from "../extension/panel-view.ts";
+import { LAST_REPORT_KEY, lastReportFromStorage, reportFile } from "../extension/report-download.ts";
 
 configurePlatform({});
 
@@ -81,4 +82,35 @@ test("flagged rules come first, high risk before low risk", async () => {
   const order = { h: 0, l: 1, ok: 2, n: 3 } as Record<string, number>;
   assert.deepStrictEqual(classes, [...classes].sort((a, b) => order[a]! - order[b]!));
   assert.equal(classes[0], "h");
+});
+
+test("the result is built in English and Vietnamese, with an EN | VI switch marking the shown one", async () => {
+  const snapshot: ChannelSnapshot = JSON.parse(readFileSync("examples/channels/templated-channel.json", "utf-8"));
+  const views = resultViews(await auditChannel(snapshot));
+  assert.deepStrictEqual(Object.keys(views).sort(), ["en", "vi"]);
+  assert.match(views.en, /<h2>Needs fixing<\/h2>/);
+  assert.match(views.en, /data-lang="en"[^>]*aria-pressed="true"/);
+  assert.match(views.vi, /<h2>Cần sửa<\/h2>/);
+  assert.match(views.vi, /Quy tắc/);
+  assert.match(views.vi, /Rủi ro cao/);
+  assert.match(views.vi, /data-lang="vi"[^>]*aria-pressed="true"/);
+  assert.match(langSwitch("vi"), /data-lang="en"[^>]*aria-pressed="false"/);
+});
+
+test("a stored report keeps its views and full HTML; anything else in those fields is dropped", () => {
+  const base = { ref: "@x", markdown: "# r", json: "{}" };
+  const kept = lastReportFromStorage({ [LAST_REPORT_KEY]: { ...base, views: { en: "<p>a</p>", vi: "<p>b</p>" }, html: "<!DOCTYPE html>" } });
+  assert.deepStrictEqual(kept, { ...base, views: { en: "<p>a</p>", vi: "<p>b</p>" }, html: "<!DOCTYPE html>" });
+  const dropped = lastReportFromStorage({ [LAST_REPORT_KEY]: { ...base, views: { en: 1 }, html: 2 } });
+  assert.deepStrictEqual(dropped, base);
+  assert.equal(reportFile("@x", "html", "<p>").filename, "unslop-x.html");
+});
+
+test("only Chrome and Edge get the sandboxed report page; Firefox saves the report as a file", async () => {
+  const { firefoxManifest } = await import("../scripts/firefox-manifest.js");
+  const chromium = JSON.parse(readFileSync("extension/manifest.json", "utf-8"));
+  assert.deepStrictEqual(chromium.sandbox, { pages: ["report-frame.html"] });
+  assert.equal(firefoxManifest(chromium).sandbox, undefined);
+  // The sandboxed frame accepts the report only from the page that holds it.
+  assert.match(readFileSync("extension/report-frame.js", "utf-8"), /event\.source !== window\.parent/);
 });

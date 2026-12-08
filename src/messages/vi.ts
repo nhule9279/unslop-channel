@@ -719,4 +719,7 @@ export const vi: Catalog = {
   "explain.kind.measuredJudgment": "đo bằng code + cần người đánh giá",
   "explain.kind.measuredHardJudgment": "đo bằng code + quy tắc cứng + cần người đánh giá",
   "explain.kind.apart": "đo bằng code (báo cáo riêng, không bao giờ quyết định kết quả)",
+  "panel.rules": "Quy tắc",
+  "panel.read": "Đã đọc {videos} video, {transcripts} transcript.",
+  "panel.notPrediction": "Đây không phải dự đoán: chỉ YouTube mới quyết định việc kiếm tiền.",
 };

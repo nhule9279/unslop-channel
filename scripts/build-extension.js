@@ -37,6 +37,7 @@ await bundle("panel.ts", "panel.js");
 await bundle("background.ts", "background.js");
 await bundle("options.ts", "options.js");
 await bundle("page-relay.ts", "page-relay.js");
+await bundle("report-view.ts", "report-view.js");
 
 const manifest = JSON.parse(readFileSync(join(root, "extension", "manifest.json"), "utf-8"));
 manifest.version = version;
@@ -44,6 +45,9 @@ writeFileSync(join(chromiumDir, "manifest.json"), JSON.stringify(manifest, null,
 
 copyFileSync(join(root, "extension", "panel.html"), join(chromiumDir, "panel.html"));
 copyFileSync(join(root, "extension", "options.html"), join(chromiumDir, "options.html"));
+for (const name of ["report-view.html", "report-frame.html", "report-frame.js"]) {
+  copyFileSync(join(root, "extension", name), join(chromiumDir, name));
+}
 copyFileSync(
   join(root, "node_modules", "@jsquash", "webp", "codec", "dec", "webp_dec.wasm"),
   join(chromiumDir, "webp_dec.wasm"),

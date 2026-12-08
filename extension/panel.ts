@@ -5,7 +5,7 @@
 import { auditChannel, configurePlatform, DEFAULT_CONFIG, fetchChannel, render } from "../src/core.ts";
 import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
-import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage } from "./browser.ts";
+import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, runtimeUrl } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
@@ -14,7 +14,8 @@ import { runGuard } from "./run-guard.ts";
 import { openTabReader, tabTranscriptOptions } from "./transcript-tab.ts";
 import { pacedFetch } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
-import { parseChannelReport, progressStep, resultHtml } from "./panel-view.ts";
+import { parseChannelReport, progressStep, resultHtml, resultViews } from "./panel-view.ts";
+import { LANGS, type Lang } from "../src/i18n.ts";
 
 // Called by the unpacked-extension test from this extension page.
 // Web pages cannot see it: this file is not a content script.
@@ -23,10 +24,12 @@ const unslopPanel = {
   loadWebpWasm,
   auditChannel,
   render,
+  resultViews,
 };
 Object.assign(globalThis, { unslopPanel });
 
 const cacheMemory = new Map<string, string>();
+const PANEL_LANG_KEY = "panelLang";
 
 const cacheWrites = cacheWriter(extensionApi);
 const runs = runGuard();
@@ -53,6 +56,7 @@ function boot(): void {
   const reportDiv = document.getElementById("report");
   const downloadMd = document.getElementById("download-md");
   const downloadJson = document.getElementById("download-json");
+  const openFull = document.getElementById("open-full");
   const clearBtn = document.getElementById("clear-data");
   const channelCard = document.getElementById("channel-card");
   const channelSub = document.getElementById("channel-sub");
@@ -70,6 +74,7 @@ function boot(): void {
     !reportDiv ||
     !(downloadMd instanceof HTMLButtonElement) ||
     !(downloadJson instanceof HTMLButtonElement) ||
+    !(openFull instanceof HTMLButtonElement) ||
     !(clearBtn instanceof HTMLButtonElement)
   ) {
     return;
@@ -118,11 +123,20 @@ function boot(): void {
     channelCard.classList.toggle("off", !ready);
   };
 
+  // The language of the result view, kept between sessions. Clear data resets it to English.
+  let lang: Lang = "en";
+
   const showReport = (stored: StoredReport): void => {
     current = stored;
-    const report = parseChannelReport(stored.json);
-    if (report) {
-      reportDiv.innerHTML = resultHtml(report);
+    const view = stored.views?.[lang] ?? stored.views?.en;
+    const report = view ? undefined : parseChannelReport(stored.json);
+    if (view) {
+      reportDiv.innerHTML = view;
+      reportText.textContent = "";
+    } else if (report) {
+      // Saved by an earlier version: only the JSON is there, and it can be shown in English only.
+      reportDiv.innerHTML = resultHtml(report, "en");
+      reportDiv.querySelector(".langs")?.remove();
       reportText.textContent = "";
     } else {
       reportDiv.textContent = "";
@@ -130,7 +144,17 @@ function boot(): void {
     }
     downloadMd.disabled = false;
     downloadJson.disabled = false;
+    openFull.disabled = !stored.html;
   };
+
+  reportDiv.addEventListener("click", (event) => {
+    const button = (event.target as Element | null)?.closest?.("[data-lang]");
+    const next = button?.getAttribute("data-lang");
+    if (!next || !(LANGS as readonly string[]).includes(next) || next === lang) return;
+    lang = next as Lang;
+    if (current) showReport(current);
+    void extensionApi().storage.local.set({ [PANEL_LANG_KEY]: lang }).catch(() => undefined);
+  });
 
   const clearReportView = (): void => {
     current = undefined;
@@ -138,6 +162,7 @@ function boot(): void {
     reportText.textContent = "";
     downloadMd.disabled = true;
     downloadJson.disabled = true;
+    openFull.disabled = true;
   };
 
   const refreshPage = async (): Promise<void> => {
@@ -176,12 +201,28 @@ function boot(): void {
     downloadText(reportFile(current.ref, "json", current.json));
   });
 
+  // Chrome and Edge show the full report in a tab, inside a sandboxed frame where its own script may run.
+  // Firefox has no sandboxed extension pages, so there the report is saved as an .html file to open.
+  openFull.addEventListener("click", () => {
+    if (!current?.html) return;
+    const api = extensionApi();
+    if (api.runtime.getManifest?.().sandbox?.pages?.includes("report-frame.html")) {
+      void api.tabs.create({ url: runtimeUrl(`report-view.html?lang=${lang}`), active: true }).catch((err: unknown) => {
+        setStatus(err instanceof Error ? err.message : String(err), "error");
+      });
+      return;
+    }
+    downloadText(reportFile(current.ref, "html", current.html));
+    setStatus("Saved the full report as an .html file. Open it from your downloads.", "");
+  });
+
   clearBtn.addEventListener("click", () => {
     if (!confirm("Clear the saved API key, report and cache from this browser?")) return;
     // A check still running must not save its report after the clear.
     runs.invalidate();
     void clearExtensionData(extensionApi(), cacheMemory, cacheWrites.settled)
       .then(() => {
+        lang = "en";
         clearReportView();
         setStatus("Cleared the key, report and cache stored by this extension.", "");
       })
@@ -221,7 +262,13 @@ function boot(): void {
       );
       setStatus("Analyzing...", "loading");
       const report = await auditChannel(snapshot);
-      const saved: StoredReport = { ref, markdown: render(report, "md"), json: render(report, "json") };
+      const saved: StoredReport = {
+        ref,
+        markdown: render(report, "md"),
+        json: render(report, "json"),
+        views: resultViews(report),
+        html: render(report, "html", lang),
+      };
       if (!current()) {
         setStatus("Check stopped: the data was cleared while it ran.", "");
         checking = false;
@@ -262,6 +309,8 @@ function boot(): void {
     try {
       const all = await extensionApi().storage.local.get(null);
       fillCacheMap(cacheMemory, all);
+      const savedLang = all[PANEL_LANG_KEY];
+      if (typeof savedLang === "string" && (LANGS as readonly string[]).includes(savedLang)) lang = savedLang as Lang;
       const saved = lastReportFromStorage(all);
       if (saved) showReport(saved);
     } catch {

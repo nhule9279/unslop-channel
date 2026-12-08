@@ -12,6 +12,8 @@ export function firefoxManifest(chromium) {
   if (typeof worker !== "string") throw new Error("chromium manifest has no background.service_worker");
   const copy = structuredClone(chromium);
   delete copy.side_panel;
+  // Firefox has no sandboxed extension pages; the panel saves the full report as a file there instead.
+  delete copy.sandbox;
   // Firefox 161 refuses background.service_worker ("currently disabled. Add background.scripts.").
   copy.background = { scripts: [worker], type: "module" };
   // Declares that the extension collects nothing. Firefox ignores a missing id for a temporary add-on;
