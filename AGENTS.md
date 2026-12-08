@@ -25,11 +25,9 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 
 ## Who takes which issue
 
-- Issues are labelled `agent:claude` or `agent:grok`. Take only issues labelled for you. An unlabelled issue belongs to the maintainer until they label it.
-- Grok is woken by an issue being assigned, not by a label. A workflow assigns an issue to the maintainer's account (the only account on the repository) as soon as it gets the `agent:grok` label, so add that label only when the work can start (for example, after the issue it depends on is merged). Issues for Claude are never assigned. Whoever is woken by an assignment still checks the label and takes only issues labelled for them.
-- Default split: Claude owns the scoring core (`src/checks/`, `src/gate/`, `src/config.ts`, `src/explain.ts`), calibration and releases. Grok takes work that stands apart: the future browser extension, translated READMEs under `docs/readme/`, examples and documentation.
-- If your issue needs a change in a file the other agent owns, say so in the issue before you change it.
-- Branch name: `<agent>/<issue-number>-<short-slug>`, for example `grok/42-readme-vi`.
+- Claude does the work in this repository: the scoring core (`src/checks/`, `src/gate/`, `src/config.ts`, `src/explain.ts`), calibration, releases, the browser extension, translated READMEs under `docs/readme/`, examples and documentation. (Grok moved to another repository on 2026-12-08.)
+- Issues for Claude are labelled `agent:claude` and are never assigned. An unlabelled issue belongs to the maintainer until they label it. Another agent takes an issue here only when the maintainer labels it for that agent.
+- Branch name: `<agent>/<issue-number>-<short-slug>`, for example `claude/42-readme-vi`.
 
 ## Workflow
 
@@ -39,7 +37,7 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 4. **Verify.** `npm run typecheck`, `npm test` and `npm run build` pass, the golden set is clean, and the example CLI command runs. Do not report work as done before this.
 5. **Live run** (when ingestion changes). Run the built CLI on a few real public channels and report what changed.
 6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after flag counts. A signal may return Stop only after calibration shows it does not flag legitimate channels.
-7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **One approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. Once the maintainer approves there, Claude merges it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
+7. **Pull request.** Fill in the template and write `Closes #<issue>`. The Claude review workflow reviews every pull request against this file (cross-review) and posts its findings as comments; answer each finding before the pull request goes to the maintainer; mention `@claude` in a comment to ask it something. CI must be green. **One approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. Once the maintainer approves there, Claude merges it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
 8. **Release.** A version bump is its own pull request, follows CONTRIBUTING > Releasing, and is merged only with the maintainer's explicit consent: merging it publishes to npm and the MCP Registry.
 9. **Docs.** After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md to match, and tell the maintainer so the Notion pages can be synced.
 
@@ -47,7 +45,7 @@ A **small change** is a fix with a clear cause, a threshold adjustment backed by
 
 ## Cross-review checklist
 
-When you review another agent's pull request, check:
+When you review a pull request (the Claude review workflow does this on every one), check:
 
 - The change does what its issue (and spec, if any) says, and nothing else.
 - Each new or changed check has a false-positive test, and the golden set still passes.
