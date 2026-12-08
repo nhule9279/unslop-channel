@@ -79,6 +79,11 @@
     .verdict[data-v="pass"] { --field: #b8f5d0; --fieldink: #0a2a18; }
     .verdict[data-v="review"] { --field: #ffd27a; --fieldink: #3a2600; }
     .verdict[data-v="fail"] { --field: #ff9a8a; --fieldink: #3a0a04; }
+    .verdict .top { display: flex; align-items: center; gap: 8px; }
+    .verdict .top .kicker { flex: 1; min-width: 0; }
+    .langs { display: flex; flex: none; border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 999px; padding: 2px; }
+    .langs button { border: 0; background: none; color: inherit; font: 600 11.5px/1 system-ui, sans-serif; padding: 4px 8px; border-radius: 999px; opacity: 0.6; }
+    .langs button[aria-pressed="true"] { background: var(--fieldink); color: var(--field); opacity: 1; }
     .kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
     .verdict h2 { margin: 2px 0 0; font-size: 26px; letter-spacing: -0.02em; line-height: 1.15; }
     .big { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
@@ -154,6 +159,7 @@
     <div id="report-text"></div>
   </main>
   <footer class="ft">
+    <button id="open-full" class="lk" type="button" disabled>Open full report</button>
     <button id="download-md" class="lk" type="button" title="Download Markdown" disabled>.md</button>
     <button id="download-json" class="lk" type="button" title="Download JSON" disabled>.json</button>
     <span class="sp"></span>

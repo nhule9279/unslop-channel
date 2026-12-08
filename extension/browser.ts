@@ -27,6 +27,7 @@ export interface ExtensionApi {
   runtime: {
     getURL(path: string): string;
     openOptionsPage(): Promise<void> | void;
+    getManifest?(): { sandbox?: { pages?: string[] } };
   };
   tabs: {
     query(query: { active?: boolean; currentWindow?: boolean; url?: string }): Promise<Array<{ id?: number; url?: string; active?: boolean }>>;
