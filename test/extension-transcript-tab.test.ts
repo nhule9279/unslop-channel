@@ -192,3 +192,20 @@ test("disclosure: the panel says before the check that videos open in background
   assert.match(text, /background tab/);
   assert.match(text, /watch history/);
 });
+
+test("tab reader: a new tab that still shows about:blank as complete (Firefox) is waited for, not taken for a consent page", async () => {
+  let gets = 0;
+  const t = tabs(() => ({ rows: ROWS }), {
+    url: () => (gets <= 2 ? "about:blank" : WATCH),
+  });
+  const get = t.api.tabs.get;
+  t.api.tabs.get = async (id) => {
+    gets++;
+    return get(id);
+  };
+  const got = await openTabReader(t.api, { isCurrent: () => true, sleep: t.sleep, now: t.now }).read("abcdefghijk");
+  assert.equal(got.reason, undefined, String(got.reason));
+  assert.ok(got.text);
+  assert.ok(gets >= 3, "it kept polling past about:blank");
+  assert.equal(t.open.size, 0);
+});

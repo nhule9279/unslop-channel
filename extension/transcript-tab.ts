@@ -57,7 +57,8 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
     for (;;) {
       if (!opts.isCurrent()) return STOPPED;
       const tab = await api.tabs.get(tabId);
-      if (tab.status === "complete") return tab;
+      // Firefox reports a new tab as complete on about:blank before it starts loading the video page.
+      if (tab.status === "complete" && tab.url !== "about:blank") return tab;
       if (now() >= by) return "the video page did not finish loading";
       await sleep(TICK_MS);
     }
