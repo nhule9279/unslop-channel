@@ -7,7 +7,7 @@ import { docxToText } from "../ingest/docx.ts";
 import { captionsToCues, captionsToText, readTextDir, type Cue } from "../ingest/files.ts";
 import { gateJudgments, attachVerdicts } from "../judgments.ts";
 import { domainOf, words } from "../text.ts";
-import { verdictOf } from "../types.ts";
+import { countSeverity, resultOf, severityOf, verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
 import { tr, translator, type Lang } from "../i18n.ts";
@@ -221,6 +221,7 @@ function worst(checks: GateCheck[]): "pass" | "warn" | "block" | "skipped" {
   return ran.some((c) => c.status === "block") ? "block" : ran.some((c) => c.status === "warn") ? "warn" : "pass";
 }
 
+/** A check's wording: High risk, Low risk, No flags, Info, or Not checked when it needed input it did not get. */
 const verdictText = (s: GateStatus) => (s === "skipped" ? ("Not checked" as const) : verdictOf(s));
 
 /** One report for a draft: every stage that has enough input runs; the rest are Not checked. Pure. */
@@ -276,9 +277,9 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     const c = stageChecks[stage];
     if (!c) return { stage, verdict: "Not checked", reason: reasons[stage] };
     const w = worst(c);
-    return w === "skipped" ? { stage, verdict: "Not checked", reason: L("draft.reason.allNeedInput") } : { stage, verdict: verdictText(w) };
+    return w === "skipped" ? { stage, verdict: "Not checked", reason: L("draft.reason.allNeedInput") } : { stage, verdict: resultOf(w) };
   });
-  const checks = (["pitch", "script", "cut"] as Stage[]).flatMap((s) => stageChecks[s] ?? []).map((c) => ({ ...c, verdict: verdictText(c.status) }));
+  const checks = (["pitch", "script", "cut"] as Stage[]).flatMap((s) => stageChecks[s] ?? []).map((c) => ({ ...c, verdict: verdictText(c.status), ...(severityOf(c.status) ? { severity: severityOf(c.status) } : {}) }));
 
   const gj = gateJudgments(config.lang);
   const judgments = attachVerdicts([...gj.pitch!, ...gj.script!, ...gj.cut!].map((j) => (j.id === "script-packaging-delivers" && promise ? { ...j, trigger: promise } : j)), verdicts);
@@ -304,7 +305,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
     .map((c) => {
       const where = annotation ? whereIs(c.id, annotation) : undefined;
-      return { signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), fix: c.fix!, evidence: c.evidence.slice(0, 3), ...(where ? { where } : {}) };
+      return { signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), severity: severityOf(c.status), fix: c.fix!, evidence: c.evidence.slice(0, 3), ...(where ? { where } : {}) };
     });
 
   const limits = [L("draft.limit.noFlags", { noFlags: L("verdict.noFlags") }), L("draft.limit.notes")];
@@ -322,7 +323,8 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     detected: { check: "draft", reason: input.reason },
     inputs: { script: script?.name ?? null, video: null, link: input.link ?? null, title, sources: input.sources ? "table" : inferred?.length ? "links in the script" : "none", declared },
     result,
-    verdict: verdictText(result),
+    verdict: resultOf(result),
+    counts: countSeverity(checks),
     stages,
     checks,
     notes,

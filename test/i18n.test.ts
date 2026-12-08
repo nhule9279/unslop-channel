@@ -21,7 +21,8 @@ test("Vietnamese entries that exist use the same parameters as English", () => {
 
 test("verdicts use the wording the maintainer chose", () => {
   const { t } = translator("vi");
-  assert.deepEqual([t("verdict.noFlags"), t("verdict.fixFirst"), t("verdict.stop")], ["Chưa thấy lỗi", "Cần sửa", "Dừng lại"]);
+  assert.deepEqual([t("verdict.noFlags"), t("verdict.needsFixing"), t("verdict.notEnoughData")], ["Chưa thấy lỗi", "Cần sửa", "Chưa đủ dữ liệu"]);
+  assert.deepEqual([t("severity.high"), t("severity.low")], ["Rủi ro cao", "Rủi ro thấp"]);
 });
 
 // Spec test 5.
@@ -72,9 +73,11 @@ test("no catalog uses promise wording", () => {
 
 test("result cells are coloured by verdict in either language", () => {
   const html = (cell: string) => markdownToHtml(`| Rule | Result |\n|---|---|\n| a | ${cell} |`, "t");
-  assert.match(html("Fix first"), /<td class="warn">Fix first/);
+  assert.match(html("Low risk"), /<td class="warn">Low risk/);
   assert.match(html("Cần sửa"), /<td class="warn">Cần sửa/);
-  assert.match(html("Dừng lại"), /<td class="block">/);
+  assert.match(html("Rủi ro thấp"), /<td class="warn">/);
+  assert.match(html("Rủi ro cao"), /<td class="block">/);
+  assert.match(html("High risk"), /<td class="block">/);
   assert.match(html("Chưa thấy lỗi"), /<td class="pass">/);
 });
 
@@ -89,7 +92,7 @@ test("a channel report built in Vietnamese has the same result and shows the Vie
   const viR = auditChannel(snap, { ...DEFAULT_CONFIG, lang: "vi" });
   assert.equal(viR.overall.verdict, enR.overall.verdict);
   assert.deepEqual(viR.signals.map((s) => [s.id, s.level]), enR.signals.map((s) => [s.id, s.level]));
-  assert.match(channelReportMarkdown(viR, "vi"), /\*\*Dừng lại\*\*/);
+  assert.match(channelReportMarkdown(viR, "vi"), /\*\*Cần sửa · /);
   assert.match(renderChannelHtml(viR, { lang: "vi", date: "2026-01-01" }), /<html lang="vi">/);
 });
 

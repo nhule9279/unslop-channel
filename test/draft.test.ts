@@ -81,14 +81,14 @@ test("docx: paragraphs become lines and Heading 1 becomes the title (#84)", () =
   assert.equal(text, `# ${TITLE}\n## Part one\nTom & Jerry <3\n`);
 });
 
-test("a folder with only script.docx: title from the first line, script runs, idea and cut Not checked, never Stop (#84 test 1)", () => {
+test("a folder with only script.docx: title from the first line, script runs, idea and cut Not checked, never High risk (#84 test 1)", () => {
   const dir = folderWith({ "script.docx": docx([{ text: TITLE }, ...PARAS.map((text) => ({ text }))]) });
   const r = run(dir);
   assert.deepEqual(r.inputs.title, { value: TITLE, from: "script" });
   assert.equal(r.detected.reason, `${dir} is a folder`);
   assert.deepEqual(r.stages.map((s) => [s.stage, s.verdict]), [["pitch", "Not checked"], ["script", r.stages[1]!.verdict], ["cut", "Not checked"]]);
   assert.notEqual(r.stages[1]!.verdict, "Not checked");
-  assert.notEqual(r.verdict, "Stop");
+  assert.equal(r.counts.high, 0);
   assert.ok(!r.checks.some((c) => c.status === "block"));
   assert.match(render(r, "md"), /^# Unslop draft check: Why the lighthouse/);
   assert.match(render(r, "md"), /Draft check: .* is a folder\. Title: "Why the lighthouse keeper of Vell kept two clocks" \(from the script; change with --title\)/);
@@ -138,13 +138,14 @@ test("no links and no table: sources Not checked with the note, and the note nev
   assert.equal(factual.verdict, "No flags");
 });
 
-test("a script that repeats an earlier one with the subject swapped is a Stop, as today (#84 test 5)", () => {
+test("a script that repeats an earlier one with the subject swapped is High risk, as today (#84 test 5)", () => {
   const prev = tmp();
   const swapped = PARAS.map((p) => p.replace(/Vell/g, "Orrin").replace(/keeper/g, "warden").replace(/clocks?/g, "bell"));
   writeFileSync(join(prev, "orrin.md"), `# Old\n\n${swapped.join("\n\n")}\n`);
   const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }), { previousDir: prev });
   assert.equal(check(r, "script.repetition")!.status, "block");
-  assert.equal(r.verdict, "Stop");
+  assert.equal(r.verdict, "Needs fixing");
+  assert.ok(r.counts.high > 0);
 });
 
 const ALL: Declarations = { voice: "ai", presenter: "none", footage: "stock", aiLabel: "on" };
@@ -163,11 +164,12 @@ test("no declarations: four notes, verdict unchanged; declared facts hide them (
   assert.throws(() => resolveConfig({ draft: { voyce: "ai" } }), /Unknown config key "draft.voyce"/);
 });
 
-test("--voice cloned with no permission recorded is a Stop through the existing rule (#84 test 7)", () => {
+test("--voice cloned with no permission recorded is High risk through the existing rule (#84 test 7)", () => {
   const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }), { declared: { voice: "cloned" } });
   assert.equal(check(r, "cut.voice-clone")!.status, "block");
-  assert.equal(r.verdict, "Stop");
-  assert.equal(r.stages.find((s) => s.stage === "cut")!.verdict, "Stop");
+  assert.equal(r.verdict, "Needs fixing");
+  assert.ok(r.counts.high > 0);
+  assert.equal(r.stages.find((s) => s.stage === "cut")!.verdict, "Needs fixing");
 });
 
 test("a folder with pitch.yaml, sources.csv and manifest.yaml gives the stage commands' checks (#84 test 8)", async () => {
@@ -185,7 +187,8 @@ test("a folder with pitch.yaml, sources.csv and manifest.yaml gives the stage co
 
 test("the slop example draft still stops on its stated facts and measured rules (#84 test 8)", () => {
   const r = checkDraft(loadDraftFiles(new URL("../examples/drafts/slop-draft", import.meta.url).pathname), DEFAULT_CONFIG);
-  assert.equal(r.verdict, "Stop");
+  assert.equal(r.verdict, "Needs fixing");
+  assert.ok(r.counts.high > 0);
   assert.ok(r.topFixes.length > 0 && r.topFixes.length <= 3);
 });
 
@@ -280,7 +283,7 @@ test("target detection: channels stay channel checks, local paths are drafts, fl
   await assert.rejects(detectTarget("./no/such/folder", "draft", fetcher), /Not found/);
 });
 
-test("an unlisted link whose captions repeat a published script is a Stop; a refusal is not readable, with no retry (#84 test 10)", async () => {
+test("an unlisted link whose captions repeat a published script is High risk; a refusal is not readable, with no retry (#84 test 10)", async () => {
   const { fetcher } = linkStub();
   const link = `https://youtu.be/${DRAFT_ID}`;
   const detected = await detectTarget(link, undefined, fetcher);
@@ -290,7 +293,8 @@ test("an unlisted link whose captions repeat a published script is a Stop; a ref
   assert.equal(r.inputs.script, `captions of ${DRAFT_ID}`);
   assert.equal(check(r, "script.repetition")!.status, "block");
   assert.equal(check(r, "script.repetition")!.evidence[0]!.ref, pid(0));
-  assert.equal(r.verdict, "Stop");
+  assert.equal(r.verdict, "Needs fixing");
+  assert.ok(r.counts.high > 0);
   assert.match(r.limits.join(" "), /read from its public page on this machine/);
   // Caption times come through (#92): the draft's segments are not estimated, and the fix names the published video.
   assert.ok(r.segments!.length && r.segments!.every((s) => !s.estimated));
@@ -370,7 +374,7 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
     const dir = folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` });
     const first = await draftCheck({ target: dir, previousDir: prev, noSearch: true, now: new Date("2026-12-05T10:00:00Z") });
     assert.equal(first.history, undefined);
-    assert.equal(first.verdict, "Stop");
+    assert.equal(first.verdict, "Needs fixing");
 
     // The creator rewrites the script in their own words.
     const rewritten = [
@@ -385,7 +389,7 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
     const h = second.history!;
     assert.equal(h.run, 2);
     assert.equal(h.firstRun, "2026-12-05T10:00:00.000Z");
-    assert.equal(h.firstVerdict, "Stop");
+    assert.equal(h.firstVerdict, "Needs fixing");
     assert.ok(h.before.sharedShare! > h.after.sharedShare!);
     assert.ok(h.fixed.some((f) => f.id === "script.repetition"));
     assert.ok(!h.open.some((f) => f.id === "script.repetition"));
@@ -413,7 +417,7 @@ test("a rerun of the same draft shows before and after, fixed and open fixes and
 });
 
 test("the result sheet headline never promises anything", () => {
-  const base = { run: 2, firstRun: "", lastRun: "", before: {}, after: {}, firstVerdict: "Fix first" as const };
+  const base = { run: 2, firstRun: "", lastRun: "", before: {}, after: {}, firstVerdict: "Needs fixing" as const };
   assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }], open: [], new: [] }), "Nothing left to fix");
   assert.equal(historyHeadline({ ...base, fixed: [{ id: "a", title: "a" }, { id: "b", title: "b" }], open: [{ id: "c", title: "c" }], new: [] }), "1 of 3 fixes left");
 });

@@ -67,12 +67,12 @@ test("locked captions are read through the browser, spread over the history, and
   assert.ok(report.limits.some((l) => /6 of them captions read from YouTube/.test(l)));
 });
 
-test("a reused outline in fetched captions is Fix first, never Stop; the same text from the owner's files can be Stop", async () => {
+test("a reused outline in fetched captions is Low risk, never High risk; the same text from the owner's files can be High risk", async () => {
   const snap = await attachFetchedTranscripts(snapshot(12, { captions: "locked" }), noPages, { ...base, openBrowser: reader((id) => ({ text: templated(Number(id.slice(3))) })) });
   const fetched = auditChannel(snap).signals.find((s) => s.id === "script-repetition")!;
   assert.equal(fetched.level, "review");
   assert.ok(auditChannelInternal(snap).strengths["script-repetition"]! > 40);
-  assert.match(fetched.summary, /shown as Fix first, not Stop/);
+  assert.match(fetched.summary, /shown as Low risk, not High risk/);
   const own = auditChannel({ ...snap, videos: snap.videos.map((v) => ({ ...v, transcriptSource: v.transcript ? ("file" as const) : undefined })) }).signals.find((s) => s.id === "script-repetition")!;
   assert.equal(own.level, "fail");
 });
@@ -217,9 +217,9 @@ test("a partial snapshot never gets No flags: the report says it could not check
   assert.equal(clean.verdict, "No flags");
   assert.equal(clean.partial, undefined);
   const partial = auditChannel({ ...snap, incomplete: ["the upload history: YouTube answered HTTP 429."] });
-  assert.equal(partial.verdict, "Not measured");
+  assert.equal(partial.verdict, "Not enough data");
   assert.equal(partial.partial, true);
-  assert.equal(partial.summary.verdict, "Not measured");
+  assert.equal(partial.summary.verdict, "Not enough data");
   assert.deepEqual(partial.summary.partial, ["the upload history: YouTube answered HTTP 429."]);
   assert.equal(clean.summary.partial, undefined);
   assert.deepEqual(partial.partialReasons, ["the upload history: YouTube answered HTTP 429."]);
@@ -233,7 +233,7 @@ test("a partial snapshot that still shows a problem keeps the flag and is marked
   const snap = snapshot(12);
   snap.videos = snap.videos.map((v, i) => ({ ...v, transcript: templated(i), transcriptSource: "file" as const }));
   const partial = auditChannel({ ...snap, incomplete: ["comments: YouTube showed a consent or verification page."] });
-  assert.equal(partial.verdict, "Stop");
+  assert.equal(partial.verdict, "Needs fixing");
   assert.equal(partial.partial, true);
 });
 

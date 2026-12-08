@@ -55,7 +55,7 @@ test("a story channel without sources: not expected for this genre, no fix, no n
   assert.ok(!r.topFixes.some((f) => f.signalId === "human-signals"));
 });
 
-test("an explainer channel without sources: a Fix first note with a concrete fix, verdict and result unchanged", () => {
+test("an explainer channel without sources: a Low risk note with a concrete fix, verdict and result unchanged", () => {
   const videos = mk(20, (i) => ({ category: "Education", title: `Why tides happen, explained ${i}` }));
   const { r, h } = human(snap(videos));
   assert.equal(h.level, "info");

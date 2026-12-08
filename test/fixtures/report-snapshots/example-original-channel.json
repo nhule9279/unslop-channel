@@ -3,6 +3,10 @@
   "version": "<version>",
   "type": "channel-check",
   "verdict": "No flags",
+  "counts": {
+    "high": 0,
+    "low": 0
+  },
   "channel": {
     "id": "UCfictionalOriginal0000000",
     "title": "Tidepool Atlas (fictional example)",
@@ -19,6 +23,10 @@
   },
   "summary": {
     "verdict": "No flags",
+    "counts": {
+      "high": 0,
+      "low": 0
+    },
     "rulesMeasured": 5,
     "rulesFlagged": 0,
     "flagged": [],

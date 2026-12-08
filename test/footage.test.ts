@@ -28,7 +28,7 @@ test("frames: shots, stills and edges are counted from the hashes", () => {
   assert.equal(withoutEdges({ intervalSeconds: 2, hashes: own(1, 30) }, 20).length, 30);
 });
 
-test("frames: a channel that cuts every video from the same pool of clips is flagged, and only as Fix first", () => {
+test("frames: a channel that cuts every video from the same pool of clips is flagged, and only as Low risk", () => {
   const pool = own(99, 200);
   // Each video: 30 frames of its own, then 60 taken from the shared pool at a different offset.
   const videos = Array.from({ length: 6 }, (_, v) => video(v, [...own(v, 10), ...own(v, 30, 100), ...pool.slice(v * 20, v * 20 + 60), ...own(v, 10, 500)]));
@@ -37,7 +37,7 @@ test("frames: a channel that cuts every video from the same pool of clips is fla
   assert.ok(r.strength! >= 41);
   assert.ok(r.evidence.length > 0);
   assert.match(r.summary, /also appear in another video/);
-  // Every frame shared with another video still cannot say Stop.
+  // Every frame shared with another video still cannot make it High risk.
   const same = Array.from({ length: 6 }, (_, v) => video(v, [...own(v, 10), ...pool.slice(v * 10, v * 10 + 80), ...own(v, 10, 500)]));
   assert.equal(checkFootage(same, DEFAULT_CONFIG).level, "review");
 });
@@ -206,7 +206,7 @@ test("stills: by default the signal is Info, being calibrated, and lists the sli
   assert.equal(r.evidence.length, 5);
 });
 
-test("stills: with scoring on, a slideshow channel is flagged, never above Fix first", () => {
+test("stills: with scoring on, a slideshow channel is flagged, never above Low risk", () => {
   const r = checkStills(Array.from({ length: 8 }, (_, v) => still(v, slideshow(v, 36, 5))), SCORED);
   assert.equal(r.id, "still-frames");
   assert.equal(r.level, "review");

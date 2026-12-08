@@ -2,7 +2,11 @@
   "tool": "unslop-channel",
   "version": "<version>",
   "type": "channel-check",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 2,
+    "low": 0
+  },
   "channel": {
     "id": "UCgoldenAIdoctorAvatar000",
     "title": "Dr. Ava Health (fictional)",
@@ -12,20 +16,25 @@
   "videosAnalyzed": 6,
   "transcriptsAnalyzed": 6,
   "overall": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
     "level": "fail",
     "worstSignal": "sensitive-persona",
     "summary": "Most serious: expert persona on sensitive topics."
   },
   "summary": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
+    "counts": {
+      "high": 2,
+      "low": 0
+    },
     "rulesMeasured": 4,
     "rulesFlagged": 2,
     "flagged": [
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -48,7 +57,8 @@
       {
         "rule": "sensitive-persona",
         "title": "Expert persona on sensitive topics",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "policy-rule",
         "evidence": [
           {
@@ -185,7 +195,8 @@
         "meanNearestSimilarity": 0.37,
         "maxPairSimilarity": 0.39
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -247,7 +258,8 @@
         "videosWithExpertClaim": 6,
         "share": 1
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "policy-rule"
     },
     {
@@ -289,6 +301,7 @@
       "title": "Expert persona on sensitive topics",
       "kind": "hard-rule",
       "level": "fail",
+      "severity": "high",
       "fix": "Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
       "evidence": [
         {
@@ -314,6 +327,7 @@
       "title": "Script repetition",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {

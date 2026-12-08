@@ -1,6 +1,7 @@
 import type { ChannelReport, Evidence, Level } from "./types.ts";
 import { translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
-import { calibrationText, verdictText } from "./report.ts";
+import { calibrationText } from "./report.ts";
+import { fixFirstLine, resultHeadline } from "./verdict-text.ts";
 
 /**
  * The channel report as one self-contained HTML file: system fonts, inline CSS and script,
@@ -32,7 +33,7 @@ export const SHARE_CARD_BANNED = /\b(safe|monetized|monetised|approved|guarantee
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const videoUrl = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://www.youtube.com/watch?v=${ref}` : null);
-const RESULT_KEY: Record<Level, [MsgKey, string]> = { pass: ["verdict.noFlags", "p"], review: ["verdict.fixFirst", "f"], fail: ["verdict.stop", "s"], info: ["verdict.info", "i"], skipped: ["verdict.notMeasured", "i"] };
+const RESULT_KEY: Record<Level, [MsgKey, string]> = { pass: ["verdict.noFlags", "p"], review: ["severity.low", "f"], fail: ["severity.high", "s"], info: ["verdict.info", "i"], skipped: ["verdict.notMeasured", "i"] };
 const result = (level: Level, t: T): [string, string] => [t(RESULT_KEY[level][0]), RESULT_KEY[level][1]];
 const isMeasured = (level: Level) => level === "pass" || level === "review" || level === "fail";
 
@@ -42,7 +43,7 @@ function today(): string {
 }
 
 function notMeasured(r: ChannelReport, t: T): string {
-  return r.partial ? t("html.notMeasuredPartial") : t("html.notMeasuredFew");
+  return t(r.partial ? "html.notMeasuredPartial" : "html.notMeasuredFew", { notEnoughData: t("verdict.notEnoughData") });
 }
 
 /** One line under the verdict when YouTube blocked or lost part of the reads (#44). Never hidden. */
@@ -55,15 +56,22 @@ export function verdictLine(r: ChannelReport, t: T = en()): string {
   const s = r.summary;
   if (r.overall.level === "skipped") return notMeasured(r, t);
   if (r.overall.level === "pass") return t("html.noFlagsOn", { n: s.rulesMeasured, noFlags: t("verdict.noFlags") });
-  return t("html.verdictFlagged", { verdict: verdictText(r.overall.verdict, t), k: s.rulesFlagged, n: s.rulesMeasured });
+  return resultHeadline(r.overall.verdict, r.counts, t);
 }
 
-/** The headline: the verdict and what to do first. The counts sit beside it. */
-export function headline(r: ChannelReport, t: T = en()): string {
-  if (r.overall.level === "skipped") return notMeasured(r, t);
-  if (r.overall.level === "pass") return t("html.noFlagsOn", { n: r.summary.rulesMeasured, noFlags: t("verdict.noFlags") });
-  const first = r.topFixes[0]?.title ?? r.signals.find((x) => x.id === r.overall.worstSignal)?.title;
-  return first ? t("html.fixFirstHeadline", { verdict: verdictText(r.overall.verdict, t), title: first.toLowerCase() }) : verdictLine(r, t);
+/** The headline: the result, with its counts when something fired. The share card shows the same. */
+export const headline = (r: ChannelReport, t: T = en()): string => verdictLine(r, t);
+
+/** The headline for the page: the counts on their own line under the result. */
+function headlineHtml(r: ChannelReport, t: T): string {
+  const [result, counts] = headline(r, t).split(" · ");
+  return counts ? `${esc(result!)}<span class="cnt">${esc(counts)}</span>` : esc(result!);
+}
+
+/** "Fix first: <finding>" under a result that needs fixing, naming the most serious finding. */
+export function fixFirstHtml(r: ChannelReport, t: T = en()): string {
+  const line = r.overall.level === "review" || r.overall.level === "fail" ? fixFirstLine(r.topFixes, t) : undefined;
+  return line ? `<p class="first">${esc(line)}</p>` : "";
 }
 
 /** The text a reader copies to post with the share card. Only what they ticked. */
@@ -104,6 +112,8 @@ h2{font-size:clamp(24px,3vw,30px);margin:0 0 6px}
 .field{background:var(--field);color:var(--fieldink);padding:clamp(24px,4vw,48px) max(4vw,16px);display:flex;flex-direction:column;gap:12px}
 .ch{font-weight:600;font-size:17px}.ch small{display:block;font-weight:400;opacity:.8;font-size:14px}
 h1{font-size:clamp(32px,4.2vw,48px);margin:4px 0 0;text-wrap:balance}
+.cnt{display:block;font-size:.6em;margin-top:6px}
+.first{margin:0;font-size:19px;font-weight:600;max-width:36ch}
 .count{display:flex;align-items:baseline;gap:10px;margin-top:auto}
 .count b{font-size:clamp(64px,9vw,110px);line-height:.9;font-weight:800;letter-spacing:-.03em}
 .count span{font-size:14px;max-width:16em;line-height:1.35}
@@ -245,7 +255,7 @@ ${REPORT_CSS}</style></head>
 <body data-v="${level}">
 <header class="top">
 <div class="field"><div class="ch">${esc(r.channel.title)}<small>${esc(t("html.checkedOn", { date, version: r.version }))}</small></div>
-<h1>${esc(headline(r, t))}</h1>${partialHtml(r, t)}${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
+<h1>${headlineHtml(r, t)}</h1>${fixFirstHtml(r, t)}${partialHtml(r, t)}${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
 ${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}.${s.rulesFlagged ? " " + t("html.namesVideos") : ""}</span></div>` : ""}</div>
 <div class="rules"><h3>${t("html.rulesHeading")}</h3>${rows}</div>
 </header>
@@ -307,7 +317,7 @@ export function renderChannelFragment(r: ChannelReport, options: HtmlOptions = {
   const fixes = r.topFixes.length
     ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${esc(f.title)}</b> <em class="chip ${result(f.level, t)[1]}">${result(f.level, t)[0]}</em><p>${esc(f.fix)}</p><div class="vids">${f.evidence.slice(0, 2).map((e) => evidenceHtml(e, thumbs)).join("")}</div></li>`).join("")}</ol>`
     : `<p class="mcalm">${t("report.nothingToFix")} ${t("html.notGuarantee")}</p>`;
-  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${esc(headline(r, t))}</h1>${partialHtml(r, t)}${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}</span></div>` : ""}</div><div class="rules">${rows}</div></div>
+  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${headlineHtml(r, t)}</h1>${fixFirstHtml(r, t)}${partialHtml(r, t)}${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}</span></div>` : ""}</div><div class="rules">${rows}</div></div>
 <div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">${t("html.openFull")}</button><button class="btn ghost" id="save" type="button">${t("html.saveCard")}</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">${t("html.copyChecklist")}</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
 <p class="note">${t("html.fragmentNote")}</p></div>`;
 }

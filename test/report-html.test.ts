@@ -41,7 +41,7 @@ test("a partial check says so under the verdict and never reads No flags, on the
   const partial = auditChannel({ ...clean, incomplete: ["the upload history: YouTube answered HTTP 429."] });
   const html = renderChannelHtml(partial);
   assert.match(html, /<p class="partial"><b>Partial check:<\/b> YouTube blocked or lost part of the reads \(the upload history: YouTube answered HTTP 429\.\)/);
-  assert.equal(headline(partial), "Not measured: YouTube blocked part of the check");
+  assert.equal(headline(partial), "Not enough data: YouTube blocked part of the check");
   assert.doesNotMatch(verdictLine(partial) + postText(partial, { name: true, read: true, fixing: true }), /No flags/);
   assert.doesNotMatch(renderChannelHtml(auditChannel(clean)), /class="partial"/);
   assert.match(renderChannelFragment(partial), /<p class="partial"><b>Partial check:<\/b>/);
@@ -70,7 +70,7 @@ test("the share card and post text make no prediction and always disclaim YouTub
     for (const t of [headline(r), verdictLine(r), postText(r, { name: true, read: true, fixing: true }), postText(r, { name: false, read: false, fixing: false })]) assert.doesNotMatch(t, SHARE_CARD_BANNED);
     assert.match(postText(r, { name: false, read: false, fixing: false }), /^My channel: .*\nChecked with Unslop.*Not YouTube data, not affiliated with YouTube/);
   }
-  assert.equal(headline(auditChannel(snap("templated-channel.json"))), "Stop: fix script repetition first");
+  assert.equal(headline(auditChannel(snap("templated-channel.json"))), "Needs fixing · 3 high risk, 1 low risk");
 });
 
 test("a terminal run without --format or --out writes and opens HTML; pipes and explicit formats do not", () => {

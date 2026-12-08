@@ -21,14 +21,14 @@ Read `summary` first: the verdict, the rules measured and flagged, each flagged 
 `<channel>` is whatever the user gave you: an `@handle`, a channel ID (`UC...`), a channel URL, or a link to one of its videos.
 
 - No API key is needed. Without one the engine lists the whole upload history from the channel's public pages and, for the sampled videos, reads preview frames, the first page of comments and transcripts. This takes a minute or two. Pass `feedOnly` (CLI: `--feed-only`) to read only the newest ~15 videos from the feed. If `YOUTUBE_API_KEY` is set the video list comes from the official API. Do not ask for a key up front. Viewer complaints are the weakest signal: quote them as what viewers wrote, never as proof.
-- If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Their files always win. For other videos the engine reads public captions itself for about 12 videos spread over the history; where YouTube serves captions to browsers only it starts the Chrome installed on the user's machine, hidden, with a temporary profile. Tell the user this before the first run, and pass `noBrowser` (CLI: `--no-browser`) if they would rather not. A result from fetched captions stops at Fix first. If the script line reads "Not measured", say so with the reason given; do not guess.
+- If the user owns the channel and has scripts or transcripts, ask for the folder and add `--transcripts <folder>` (files named `<videoId>.txt`, `.md`, `.srt` or `.vtt`). Their files always win. For other videos the engine reads public captions itself for about 12 videos spread over the history; where YouTube serves captions to browsers only it starts the Chrome installed on the user's machine, hidden, with a temporary profile. Tell the user this before the first run, and pass `noBrowser` (CLI: `--no-browser`) if they would rather not. A result from fetched captions is Low risk at most. If the script line reads "Not measured", say so with the reason given; do not guess.
 - Do not download captions or scrape pages yourself to fill the gap.
 
 ## 2. Present the result
 
 Make it short, specific and worth keeping. In the language the user is writing in:
 
-1. **The verdict in one sentence, with the count behind it**: "Stop: 3 of 7 measured rules flagged" or "No flags on 7 measured rules". With fewer than 5 videos the verdict is "Not measured": say there is too little to judge, never "No flags". When `summary.partial` is set, YouTube blocked or lost part of the reads: say that first, name what was missing, never call the result "No flags", and suggest running again later.
+1. **The result in one sentence, with the counts behind it**: "Needs fixing · 2 high risk, 1 low risk" or "No flags on 7 measured rules". The result is **No flags**, **Needs fixing** or **Not enough data**; each flagged rule is **High risk** or **Low risk** (`severity`, counted in `summary.counts`). Low risk still needs fixing: never present it as safe or optional. With fewer than 5 videos the result is "Not enough data": say there is too little to judge, never "No flags". When `summary.partial` is set, YouTube blocked or lost part of the reads: say that first, name what was missing, never call the result "No flags", and suggest running again later.
 2. **The fixes, in order**, from `topFixes`. Each names its first evidence video by title, with its link, and says what to change. This is the part the creator will act on: lead with it.
 3. **How far to trust each flag.** Every rule carries `calibration`: say plainly which flags are "backed by calibration" and which are "not calibrated yet" (strong hints, not proven). A title or thumbnail pattern standing alone is a note ("Info") and does not set the result.
 4. **With No flags**, say so plainly, add that it is not a guarantee, and name the one thing closest to a line if the report gives one. Do not invent fixes to fill the page.
@@ -39,7 +39,7 @@ Where your host shows MCP Apps (Claude, ChatGPT, VS Code, Goose), `audit_channel
 
 An example for a channel that reuses one outline (fictional):
 
-> **Stop: 3 of 7 measured rules flagged.** The pattern is one outline reused with the planet swapped. In order:
+> **Needs fixing · 3 high risk.** Fix first: script repetition. The pattern is one outline reused with the planet swapped. In order:
 > 1. **Script repetition**: write each script from its own research. Start with "Top 7 Facts About Venus" and "Top 10 Facts About Mars", which share all of their phrasing once names and numbers are masked.
 > 2. **Title templating**: give each video its own question or claim.
 > 3. **Mass-production patterns**: space uploads out; three went up four minutes apart.
@@ -48,7 +48,7 @@ An example for a channel that reuses one outline (fictional):
 
 Rules for wording:
 
-- Use the report's `verdict` wording. Never say "pass" or "passed": "No flags" means none of the checked rules fired, and you must say it is not a guarantee of monetization.
+- Use the report's `verdict` wording (No flags, Needs fixing, Not enough data; High risk or Low risk on each finding). Never say "pass" or "passed": "No flags" means none of the checked rules fired, and you must say it is not a guarantee of monetization.
 - Say "alignment with the published policy", never "probability of demonetization", "safe" or "guaranteed". Only YouTube decides monetization.
 - Every fix must add real value: sources, a new angle, original material, an honest description. Never suggest ways to disguise AI use or evade detection.
 - If the channel is not the user's own, describe what was counted and show the evidence. Do not call someone else's channel "slop" or say it "violates" a policy; a result about a third party is an estimate from public data.

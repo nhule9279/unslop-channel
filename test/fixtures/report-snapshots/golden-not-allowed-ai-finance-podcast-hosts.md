@@ -1,20 +1,22 @@
 # Unslop channel check: The Wealth Desk Podcast (fictional)
 
-**Stop** · 3 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+**Needs fixing · 2 high risk, 1 low risk** · 3 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+
+Fix first: Expert persona on sensitive topics
 
 Most serious: expert persona on sensitive topics.
 
 ## Fix these first
 
-1. **Expert persona on sensitive topics** (Stop, hard rule): Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.
+1. **Expert persona on sensitive topics** (High risk, hard rule): Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.
    - Is Bitcoin Going to Double? (finance topic with the wording "I'm a financial advisor")
    - Passive Income: Our Exact Portfolio (finance topic with the wording "I'm a financial advisor")
    - Three Stocks We Are Buying This Week (finance topic with the wording "I'm a financial advisor")
-2. **Script repetition** (Stop, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+2. **Script repetition** (High risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Three Stocks We Are Buying This Week" and "Passive Income: Our Exact Portfolio" (43% of masked 5-word sequences are shared)
    - "Three Stocks We Are Buying This Week" and "Is Bitcoin Going to Double?" (43% of masked 5-word sequences are shared)
    - "Retire Ten Years Early With This Move" and "Three Stocks We Are Buying This Week" (42% of masked 5-word sequences are shared)
-3. **Mass-production patterns** (Fix first, measured): Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.
+3. **Mass-production patterns** (Low risk, measured): Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.
 
 ## Every rule, with what was found
 
@@ -24,9 +26,9 @@ Most serious: expert persona on sensitive topics.
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
 | Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | Stop | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked. |
-| Mass-production patterns | Fix first | Backed by calibration | 83% of descriptions say nothing specific to their video. |
-| Expert persona on sensitive topics | Stop | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
+| Script repetition | High risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked. |
+| Mass-production patterns | Low risk | Backed by calibration | 83% of descriptions say nothing specific to their video. |
+| Expert persona on sensitive topics | High risk | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
 | Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 0 of 6 descriptions cite sources; the About page is empty or very short. Pass --genre factual if this channel explains real events, so that missing sources are pointed out. |
 

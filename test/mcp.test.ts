@@ -46,12 +46,12 @@ test("audit_channel returns a summary, the report path and an inline view for ho
   assert.doesNotMatch(audit.description!, /per-signal scores|Scores are computed/i);
 
   const r = (await client.callTool({ name: "audit_channel", arguments: { snapshotPath: path("channels/templated-channel.json") } })) as { structuredContent: { summary: { verdict: string; rulesFlagged: number }; reportPath: string; html: string; card: { headline: string } }; content: { text: string }[] };
-  assert.equal(r.structuredContent.summary.verdict, "Stop");
+  assert.equal(r.structuredContent.summary.verdict, "Needs fixing");
   assert.ok(existsSync(r.structuredContent.reportPath));
   assert.match(readFileSync(r.structuredContent.reportPath, "utf8"), /Share your result/);
   assert.match(r.content[1]!.text, /Full HTML report/);
   assert.ok(r.structuredContent.reportPath.endsWith(`-${(r.structuredContent.card as unknown as { date: string }).date}.html`));
-  assert.match(r.structuredContent.html, /Stop: fix script repetition first/);
+  assert.match(r.structuredContent.html, /Fix first: Script repetition/);
   assert.doesNotMatch(r.structuredContent.html, /\/100|<script/i);
 
   const view = await client.readResource({ uri: "ui://unslop/report.html" });

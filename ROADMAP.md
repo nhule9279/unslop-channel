@@ -36,14 +36,15 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.
 - [x] New HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript (#75)
 - [x] The report inline in Claude, ChatGPT and editors through MCP Apps; the channel-check skill presents it (#76)
 - [x] Draft report: the script with times and marks on the first run, a before and after on a rerun, the 10 reviewer questions answered by the agent and never changing the result (#92, [spec](design/specs/2026-12-07-draft-report.md))
+- [x] Result wording: No flags, Needs fixing or Not enough data, each finding High risk or Low risk, the headline counts them and a "Fix first:" line names the most serious (#107, [spec](design/specs/2026-12-08-verdict-levels.md))
 
 ### 3. Check a draft without a form
 
 Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
 
 - [x] Round 1: `check <folder | script file | unlisted link>`, any script format including .docx, notes instead of questions, missing input is Not checked (#84)
-- [x] Content checks: same outline as the channel's recent videos (Fix first at most, calibration did not separate), title vs script, ads on this video in its own section (#90, [spec](design/specs/2026-12-07-draft-content-checks.md))
-- [x] Competitor copying: `--vs` links or an automatic search of YouTube's public search page for the title (`--no-search` turns it off); word for word, reworded and same outline against competitors' transcripts, Fix first until calibrated (#90)
+- [x] Content checks: same outline as the channel's recent videos (Low risk at most, calibration did not separate), title vs script, ads on this video in its own section (#90, [spec](design/specs/2026-12-07-draft-content-checks.md))
+- [x] Competitor copying: `--vs` links or an automatic search of YouTube's public search page for the title (`--no-search` turns it off); word for word, reworded and same outline against competitors' transcripts, Low risk until calibrated (#90)
 - [ ] Round 2: read the local video file (ffmpeg), its own spec
 
 ### 2b. Full history, frames and comments without a key
@@ -65,7 +66,7 @@ Script repetition is the signal with the strongest basis in policy, and until no
 - [x] The user picks nothing. For about 12 videos spread over the whole history, Unslop tries in order: the user's files, this machine's cache, the public caption track, then the "Show transcript" panel of the public video page in the installed Chrome (hidden, temporary profile, deleted afterwards). Switches: `--no-transcripts`, `--no-browser`, `--show-browser`, `--no-cache`.
 - [x] A file the creator provides always wins over fetched captions.
 - [x] No sign-in, no forged verification token, no proxy, no video or audio download. When nothing can be read the script line says "Not measured" with the reason.
-- [x] Fetched captions can lead to Fix first, never Stop, until the thresholds are recalibrated on automatic captions.
+- [x] Fetched captions are Low risk at most, never High risk, until the thresholds are recalibrated on automatic captions.
 - [ ] One confirmed live run on a home connection, then calibration on the 600-channel set.
 - [ ] Compare structure and meaning as well as wording: the calibration run found that shared wording alone does not separate the groups.
 - [ ] Split the scoring core into its own package (`unslop-core`) so that a browser extension can reuse it.
@@ -78,7 +79,7 @@ For creators who use ChatGPT or Claude on the web and have no terminal.
 - Its own privacy statement. The CLI keeps running fully on the user's machine.
 - Captions are served only to a real browser on a home connection, so transcripts here come from what the user or their agent provides.
 - This is the commercial offering. The CLI, MCP server and skills stay free and open source. At launch both run the same checks and thresholds; hosted-only features may come later.
-- Hosted only: the reviewer questions code cannot measure (could you tell the videos apart, does each video add something, is the material the channel's own, and the rest), answered by the service's AI, shown apart from measured results and never able to return Stop.
+- Hosted only: the reviewer questions code cannot measure (could you tell the videos apart, does each video add something, is the material the channel's own, and the rest), answered by the service's AI, shown apart from measured results and never able to be High risk.
 
 ## Later
 
@@ -100,7 +101,7 @@ Not ordered yet. Each needs written requirements first.
 - Generating videos, scripts, voices or thumbnails.
 - Revenue, RPM or virality prediction.
 - Telemetry in the CLI, MCP server or skills.
-- A judgment item that can block. Only rules checked by code can return Stop.
+- A judgment item that can block. Only rules checked by code can be High risk.
 
 ## How the order is decided
 

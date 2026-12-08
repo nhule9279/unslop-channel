@@ -2,7 +2,11 @@
   "tool": "unslop-channel",
   "version": "<version>",
   "type": "channel-check",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 2,
+    "low": 1
+  },
   "channel": {
     "id": "UCgoldenAIfinanceHosts000",
     "title": "The Wealth Desk Podcast (fictional)",
@@ -12,20 +16,25 @@
   "videosAnalyzed": 6,
   "transcriptsAnalyzed": 6,
   "overall": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
     "level": "fail",
     "worstSignal": "sensitive-persona",
     "summary": "Most serious: expert persona on sensitive topics."
   },
   "summary": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
+    "counts": {
+      "high": 2,
+      "low": 1
+    },
     "rulesMeasured": 4,
     "rulesFlagged": 3,
     "flagged": [
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -48,14 +57,16 @@
       {
         "rule": "mass-production",
         "title": "Mass-production patterns",
-        "result": "Fix first",
+        "result": "Low risk",
+        "severity": "low",
         "calibration": "backed",
         "evidence": []
       },
       {
         "rule": "sensitive-persona",
         "title": "Expert persona on sensitive topics",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "policy-rule",
         "evidence": [
           {
@@ -192,7 +203,8 @@
         "meanNearestSimilarity": 0.424,
         "maxPairSimilarity": 0.434
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -212,7 +224,8 @@
         "boilerplateDescriptionShare": 0.83,
         "durationVariation": 0.06
       },
-      "verdict": "Fix first",
+      "verdict": "Low risk",
+      "severity": "low",
       "calibration": "backed"
     },
     {
@@ -255,7 +268,8 @@
         "videosWithExpertClaim": 6,
         "share": 1
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "policy-rule"
     },
     {
@@ -297,6 +311,7 @@
       "title": "Expert persona on sensitive topics",
       "kind": "hard-rule",
       "level": "fail",
+      "severity": "high",
       "fix": "Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
       "evidence": [
         {
@@ -322,6 +337,7 @@
       "title": "Script repetition",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {
@@ -347,6 +363,7 @@
       "title": "Mass-production patterns",
       "kind": "measured",
       "level": "review",
+      "severity": "low",
       "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
       "evidence": []
     }

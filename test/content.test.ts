@@ -11,7 +11,7 @@ const templated = JSON.parse(readFileSync(new URL("../examples/channels/template
 const original = JSON.parse(readFileSync(new URL("../examples/channels/original-channel.json", import.meta.url), "utf8")) as ChannelSnapshot;
 const docs = (s: ChannelSnapshot) => s.videos.filter((v) => v.transcript).map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
 
-test("same template: the newest planet video against the rest is Fix first, naming the closest videos (#90 test 1)", () => {
+test("same template: the newest planet video against the rest is Low risk, naming the closest videos (#90 test 1)", () => {
   const [draft, ...rest] = docs(templated);
   const c = sameTemplateCheck(draft!.text, rest, DEFAULT_CONFIG)!;
   assert.equal(c.status, "warn");
@@ -19,7 +19,7 @@ test("same template: the newest planet video against the rest is Fix first, nami
   assert.ok((c.metrics!.maxOutlineShare as number) > 0.5);
   assert.equal(c.evidence.length, 3);
   assert.match(c.fix!, /Build it from its own question and research/);
-  // Fix first at most until calibration: never Stop with scored off.
+  // Low risk at most until calibration: never High risk with scored off.
   assert.notEqual(c.status, "block");
 });
 
@@ -47,7 +47,7 @@ test("a series with a recurring format and its own content per episode, and a sh
   assert.ok(outlineShare(d!, r!).share < 0.5);
 });
 
-test("title count: 'Top 10 facts' with 7 numbered items is Fix first, with 10 nothing (#90 test 7)", () => {
+test("title count: 'Top 10 facts' with 7 numbered items is Low risk, with 10 nothing (#90 test 7)", () => {
   assert.equal(promisedCount("Top 10 Facts About Venus"), 10);
   assert.equal(promisedCount("Why the 1990s changed radio"), undefined);
   const items = (n: number) => Array.from({ length: n }, (_, i) => `Number ${i + 1}. Venus fact ${i + 1} about clouds and heat.`).join(" ");
@@ -59,7 +59,7 @@ test("title count: 'Top 10 facts' with 7 numbered items is Fix first, with 10 no
   assert.equal(ten.checks.find((c) => c.id === "script.title-topic")!.status, "pass");
 });
 
-test("title topic: a title naming something the script never mentions is Fix first (#90)", () => {
+test("title topic: a title naming something the script never mentions is Low risk (#90)", () => {
   const r = titleChecks("The Pyramids of Giza Were Built by Sailors", "Harbour gulls nest on the breakwater every April and the crane drivers steer around them.");
   const c = r.checks.find((x) => x.id === "script.title-topic")!;
   assert.equal(c.status, "warn");
@@ -113,7 +113,8 @@ test("a local draft with no channel says how to name one; the outline check neve
   const [draft, ...rest] = docs(templated);
   const withChannel = checkDraft({ name: "x", reason: "test", script: { name: "s.txt", text: draft!.text, captions: true }, title: draft!.label, previous: rest }, resolveConfig({ thresholds: { scriptRepetition: { review: 1.01, fail: 1.01 } } }));
   assert.equal(withChannel.checks.find((x) => x.id === "script.outline")!.status, "warn");
-  assert.equal(withChannel.verdict, "Fix first");
+  assert.equal(withChannel.verdict, "Needs fixing");
+  assert.equal(withChannel.counts.high, 0);
 });
 
 test("captions without sentence punctuation are not compared by outline, never flagged (#90 calibration)", () => {
