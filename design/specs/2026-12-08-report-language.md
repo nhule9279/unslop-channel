@@ -54,10 +54,11 @@ Claude writes the first `vi` catalog. The maintainer reviews it, as a native spe
 
 1. **Same result in every language.** For every case in `golden/` and both `examples/`, the JSON from `--lang vi` equals the JSON from `--lang en` after removing the human-readable string fields. Verdict, level, counts and flags are byte-identical.
 2. **Complete catalog.** Every key in `en` has a `vi` entry with the same named parameters. A missing entry fails the test (the run-time fallback is a safety net, not a plan).
-3. **No leftover English.** Rendering the golden set with `--lang vi` and removing quoted user text, ids and URLs leaves no sentence from the `en` catalog.
+3. **No leftover English.** Rendering the golden set with `--lang vi` and removing quoted user text, ids and URLs leaves no sentence from the `en` catalog. An allowlist covers what stays English on purpose: enum values, signal ids, product and policy names, and the bracketed policy terms from section 2.
 4. **Default unchanged.** Output without `--lang` is byte-identical to today's output for the golden set.
 5. **Number format.** `vi` renders `0.035` share as `3,5%` and `1200` as `1.200`.
 6. **Bad value.** `--lang fr` exits with an English error that lists `en, vi`.
+7. **No promise wording.** The `vi` catalog is checked against a short list of promise words (an tâm, đảm bảo, chắc chắn, an toàn tuyệt đối, cam kết), the same way the English text is held to CONTRIBUTING. The maintainer's review also reads for this.
 
 ## Steps (plan follows after approval)
 
