@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { channelCheck, compare, detectTarget, draftCheck, gate, reportThumbnails } from "./actions.ts";
 import { localDate, openFile, reportPath } from "./cli-output.ts";
-import { REPORT_VIEW_URI, reportViewHtml } from "./mcp-app.ts";
+import { REPORT_VIEW_URI, reportViewHtml, viewWords } from "./mcp-app.ts";
 import { renderChannelFragment, renderChannelHtml, reportData } from "./report-html.ts";
 import { loadConfig } from "./config-file.ts";
 import { findExplanations } from "./explain.ts";
@@ -16,6 +16,11 @@ import { draftHeadlineText, fixListMarkdown, renderDraftFragment, renderDraftHtm
 
 const DRAFT_LEVEL = { pass: "pass", warn: "review", block: "fail", skipped: "skipped" } as const;
 import { VERSION } from "./version.ts";
+import { inLang, LANGS, parseLang, reportLang, translator, type Lang } from "./i18n.ts";
+
+/** One value per language, for the inline view: each language copy uses its own (#98). */
+const perLang = <T>(f: (lang: Lang) => T): Record<Lang, T> => Object.fromEntries(LANGS.map((l) => [l, f(l)])) as Record<Lang, T>;
+const words = perLang(viewWords);
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -28,6 +33,7 @@ async function reply(fn: () => Promise<string> | string): Promise<ToolResult> {
 }
 
 const format = z.enum(["json", "md"]).default("json").describe("json for the full report, md for a one-page summary");
+const lang = z.enum(LANGS as [Lang, ...Lang[]]).optional().describe("Language of the report's words: en (default) or vi. Results are the same in every language; the HTML report and the inline view hold both, with a switch");
 
 /** A thin MCP shell over the same engine the CLI uses. Read-only: it never writes to a channel. */
 export function createMcpServer(): McpServer {
@@ -46,6 +52,7 @@ export function createMcpServer(): McpServer {
         snapshotPath: z.string().optional().describe("Path to a saved channel snapshot JSON, instead of fetching"),
         transcriptsDir: z.string().optional().describe("Folder of transcripts named <videoId>.txt|.md|.srt|.vtt"),
         configPath: z.string().optional(),
+        lang,
         feedOnly: z.boolean().optional().describe("Read only the public feed and thumbnails: no upload history page, no preview frames, no comments, no transcripts"),
         noBrowser: z.boolean().optional().describe("Never start the Chrome installed on this machine (hidden, temporary profile) to read transcript panels of public video pages"),
         genre: z.enum(["factual", "story", "music"]).optional().describe("Override the detected genre. Only factual channels are asked for sources"),
@@ -68,7 +75,7 @@ export function createMcpServer(): McpServer {
           written.add(file);
           return {
             content: [text, { type: "text" as const, text: `Full HTML report, with a share card the user can fill: ${file}` }],
-            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date), html: renderChannelFragment(report, { thumbnails }) },
+            structuredContent: { summary: report.summary, reportPath: file, card: reportData(report, date, translator(reportLang(report)).t), cards: perLang((l) => reportData(inLang(report, l), date, translator(l).t)), words, html: renderChannelFragment(report, { thumbnails }) },
           };
         } catch {
           return { content: [text] };
@@ -128,6 +135,7 @@ export function createMcpServer(): McpServer {
           .describe("Your answers to the 10 reviewer questions, by id from judgments: pass (yes), review (unsure) or fail (no), with a one-line reason. Shown labelled as the agent's judgment; never change the result"),
         fresh: z.boolean().optional().describe("Start a new history for this draft instead of comparing with earlier checks"),
         configPath: z.string().optional(),
+        lang,
         format,
       },
       annotations: { readOnlyHint: true },
@@ -135,14 +143,13 @@ export function createMcpServer(): McpServer {
     },
     async (a) => {
       try {
-        if (a.stage) return { content: [{ type: "text" as const, text: render(gate({ stage: a.stage, dir: a.dir ?? a.path ?? ".", configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir }), a.format) }] };
+        if (a.stage) return { content: [{ type: "text" as const, text: render(gate({ stage: a.stage, dir: a.dir ?? a.path ?? ".", configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, lang: a.lang }), a.format) }] };
         const target = a.path ?? a.dir;
         if (!target) throw new Error("Give path: a draft folder, a script file or a link to an unlisted video.");
-        const detected = await detectTarget(target, "draft");
+        const detected = await detectTarget(target, "draft", undefined, a.lang ? parseLang(a.lang) : "en");
         const answers = (a.answers ?? []).map((x) => ({ ...x, assessor: "agent" }));
         // Answers come on a second call for the same draft: that call is not a new check in its history.
-        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, noSearch: a.noSearch, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel }, answers, history: a.fresh ? "fresh" : answers.length ? "peek" : "on" });
-        report.detected.reason = detected.reason;
+        const report = await draftCheck({ target, page: detected.page, configPath: a.configPath, judgmentsPath: a.judgmentsPath, previousDir: a.previousDir, channelRef: a.channel, noSearch: a.noSearch, title: a.title, idea: a.idea, vs: a.vs, declared: { voice: a.voice, presenter: a.presenter, footage: a.footage, aiLabel: a.aiLabel }, answers, history: a.fresh ? "fresh" : answers.length ? "peek" : "on", reason: detected.because, lang: a.lang });
         const text = { type: "text" as const, text: render(report, a.format) };
         try {
           const file = reportPath(report.inputs.title?.value ?? report.draft, tmpdir(), localDate());
@@ -150,7 +157,7 @@ export function createMcpServer(): McpServer {
           written.add(file);
           return {
             content: [text, { type: "text" as const, text: `Full HTML report, with the annotated script: ${file}` }],
-            structuredContent: { summary: { verdict: report.verdict, headline: draftHeadlineText(report) }, reportPath: file, card: { level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(report).split("\n").filter(Boolean) }, html: renderDraftFragment(report) },
+            structuredContent: { summary: { verdict: report.verdict, headline: draftHeadlineText(report) }, reportPath: file, card: { level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(report).split("\n").filter(Boolean) }, cards: perLang((l) => ({ level: DRAFT_LEVEL[report.result], fixes: fixListMarkdown(inLang(report, l), l).split("\n").filter(Boolean) })), words, html: renderDraftFragment(report) },
           };
         } catch {
           return { content: [text] };
@@ -177,12 +184,13 @@ export function createMcpServer(): McpServer {
     {
       title: "Explain a signal",
       description: "How a signal or gate stage is computed, its thresholds, and its known false positives. Call with no id to list all.",
-      inputSchema: { id: z.string().optional(), configPath: z.string().optional() },
+      inputSchema: { id: z.string().optional(), configPath: z.string().optional(), lang },
       annotations: { readOnlyHint: true },
     },
     (a) =>
       reply(() => {
-        return JSON.stringify(findExplanations(loadConfig(a.configPath).config, a.id), null, 2);
+        const loaded = loadConfig(a.configPath).config;
+        return JSON.stringify(findExplanations(a.lang ? { ...loaded, lang: parseLang(a.lang) } : loaded, a.id), null, 2);
       }),
   );
   return server;

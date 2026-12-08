@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { LANGS } from "../src/i18n.ts";
 import { mkdtempSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,7 +54,8 @@ test("report data embedded in the page cannot close its script block", () => {
   const s = snap("templated-channel.json");
   const r = auditChannel({ ...s, channel: { ...s.channel, title: "</script><script>alert(1)</script>" } });
   const html = renderChannelHtml(r);
-  assert.equal(html.split("</script>").length - 1, 2);
+  // Two script blocks per language copy (#98): the data and the page script.
+  assert.equal(html.split("</script>").length - 1, 2 * LANGS.length);
   assert.match(html, /&lt;\/script&gt;/);
 });
 
@@ -89,8 +91,8 @@ test("a terminal run without --format or --out writes and opens HTML; pipes and 
 test("the page script parses", () => {
   const html = renderChannelHtml(auditChannel(snap("templated-channel.json")));
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-  assert.equal(scripts.length, 1);
-  assert.doesNotThrow(() => new Function(scripts[0]!));
+  assert.equal(scripts.length, LANGS.length);
+  for (const s of scripts) assert.doesNotThrow(() => new Function(s));
 });
 
 test("thumbnails: pairs of videos show both pictures, and only small JPEGs from YouTube are embedded", async () => {

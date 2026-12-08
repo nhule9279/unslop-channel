@@ -9,7 +9,8 @@ import { channelCheck, compare, detectTarget, draftCheck, gate, readChannel, rep
 import { loadConfig } from "./config-file.ts";
 import { explanationMarkdown, findExplanations } from "./explain.ts";
 import { validateDeclarations } from "./gate/draft.ts";
-import { historyLine } from "./report-draft-html.ts";
+import { historyLine, verdictWord } from "./report-draft-html.ts";
+import { parseLang, reportLang, translator } from "./i18n.ts";
 import { STAGES } from "./gate/index.ts";
 import { draftHeadline, render } from "./report.ts";
 import { renderChannelHtml, verdictLine } from "./report-html.ts";
@@ -58,6 +59,9 @@ Draft check (all optional; the check never asks anything)
 Options
   --format md|json|html   Output format. In a terminal with neither --format nor --out, a
                           channel check writes an HTML report here and opens it; otherwise md
+  --lang en|vi            Language of the report (default: lang in the config, else en).
+                          Results are the same in every language. The HTML report holds
+                          both, with an EN | VI switch; this sets which one shows first
   --out <file>            Write the report to a file instead of the terminal
   --no-open               Do not open the HTML report in the browser
   --deep                  Read the transcript of every closely checked video (about 30),
@@ -119,11 +123,11 @@ The key stays on your machine and is only sent to googleapis.com.
 
 /** A draft report: HTML opened from a terminal, as for a channel; otherwise the asked format. */
 function emitDraft(report: DraftReport, format: "md" | "json" | "html", values: { format?: string; out?: string; "no-open"?: boolean }) {
-  const verdict = report.verdict;
+  const { t } = translator(reportLang(report));
   if (autoHtml(values, process.stdout.isTTY)) {
     const file = reportPath(report.inputs.title?.value ?? report.draft);
     writeFileSync(file, render(report, "html"));
-    process.stdout.write(`${verdict}. Report: ${file}\n`);
+    process.stdout.write(`${verdictWord(report.verdict, t)}. ${t("cli.report", { file })}\n`);
     if (!values["no-open"]) openFile(file);
     return;
   }
@@ -176,6 +180,7 @@ async function main(argv: string[]): Promise<number> {
       presenter: { type: "string" },
       footage: { type: "string" },
       "ai-label": { type: "string" },
+      lang: { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -197,20 +202,24 @@ async function main(argv: string[]): Promise<number> {
   if (values.version) return emit(`${VERSION}\n`), 0;
   if (values.help || !cmd || cmd === "help") return emit(HELP), 0;
   const format = (values.format ?? "md") as "md" | "json" | "html";
+  // Checked before anything is read, so a wrong code fails fast with the list of supported ones.
+  if (values.lang !== undefined) parseLang(values.lang);
+  const lang = values.lang;
   if (!["md", "json", "html"].includes(format)) throw new Error("--format must be md, json or html.");
 
   if (cmd === "check" || cmd === "gate") {
     const isStage = STAGES.includes(rest[0] as Stage);
     if (cmd === "gate" || isStage) {
       if (!isStage) throw new Error("Usage: unslop-channel check pitch|script|cut <draft-folder>");
-      const report = gate({ stage: rest[0] as Stage, dir: rest[1] ?? ".", configPath: values.config, judgmentsPath: values.judgments, previousDir: values.previous });
+      const report = gate({ stage: rest[0] as Stage, dir: rest[1] ?? ".", configPath: values.config, judgmentsPath: values.judgments, previousDir: values.previous, lang });
       emit(render(report, format), values.out);
       return resultCode(report.result === "pass" ? 0 : report.result === "warn" ? 1 : 2);
     }
     if (values.draft && values["channel-check"]) throw new Error("Use --draft or --channel, not both.");
     const channelTarget = rest[0] ?? values.channel;
     if (!values.from && rest[0]) {
-      const detected = await detectTarget(rest[0], values.draft ? "draft" : values["channel-check"] ? "channel" : undefined);
+      const said = translator(lang !== undefined ? parseLang(lang) : loadConfig(values.config).config.lang ?? "en");
+      const detected = await detectTarget(rest[0], values.draft ? "draft" : values["channel-check"] ? "channel" : undefined, undefined, said.lang);
       if (detected.check === "draft") {
         const report = await draftCheck({
           target: rest[0],
@@ -226,15 +235,16 @@ async function main(argv: string[]): Promise<number> {
           declared: validateDeclarations({ voice: values.voice, presenter: values.presenter, footage: values.footage, aiLabel: values["ai-label"] }, "flags"),
           channel: { maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined, deep: values.deep, ...reads },
           history: values.fresh ? "fresh" : "on",
+          reason: detected.because,
+          lang,
         });
-        report.detected.reason = detected.reason;
         if (reads.onProgress) process.stderr.write("\r\x1b[K");
         process.stderr.write(`${draftHeadline(report)}\n`);
-        if (report.history) process.stderr.write(`${historyLine(report.history)}\n`);
+        if (report.history) process.stderr.write(`${historyLine(report.history, reportLang(report))}\n`);
         emitDraft(report, format, values);
         return resultCode(report.result === "block" ? 2 : report.result === "warn" ? 1 : 0);
       }
-      process.stderr.write(`Channel check: ${detected.reason}\n`);
+      process.stderr.write(`${said.t("cli.channelCheck", { reason: detected.reason })}\n`);
     } else if (values.draft) throw new Error("Give a folder, a script file or a link to an unlisted video to check as a draft.");
     if (values.judgments) throw new Error("--judgments works with the video gate only. Judgment answers are no longer part of the channel check: it reports what code measures.");
     const report = await channelCheck({
@@ -245,18 +255,20 @@ async function main(argv: string[]): Promise<number> {
       maxVideos: values["max-videos"] ? Number(values["max-videos"]) : undefined,
       genre: values.genre,
       deep: values.deep,
+      lang,
       ...reads,
     });
+    const { t } = translator(reportLang(report));
     if (reads.onProgress) process.stderr.write("\r\x1b[K");
     const thumbnails = values.from || !(format === "html" || autoHtml(values, process.stdout.isTTY)) ? {} : await reportThumbnails(report);
     if (autoHtml(values, process.stdout.isTTY)) {
       const file = reportPath(report.channel.title);
       writeFileSync(file, renderChannelHtml(report, { thumbnails }));
-      process.stdout.write(`${verdictLine(report)}. Report: ${file}\n`);
+      process.stdout.write(`${verdictLine(report, t)}. ${t("cli.report", { file })}\n`);
       if (!values["no-open"]) openFile(file);
     } else {
       emit(format === "html" ? renderChannelHtml(report, { thumbnails }) : render(report, format), values.out);
-      if (process.stderr.isTTY) process.stderr.write(`${verdictLine(report)}.${values.out ? ` Report: ${values.out}` : ""}\n`);
+      if (process.stderr.isTTY) process.stderr.write(`${verdictLine(report, t)}.${values.out ? ` ${t("cli.report", { file: values.out })}` : ""}\n`);
       if (format === "html" && values.out && process.stdout.isTTY && !values["no-open"]) openFile(values.out);
     }
     return resultCode(report.overall.level === "fail" ? 2 : report.overall.level === "review" ? 1 : 0);
@@ -283,11 +295,13 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (cmd === "explain") {
-    const picked = findExplanations(loadConfig(values.config).config, rest[0]);
+    const loaded = loadConfig(values.config).config;
+    const config = lang === undefined ? loaded : { ...loaded, lang: parseLang(lang) };
+    const picked = findExplanations(config, rest[0]);
     if (format === "json") emit(JSON.stringify(picked, null, 2) + "\n", values.out);
     else
       emit(
-        picked.map((e) => explanationMarkdown(e)).join("\n"),
+        picked.map((e) => explanationMarkdown(e, config.lang)).join("\n"),
         values.out,
       );
     return 0;

@@ -2,7 +2,7 @@
 
 Where Unslop is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
 
-Last updated: 2026-12-07. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+Last updated: 2026-12-08. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
 
 ## Shipped
 
@@ -46,6 +46,14 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
 - [x] Content checks: same outline as the channel's recent videos (Low risk at most, calibration did not separate), title vs script, ads on this video in its own section (#90, [spec](design/specs/2026-12-07-draft-content-checks.md))
 - [x] Competitor copying: `--vs` links or an automatic search of YouTube's public search page for the title (`--no-search` turns it off); word for word, reworded and same outline against competitors' transcripts, Low risk until calibrated (#90)
 - [ ] Round 2: read the local video file (ffmpeg), its own spec
+
+### 4. Report in Vietnamese
+
+Approved 2026-12-08 ([spec](design/specs/2026-12-08-report-language.md)). Issue #98.
+
+- [x] Every sentence of the reports in one message catalog, English unchanged word for word
+- [x] Vietnamese catalog, reviewed by a native speaker: Chưa thấy lỗi, Cần sửa, Dừng lại
+- [x] `--lang vi` on the CLI, `lang` in the config and on the MCP tools; the HTML report and MCP view hold both languages with an EN | VI switch
 
 ### 2b. Full history, frames and comments without a key
 

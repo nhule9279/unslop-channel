@@ -4,7 +4,7 @@ import { parse as parseYaml } from "yaml";
 import type { Config } from "../config.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import { readTextDir } from "../ingest/files.ts";
-import { translator, type Lang } from "../i18n.ts";
+import { translator, withLang, type Lang } from "../i18n.ts";
 import { gateJudgments, attachVerdicts } from "../judgments.ts";
 import { countSeverity, resultOf, severityOf, verdictOf } from "../types.ts";
 import type { Fix, GateCheck, GateReport, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
@@ -41,7 +41,7 @@ export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[]
   const limits = [t("gate.limit.noFlags", { noFlags: t("verdict.noFlags") })];
   if (pending) limits.push(t("gate.limit.pending", { n: pending }));
   const out = checks.map((c) => ({ ...c, verdict: verdictOf(c.status), ...(severityOf(c.status) ? { severity: severityOf(c.status) } : {}) }));
-  return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: resultOf(result), counts: countSeverity(out), checks: out, judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
+  return withLang({ tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: resultOf(result), counts: countSeverity(out), checks: out, judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits } satisfies GateReport, lang);
 }
 
 function findFile(dir: string, names: string[]): string | null {
@@ -85,5 +85,5 @@ export function runGate(stage: Stage, dir: string, opts: GateOptions = {}): Gate
     checks = gateScript(input, config);
   } else if (stage === "cut") checks = gateCut(readData<CutManifest>(need(["manifest.yaml", "manifest.yml", "manifest.json"])), config);
   else throw new Error(`Unknown stage "${String(stage)}". Use pitch, script or cut.`);
-  return buildGateReport(stage, basename(dir) || dir, checks, opts.verdicts, config.lang);
+  return withLang(buildGateReport(stage, basename(dir) || dir, checks, opts.verdicts, config.lang), config.lang, (lang) => runGate(stage, dir, { ...opts, config: { ...config, lang } }));
 }

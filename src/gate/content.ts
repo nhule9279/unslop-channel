@@ -102,7 +102,7 @@ export const punctuated = (text: string, maxWordsPerSentence = 60) => sentences(
 
 /**
  * Same template as the channel's recent videos: the outline measure. Shared phrasing is the existing
- * script.repetition check. Fix first at most until calibration backs it (thresholds.outline.scored).
+ * script.repetition check. Low risk at most until calibration backs it (thresholds.outline.scored).
  */
 export function sameTemplateCheck(narration: string, previous: Doc[], config: Config): GateCheck | null {
   const { t } = tr(config);
@@ -184,8 +184,8 @@ export function verbatimShare(draft: string, other: string, runWords: number): {
 
 /**
  * The draft against competing videos on the same topic (spec item 2): word for word (quotes left out),
- * reworded (masked 5-word sequences) and the same outline. Fix first at most until calibration
- * (thresholds.competitorCopy.scored); word for word at verbatim.blockShare is the only route to Stop.
+ * reworded (masked 5-word sequences) and the same outline. Low risk at most until calibration
+ * (thresholds.competitorCopy.scored); word for word at verbatim.blockShare is the only route to High risk.
  */
 export function competitorCheck(narration: string, competitors: Competitor[], config: Config): GateCheck | null {
   if (!competitors.length) return null;
@@ -290,7 +290,7 @@ export interface TitleResult {
   promise?: string;
 }
 
-/** Does the title promise what the script delivers? Wording heuristics: Fix first at most, never Stop. */
+/** Does the title promise what the script delivers? Wording heuristics: Low risk at most, never High risk. */
 export function titleChecks(title: string, script: string, lang: Lang = "en"): TitleResult {
   const { t } = translator(lang);
   const checks: GateCheck[] = [];
@@ -379,7 +379,7 @@ function lineWith(text: string, re: RegExp): string {
 
 /**
  * Ads on this video, from the advertiser-friendly content guidelines. Its own section: never part of the
- * draft verdict, never a fix, never Stop. Context (a factual video, or one with sources) keeps topic hits
+ * draft verdict, never a fix, never High risk. Context (a factual video, or one with sources) keeps topic hits
  * in the script body from lowering the level; the title still counts.
  */
 export function adSuitability(input: { title: string; description?: string; script?: string; factual: boolean; lang?: Lang }): AdSuitability {

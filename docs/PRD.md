@@ -135,7 +135,7 @@ The draft report (#92) shows the script in timed segments (caption times, or est
 
 | Surface | What it is |
 |---|---|
-| CLI | `npx unslop-channel check ...`, `init`, `explain`, `setup` |
+| CLI | `npx unslop-channel check ...`, `init`, `explain`, `setup`. `--lang vi` gives the report in Vietnamese (R8) |
 | MCP server | `npx -y unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
 | Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders (the video gate keeps a judgment rubric). Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
 | Claude Code plugin | Marketplace manifest in the repository installs both skills and the MCP server |
@@ -316,6 +316,18 @@ Spec: [design/specs/2026-12-07-report-redesign.md](../design/specs/2026-12-07-re
 - A self-contained HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript.
 - In agents: a compact `summary` in JSON and MCP, and the report inline through MCP Apps where the host supports it.
 - Result wording (#107, approved 2026-12-08, [spec](../design/specs/2026-12-08-verdict-levels.md)): the overall result is No flags, Needs fixing or Not enough data; each finding that fired is High risk (only calibrated code rules, as Stop was) or Low risk (as Fix first was), and low risk still needs fixing. JSON keeps its field names and `level` values and adds `severity` and `counts`; `--exit-code` keeps 0, 1 and 2.
+
+### R8. Report language (approved 2026-12-08)
+
+Spec: [design/specs/2026-12-08-report-language.md](../design/specs/2026-12-08-report-language.md). Issue #98.
+
+The channel and draft reports can be read in Vietnamese with `--lang vi` (CLI, MCP, library). Language changes the words only; results are identical. Translations ship in the package, reviewed by a native speaker; no translation happens at run time. English stays the default. The HTML report and the MCP view carry both languages with a switch in the page.
+
+- `--lang en|vi` on `check` (channels, drafts and gate stages) and `explain`; `lang` in the config file; `lang` on the MCP tools. An unknown code is an error that lists the supported ones.
+- Verdicts in Vietnamese: Chưa thấy lỗi (No flags), Cần sửa (Fix first), Dừng lại (Stop).
+- JSON keeps its English field names and values (verdict, level, status) in every language, so scripts and agents read it the same way; only sentences change.
+- The HTML report holds every language in one file with an EN | VI switch made of CSS only; `--lang` picks the one shown first. Markdown, JSON and terminal output stay one language per run.
+- Error messages stay in English.
 
 ### R5. Later candidates
 

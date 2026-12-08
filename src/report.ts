@@ -1,10 +1,11 @@
 import type { ChannelReport, DraftReport, Evidence, Fix, GateReport, JudgmentItem } from "./types.ts";
 
 import { CALIBRATION_LABEL } from "./config.ts";
+import { bilingualPage } from "./bilingual.ts";
 import { renderChannelHtml } from "./report-html.ts";
 import { adCategoryText, adLevelText, adWhereText, answeredBy, answerWord, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
 import { fixFirstLine, fixLabel, levelText, resultHeadline, verdictText } from "./verdict-text.ts";
-import { LANGS, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
+import { LANGS, inLang, reportLang, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 
 /** Colours a result cell by its verdict word, in whichever language the table was written. */
 const CELL_CLASS = new Map(LANGS.flatMap((l) => {
@@ -47,7 +48,8 @@ function flaggedFirst(r: ChannelReport, lang: Lang = "en"): string | undefined {
   return r.overall.level === "review" || r.overall.level === "fail" ? fixFirstLine(r.topFixes, translator(lang).t) : undefined;
 }
 
-export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): string {
+export function channelReportMarkdown(report: ChannelReport, lang: Lang = reportLang(report)): string {
+  const r = inLang(report, lang);
   const { t } = translator(lang);
   const lines = [
     `# ${t("report.channelHeading", { title: r.channel.title })}`,
@@ -77,7 +79,8 @@ export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): stri
   return lines.join("\n") + "\n";
 }
 
-export function gateReportMarkdown(r: GateReport, lang: Lang = "en"): string {
+export function gateReportMarkdown(report: GateReport, lang: Lang = reportLang(report)): string {
+  const r = inLang(report, lang);
   const { t } = translator(lang);
   const lines = [
     `# ${t("gate.heading", { stage: r.stage, draft: r.draft })}`,
@@ -127,7 +130,7 @@ function adsMd(ads: DraftReport["ads"], t: Translator["t"]): string[] {
 }
 
 /** The first line of a draft check: which check ran and why. */
-export const draftHeadline = (r: DraftReport, lang: Lang = "en") => translator(lang).t("draft.headline", { reason: r.detected.reason });
+export const draftHeadline = (r: DraftReport, lang: Lang = reportLang(r)) => translator(lang).t("draft.headline", { reason: r.detected.reason });
 
 /** At most n words of a passage, for quoting a shared passage without reprinting the script. */
 const firstWords = (text: string, n: number) => {
@@ -135,7 +138,8 @@ const firstWords = (text: string, n: number) => {
   return w.length > n ? `${w.slice(0, n).join(" ")}…` : w.join(" ");
 };
 
-export function draftReportMarkdown(r: DraftReport, lang: Lang = "en"): string {
+export function draftReportMarkdown(report: DraftReport, lang: Lang = reportLang(report)): string {
+  const r = inLang(report, lang);
   const { t } = translator(lang);
   const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
   const h = r.history;
@@ -282,7 +286,8 @@ ${out.join("\n")}
 `;
 }
 
-export function render(report: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html", lang: Lang = "en"): string {
+export function render(built: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html", lang: Lang = reportLang(built)): string {
+  const report = inLang(built, lang);
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";
   if (report.type === "video-draft") {
     const md = draftReportMarkdown(report, lang);
@@ -291,5 +296,6 @@ export function render(report: ChannelReport | GateReport | DraftReport, format:
   const md = report.type === "channel-check" ? channelReportMarkdown(report, lang) : gateReportMarkdown(report, lang);
   if (format === "md") return md;
   if (report.type === "channel-check") return renderChannelHtml(report, { lang });
-  return markdownToHtml(md, translator(lang).t("gate.pageTitle", { draft: report.draft }), lang);
+  const gate = report;
+  return bilingualPage((l) => markdownToHtml(gateReportMarkdown(inLang(gate, l), l), translator(l).t("gate.pageTitle", { draft: gate.draft }), l), lang);
 }

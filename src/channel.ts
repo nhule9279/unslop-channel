@@ -14,7 +14,7 @@ import { sampleVideos } from "./sample.ts";
 import { countSeverity, resultOf, severityOf, verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
-import { tr } from "./i18n.ts";
+import { tr, withLang } from "./i18n.ts";
 
 /** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
 export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "still-frames", "viewer-complaints"]);
@@ -50,7 +50,7 @@ export interface InternalChannelResult {
  * config always give the same report.
  */
 export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG): ChannelReport {
-  return auditChannelInternal(snapshot, config).report;
+  return withLang(auditChannelInternal(snapshot, config).report, config.lang, (lang) => auditChannel(snapshot, { ...config, lang }));
 }
 
 export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG): InternalChannelResult {

@@ -1,5 +1,6 @@
 import type { ChannelReport, Evidence, Level } from "./types.ts";
-import { translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
+import { bilingualFragment, bilingualPage } from "./bilingual.ts";
+import { inLang, reportLang, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 import { calibrationText } from "./report.ts";
 import { fixFirstLine, resultHeadline } from "./verdict-text.ts";
 
@@ -167,7 +168,7 @@ footer{font-size:14px;color:var(--mut);padding-block:20px;border-top:1px solid v
 @media(max-width:860px){.top,.share{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.cal{grid-column:1/-1;text-align:left}table{font-size:14px}}
 .partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12);max-width:44ch}
-@media print{.share,#copyfix{display:none}}
+@media print{.share,[id$=copyfix],.langbar{display:none}}
 `;
 
 /** Draws the 1200 x 630 share card on a canvas. Browser code, kept as text so the report and the agent view share it. */
@@ -212,10 +213,15 @@ export function reportData(r: ChannelReport, date: string, t: T = en()) {
   };
 }
 
+/** The full channel report, in every language with a switch; options.lang (default: the report's) is shown first. */
 export function renderChannelHtml(r: ChannelReport, options: HtmlOptions = {}): string {
+  return bilingualPage((lang) => channelPage(inLang(r, lang), { ...options, lang }), options.lang ?? reportLang(r));
+}
+
+function channelPage(r: ChannelReport, options: HtmlOptions = {}): string {
   const thumbs = options.thumbnails ?? {};
   const date = options.date ?? today();
-  const lang = options.lang ?? "en";
+  const lang = options.lang ?? reportLang(r);
   const { t } = translator(lang);
   const s = r.summary;
   const level = r.overall.level;
@@ -303,10 +309,15 @@ draw();
  * The compact report shown inline in an agent (MCP Apps): the verdict field, one row per rule,
  * the fixes with their videos, and the actions. Same wording and data as the full report.
  */
+/** The inline channel view, in every language with a switch. */
 export function renderChannelFragment(r: ChannelReport, options: HtmlOptions = {}): string {
+  return bilingualFragment((lang) => channelFragment(inLang(r, lang), { ...options, lang }), options.lang ?? reportLang(r));
+}
+
+function channelFragment(r: ChannelReport, options: HtmlOptions = {}): string {
   const thumbs = options.thumbnails ?? {};
   const s = r.summary;
-  const { t } = translator(options.lang ?? "en");
+  const { t } = translator(options.lang ?? reportLang(r));
   const rows = r.signals
     .filter((x) => x.level !== "skipped")
     .map((x) => {

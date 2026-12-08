@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Doc, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
-import { tr, translator, type Lang } from "./i18n.ts";
+import { derive, parseLang, tr, translator, type Lang, type Msg, type MsgKey, type Params } from "./i18n.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
 import { parseHistory, withHistory } from "./gate/history.ts";
@@ -36,9 +36,16 @@ function loadVerdicts(path?: string): JudgmentVerdict[] {
 
 const withFiles = (s: ChannelSnapshot, dir?: string) => (dir ? attachTranscripts(s, dir) : s);
 
+/** The report's language: --lang, else lang in the config file, else English. An unknown code is an error. */
+function inReportLang(config: Config, lang?: string): Config {
+  return lang === undefined ? config : { ...config, lang: parseLang(lang) };
+}
+
 export interface ChannelCheckInput {
   /** Channel ID, URL or @handle. Fetched from the public feed, or the Data API when a key is set. */
   channel?: string;
+  /** The report's language (en or vi). Overrides lang in the config file. */
+  lang?: string;
   /** Path to a channel snapshot JSON file, instead of fetching. */
   snapshotPath?: string;
   /** Override the detected genre: factual, story or music. */
@@ -105,7 +112,7 @@ export function deepIds(snapshot: ChannelSnapshot, config: Config): string[] {
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {
   if (!input.channel && !input.snapshotPath) throw new Error("Give a channel (ID, URL or @handle) or a snapshot file.");
-  const loaded = loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]).config;
+  const loaded = inReportLang(loadConfig(input.configPath, input.snapshotPath ? [process.cwd(), dirname(input.snapshotPath)] : [process.cwd()]).config, input.lang);
   const config = input.genre ? resolveConfig({ ...loaded, channel: { ...loaded.channel, genre: input.genre } }) : loaded;
   const snapshot = input.snapshotPath ? withFiles(loadSnapshot(input.snapshotPath), input.transcriptsDir) : await readChannel(input, config);
   return auditChannel(snapshot, config);
@@ -117,10 +124,12 @@ export interface GateInput {
   configPath?: string;
   judgmentsPath?: string;
   previousDir?: string;
+  /** The report's language (en or vi). Overrides lang in the config file. */
+  lang?: string;
 }
 
 export function gate(input: GateInput): GateReport {
-  const { config } = loadConfig(input.configPath, [input.dir, dirname(input.dir), process.cwd()]);
+  const config = inReportLang(loadConfig(input.configPath, [input.dir, dirname(input.dir), process.cwd()]).config, input.lang);
   return runGate(input.stage, input.dir, { config, verdicts: loadVerdicts(input.judgmentsPath), previousDir: input.previousDir });
 }
 
@@ -158,6 +167,8 @@ const VIDEO_LINK = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|short
 export interface Detected {
   check: "draft" | "channel";
   reason: string;
+  /** The reason as a message, to put into words in the report's language. */
+  because: Msg;
   /** The watch page, when the target was a video link that was read. */
   page?: WatchPage;
 }
@@ -169,12 +180,13 @@ export interface Detected {
  */
 export async function detectTarget(target: string, force?: "draft" | "channel", pages: Fetcher = defaultPages(), lang: Lang = "en"): Promise<Detected> {
   const { t } = translator(lang);
-  if (force === "channel") return { check: "channel", reason: t("detect.channelFlag") };
-  if (existsSync(target)) return { check: "draft", reason: t(statSync(target).isDirectory() ? "detect.folder" : "detect.file", { target }) };
+  const said = (check: "draft" | "channel", because: Msg, page?: WatchPage): Detected => ({ check, reason: t(because.key, because.params), because, ...(page ? { page } : {}) });
+  if (force === "channel") return said("channel", { key: "detect.channelFlag" });
+  if (existsSync(target)) return said("draft", { key: statSync(target).isDirectory() ? "detect.folder" : "detect.file", params: { target } });
   const video = target.match(VIDEO_LINK)?.[1];
   if (!video) {
     if (force === "draft") throw new Error(`Not found: ${target}. A draft is a local folder, a script file or a link to an unlisted video.`);
-    return { check: "channel", reason: t("detect.channel", { target }) };
+    return said("channel", { key: "detect.channel", params: { target } });
   }
   let page: WatchPage | undefined;
   try {
@@ -183,14 +195,16 @@ export async function detectTarget(target: string, force?: "draft" | "channel", 
     throw new Error(`The video ${target} is not readable: ${e instanceof Error ? e.message : String(e)} Nothing else was tried.`);
   }
   if (!page) throw new Error(`The video ${target} is not readable: it is private, removed or needs a sign-in. Nothing else was tried.`);
-  if (force === "draft") return { check: "draft", reason: t("detect.draftFlag"), page };
-  if (page.unlisted) return { check: "draft", reason: t("detect.unlisted", { target }), page };
-  return { check: "channel", reason: t("detect.public", { target }), page };
+  if (force === "draft") return said("draft", { key: "detect.draftFlag" }, page);
+  if (page.unlisted) return said("draft", { key: "detect.unlisted", params: { target } }, page);
+  return said("channel", { key: "detect.public", params: { target } }, page);
 }
 
-export interface DraftCheckInput extends DraftFileOptions {
+export interface DraftCheckInput extends Omit<DraftFileOptions, "lang"> {
   target: string;
   configPath?: string;
+  /** The report's language (en or vi). Overrides lang in the config file. */
+  lang?: string;
   judgmentsPath?: string;
   /** The channel a local draft belongs to (--channel @handle), to compare it with what the channel published. */
   channelRef?: string;
@@ -220,7 +234,7 @@ export function draftHistoryKey(target: string, page?: WatchPage): string {
 export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const local = !input.page;
   const dirs = local ? [existsSync(input.target) && statSync(input.target).isDirectory() ? input.target : dirname(input.target), process.cwd()] : [process.cwd()];
-  const { config } = loadConfig(input.configPath, dirs);
+  const config = inReportLang(loadConfig(input.configPath, dirs).config, input.lang);
   const verdicts = [...loadVerdicts(input.judgmentsPath), ...(input.answers ?? [])];
   const declared = { ...validateDeclarations(config.draft as Record<string, unknown>, "draft in the config"), ...(input.declared ?? {}) };
   const report = await draftReport(input, local, config, verdicts, declared);
@@ -229,8 +243,13 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
   const key = draftHistoryKey(input.target, input.page);
   const runs = mode === "fresh" ? [] : parseHistory(cacheGet("draft-history", key));
   // "peek" shows the same check again (an agent passing its answers): compared like the last run, and not stored as a new one.
-  if (mode === "peek") return withHistory(report, runs.slice(0, -1), input.now ?? new Date(runs[runs.length - 1]?.at ?? Date.now())).report;
-  const { report: withRuns, file } = withHistory(report, runs, input.now ?? new Date());
+  if (mode === "peek") {
+    const at = input.now ?? new Date(runs[runs.length - 1]?.at ?? Date.now());
+    return derive(report, withHistory(report, runs.slice(0, -1), at).report, (r) => withHistory(r, runs.slice(0, -1), at).report);
+  }
+  const now = input.now ?? new Date();
+  const { report: ran, file } = withHistory(report, runs, now);
+  const withRuns = derive(report, ran, (r) => withHistory(r, runs, now).report);
   cachePut("draft-history", key, JSON.stringify(file));
   return withRuns;
 }
@@ -294,28 +313,32 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
       browserFailed = e instanceof Error ? e.message : String(e);
     }
   }
-  const { t } = tr(config);
-  const noScript = refused
-    ? t("link.captions.refused", { why: refused })
+  const noScript: Msg = refused
+    ? { key: "link.captions.refused", params: { why: refused } }
     : !page.captionTracks.length
-      ? t("link.captions.none")
+      ? { key: "link.captions.none" }
       : config.fetch.browser && !reads.noBrowser
         ? browserFailed
-          ? t("link.captions.failedWhy", { why: browserFailed })
-          : t("link.captions.failed")
-        : t("link.captions.noBrowser");
-  const extra: GateCheck[] = [];
+          ? { key: "link.captions.failedWhy", params: { why: browserFailed } }
+          : { key: "link.captions.failed" }
+        : { key: "link.captions.noBrowser" };
   let ctx: ChannelContext | undefined;
+  let thumb: string | undefined;
   if (page.channelId && !refused) {
     ctx = await channelContext(page.channelId, input, config, page.id);
-    extra.push(...compareWithChannel(page, ctx.newest, config, await draftThumbnail(page.id, input.images)));
+    thumb = await draftThumbnail(page.id, input.images);
   }
+  // What this function puts into words, in any language, from what it read once.
+  const words = (lang: Lang): Partial<DraftInput> => ({
+    ...(captions ? { script: { name: translator(lang).t("link.captionsOf", { id: page.id }), text: captions, captions: true, ...(cues?.length ? { cues } : {}) } } : {}),
+    extraChecks: ctx ? compareWithChannel(page, ctx.newest, { ...config, lang }, thumb) : [],
+  });
   const vs = input.vs ?? [];
   return {
     name: page.title ?? page.id,
-    reason: t("detect.unlisted", { target: input.target }),
+    reason: input.reason ?? { key: "detect.unlisted", params: { target: input.target } },
     link: `https://youtu.be/${page.id}`,
-    script: captions ? { name: t("link.captionsOf", { id: page.id }), text: captions, captions: true, ...(cues?.length ? { cues } : {}) } : undefined,
+    ...words(config.lang ?? "en"),
     ...(captions ? {} : { noScriptReason: noScript }),
     title: input.title,
     ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
@@ -325,7 +348,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     description: page.description,
     ...(ctx ? { channelName: ctx.name, channelSeconds: ctx.seconds } : {}),
     previous: [...(ctx?.previous ?? []), ...(input.previousDir ? [...readTextDir(input.previousDir)].map(([n, text]) => ({ ref: n, label: n, text })) : [])],
-    extraChecks: extra,
+    inLang: words,
   };
 }
 
@@ -359,9 +382,10 @@ async function channelContext(channel: string, input: DraftCheckInput, config: C
  * last few years. Each is read like a channel check reads a transcript. A refusal stops the search and
  * is named in the limits; nothing is retried.
  */
-async function competitorsFor(input: DraftCheckInput, config: Config, draft: DraftInput, ownChannelId?: string, ownVideoId?: string): Promise<{ competitors?: Competitor[]; competitorLimits: string[] }> {
-  const limits: string[] = [];
+async function competitorsFor(input: DraftCheckInput, config: Config, draft: DraftInput, ownChannelId?: string, ownVideoId?: string): Promise<{ competitors?: Competitor[]; competitorLimits: Msg[] }> {
+  const limits: Msg[] = [];
   const { t } = tr(config);
+  const note = (key: MsgKey, params?: Params) => limits.push({ key, params });
   if (!draft.script) return { competitorLimits: limits };
   const pages = input.fetcher ?? defaultPages();
   const reads = input.channel ?? {};
@@ -370,11 +394,11 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
   const linked = [...new Set(given.map((l) => l.match(VIDEO_LINK)?.[1]).filter((x): x is string => !!x))];
   let hits: Pick<SearchHit, "id" | "title">[] = linked.map((id) => ({ id, title: id }));
   // Competing videos the user named are the comparison: no search. Links that are not YouTube videos cannot be read.
-  if (given.length > linked.length) limits.push(t("vs.notYouTube", { n: given.length - linked.length }));
+  if (given.length > linked.length) note("vs.notYouTube", { n: given.length - linked.length });
   if (!hits.length && given.length) return { competitorLimits: limits };
   if (!hits.length) {
     if (!config.fetch.search || input.noSearch) {
-      limits.push(t("vs.searchOff"));
+      note("vs.searchOff");
       return { competitorLimits: limits };
     }
     const title = !draft.title?.trim() && draft.knownTitle ? draft.knownTitle.value : inferTitle(draft.script, draft.name, draft.title, draft.pitch?.workingTitle).value;
@@ -386,14 +410,14 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
     } catch (e) {
       // A refusal or a network failure: say so and go on without competitors. Never retried.
       const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
-      limits.push(t(e instanceof Refused ? "vs.searchRefused" : "vs.searchFailed", { why }));
+      note(e instanceof Refused ? "vs.searchRefused" : "vs.searchFailed", { why });
       return { competitorLimits: limits };
     }
     if (!hits.length) {
-      limits.push(t("vs.noneFound", { title, years: cc.maxAgeYears }));
+      note("vs.noneFound", { title, years: cc.maxAgeYears });
       return { competitorLimits: limits };
     }
-    limits.push(t(key ? "vs.foundApi" : "vs.foundPage", { title, list: hits.map((h) => `"${h.title}"`).join(", ") }));
+    note(key ? "vs.foundApi" : "vs.foundPage", { title, list: hits.map((h) => `"${h.title}"`).join(", ") });
   }
   const snapshot: ChannelSnapshot = { channel: { id: "competitors", title: "competing videos", url: "" }, source: "public-pages", videos: hits.map((h) => ({ id: h.id, title: h.title })) };
   let read = snapshot;
@@ -410,15 +434,15 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
     });
   } catch (e) {
     const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
-    limits.push(t(e instanceof Refused ? "vs.transcriptsRefused" : "vs.transcriptsFailed", { why }));
+    note(e instanceof Refused ? "vs.transcriptsRefused" : "vs.transcriptsFailed", { why });
   }
   const competitors: Competitor[] = read.videos.map((v) => ({ ref: v.id, label: v.title, ...(v.transcript?.trim() ? { text: v.transcript } : { unreadable: t("vs.unreadable") }) }));
   const missing = competitors.filter((c) => !c.text);
-  if (missing.length) limits.push(t("vs.missing", { list: missing.map((c) => `"${c.label}"`).join(", ") }));
+  if (missing.length) note("vs.missing", { list: missing.map((c) => `"${c.label}"`).join(", ") });
   // A silent block looks like videos without captions. Say so when reads were lost, or when none came back at all.
-  if (read.incomplete?.length) limits.push(t("vs.partial", { why: read.incomplete.join(" ") }));
+  if (read.incomplete?.length) note("vs.partial", { why: read.incomplete.join(" ") });
   else if (competitors.length >= 2 && missing.length === competitors.length)
-    limits.push(t("vs.noneRead", { n: competitors.length }));
+    note("vs.noneRead", { n: competitors.length });
   return { competitors, competitorLimits: limits };
 }
 
@@ -431,7 +455,7 @@ async function draftThumbnail(id: string, images: ImageFetcher = defaultImageFet
   }
 }
 
-/** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Fix first at most. */
+/** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Low risk at most. */
 export function compareWithChannel(page: Pick<WatchPage, "id" | "title">, published: Video[], config: Config, thumbHash?: string): GateCheck[] {
   const out: GateCheck[] = [];
   const { t } = tr(config);

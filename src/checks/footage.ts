@@ -91,7 +91,7 @@ export function reuseShares(videos: string[][], maxDistance: number): number[] {
 
 /**
  * Footage shared between a channel's own videos, measured on small preview frames.
- * A flag only, never a Stop: the thresholds are not calibrated on outcomes yet, and preview
+ * A flag only, never High risk: the thresholds are not calibrated on outcomes yet, and preview
  * frames are tiny. Still pictures are measured by the still-frames signal; the raw share of frames
  * equal to the one before (meanStillShare) stays here as a metric for calibration.
  */
@@ -115,7 +115,7 @@ export function checkFootage(videos: Video[], config: Config): CheckResult {
   const stills = usable.map((v) => stillShare(v.frames!.hashes, cfg.maxDistance));
   const meanStill = stills.reduce((s, x) => s + x, 0) / stills.length;
   const frames = usable.reduce((s, v) => s + v.frames!.hashes.length, 0);
-  // Never below "Fix first": the strength stops at 41 however much is shared.
+  // Low risk at most: the strength stops at 41 however much is shared.
   const strength = Math.max(strengthFromRatio(mean, cfg.reviewShare, 1), 41);
   const level = levelFromStrength(strength);
   const order = shares.map((x, i) => [x, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);

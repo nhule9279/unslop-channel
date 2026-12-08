@@ -46,6 +46,8 @@ Fix first: Script repetition
 
 In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
 
+The report is also in Vietnamese: `--lang vi` (or `lang: vi` in `unslop.config.yaml`, or `lang` on the MCP tools). Only the words change; the result is the same. The HTML report holds both languages with an EN | VI switch at the top, and `--lang` picks the one shown first. JSON keeps its English field names and values.
+
 Try it yourself, offline:
 
 ```bash
