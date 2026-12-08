@@ -58,10 +58,10 @@ Not a target user: someone who wants a channel to look less AI-made without chan
 
 These are requirements, not preferences. A change that breaks one is not merged.
 
-1. **Only code can say Stop.** A rule checked by code can fail a channel or block a draft. In a draft check, a reviewer's answers (agent or person) are shown beside the result and never change it (#92); in the one-stage gate commands a judgment can raise a warning, never a block. The channel check has no judgment items in the local product (see R7).
+1. **Only calibrated code rules can be High risk.** A rule checked by code can fail a channel or block a draft. In a draft check, a reviewer's answers (agent or person) are shown beside the result and never change it (#92); in the one-stage gate commands a judgment can raise a warning, never a block. The channel check has no judgment items in the local product (see R7).
 2. **Measured or judged, always labelled.** Each finding is marked as measured, hard rule or judgment.
 3. **Most serious flag wins, and there is no score.** The result is set by the most serious measured flag, not an average, because one policy area is enough to lose monetization. A weak-basis signal standing alone does not take part (see 4). No 0-100 number is shown: on matched channels it did not predict monetization (R7).
-4. **Weak basis means flag only.** A signal with weak support in published policy, or with numbers not yet checked against outcomes (title patterns, thumbnails, reused footage from preview frames, viewer complaints) can reach "Fix first" at most. It cannot reach "Stop" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Fix first".)
+4. **Weak basis means flag only.** A signal with weak support in published policy, or with numbers not yet checked against outcomes (title patterns, thumbnails, reused footage from preview frames, viewer complaints) can reach "Low risk" at most. It cannot reach "High risk" by itself. Standing alone it is shown as a note and does not set the verdict or the number: it counts when the scripts corroborate it, or when two weak-basis signals are flagged together. (Changed after the 600-channel calibration run, where one title flag moved most channels to "Low risk", now called Low risk.)
 5. **Every check ships with a false-positive test.** A legitimate channel that looks similar on the surface must pass.
 6. **No promises.** Reports say "alignment with the published policy". They never say "safe" or "guaranteed". "No flags" is not a pass.
 7. **Say so when nothing is wrong.** If no rule fires, the report says "No flags" and stops.
@@ -82,25 +82,25 @@ Question answered: "Is this channel at risk of losing monetization?"
 | `--feed-only` | Public channel feed only | About the 15 newest videos |
 | `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
 | `--from file.json` | Local snapshot | Offline |
-| `--transcripts dir` | The user's own transcript files | Win over fetched captions; allow script repetition to reach Stop |
+| `--transcripts dir` | The user's own transcript files | Win over fetched captions; allow script repetition to reach High risk |
 
 **Signals.**
 
-| Signal | Policy area | Type | Highest verdict | Basis in policy |
+| Signal | Policy area | Type | Highest severity | Basis in policy |
 |---|---|---|---|---|
-| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Fix first when thumbnails are flagged too; counts toward Stop only when scripts repeat too | Weak |
-| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Fix first at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
-| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds) | Reused Content, Generic or Repetitive Content | measured | A note by itself; Fix first at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
-| Still frames: videos that are mostly held pictures, one after another, on the same preview frames (#71) | Generic or Repetitive Content | measured | Info, "being calibrated": never changes the result. When calibration supports scoring, a note by itself and Fix first at most | Weak |
-| Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest verdict is Fix first): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Stop | Strong |
-| Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | Stop | Medium |
-| Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | Stop | Strong |
-| Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Fix first at most, with another weak signal | Weak, lowest weight |
+| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Low risk when thumbnails are flagged too; counts toward High risk only when scripts repeat too | Weak |
+| Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Low risk at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
+| Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds) | Reused Content, Generic or Repetitive Content | measured | A note by itself; Low risk at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
+| Still frames: videos that are mostly held pictures, one after another, on the same preview frames (#71) | Generic or Repetitive Content | measured | Info, "being calibrated": never changes the result. When calibration supports scoring, a note by itself and Low risk at most | Weak |
+| Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest severity is Low risk): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | High risk | Strong |
+| Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | High risk | Medium |
+| Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | High risk | Strong |
+| Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Low risk at most, with another weak signal | Weak, lowest weight |
 | Signs of real human work: outside sources per video, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources. See R5b | Bonus | measured | Never scored down. A factual channel without sources gets a note that does not change the result | Medium |
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
 
-**Output.** A one-page report in Markdown, JSON or self-contained HTML: verdict (**No flags**, **Fix first** or **Stop**) with the count of rules flagged, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not measured**, never "No flags".
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: result (**No flags**, **Needs fixing** or **Not enough data**) with the counts of high-risk and low-risk findings ("Needs fixing · 1 high risk, 2 low risk") and the count of rules flagged, a "Fix first:" line naming the most serious finding, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not enough data**, never "No flags". Each finding that fired is **High risk** or **Low risk** (#107); low risk still needs fixing.
 
 ### 6.2 Video gate
 
@@ -112,11 +112,11 @@ Question answered: "Is this video original enough to make?" One command, `check 
 | A link to an unlisted video | Draft check of its captions, title and thumbnail, compared with the channel's published videos |
 | A handle, channel ID, channel URL or public video link | Channel check (6.1) |
 
-The title comes from the script (or `--title`), and links in the script become its source list. Each stage runs when it has input and is otherwise **Not checked**, with what would let it run. Missing input never returns Stop.
+The title comes from the script (or `--title`), and links in the script become its source list. Each stage runs when it has input and is otherwise **Not checked**, with what would let it run. Missing input is never High risk.
 
-| Stage | Runs when | Stops when |
+| Stage | Runs when | High risk when |
 |---|---|---|
-| Idea | `--idea`, `--vs <competing video>` or `pitch.yaml` | Never on missing input; a vague idea or advantage is Fix first |
+| Idea | `--idea`, `--vs <competing video>` or `pitch.yaml` | Never on missing input; a vague idea or advantage is Low risk |
 | Script | There is a script | It reads a quoted source word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous`, or the channel's transcripts for an unlisted link) |
 | Cut | Facts are stated (`--voice`, `--presenter`, `--footage`, `--ai-label`, `draft.yaml`, `manifest.yaml` or `draft:` in the config) | A real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
@@ -124,8 +124,8 @@ What the tool cannot determine is a **note** with fixed wording (voice clone, re
 
 Content checks (#90, [spec](../design/specs/2026-12-07-draft-content-checks.md)):
 
-- **Same outline as the channel**: the draft against the channel's recent transcripts (`--channel @handle`, `channel.handle`, or the channel of an unlisted link). Fix first at most; calibration on the matched pairs did not separate monetized from demonetized channels.
-- **Competitor copying**: the draft against competing videos on the same topic, from `--vs` links or competitor links in `pitch.yaml`, else from a search of YouTube's public search page for the title (or `search.list` with a key). It keeps the top 5 long videos from other channels in the last 3 years. Measured word for word (quotes left out while under 40% of the script), reworded and by outline. Fix first until calibration; Stop only for word-for-word copying, and only once calibrated. The search sends the draft's title to YouTube; `--no-search` or `fetch.search: false` turns it off; a refusal is named and not retried.
+- **Same outline as the channel**: the draft against the channel's recent transcripts (`--channel @handle`, `channel.handle`, or the channel of an unlisted link). Low risk at most; calibration on the matched pairs did not separate monetized from demonetized channels.
+- **Competitor copying**: the draft against competing videos on the same topic, from `--vs` links or competitor links in `pitch.yaml`, else from a search of YouTube's public search page for the title (or `search.list` with a key). It keeps the top 5 long videos from other channels in the last 3 years. Measured word for word (quotes left out while under 40% of the script), reworded and by outline. Low risk until calibration; High risk only for word-for-word copying, and only once calibrated. The search sends the draft's title to YouTube; `--no-search` or `fetch.search: false` turns it off; a refusal is named and not retried.
 - **Title vs script**: a promised count ("Top 10") against the script's numbered items, and the title's key words against the script.
 - **Ads on this video**: an estimate under the advertiser-friendly guidelines, English only, in its own section. It never changes the result.
 
@@ -190,7 +190,7 @@ Goal: close the first part of gap 1. Thumbnails are metadata the policy page say
 What shipped:
 
 - Compares the channel's thumbnails with a 64-bit perceptual hash. No model. The picture is not saved.
-- Type: measured. Highest verdict: **Fix first**. Basis: weak (no official example names thumbnail patterns), so it can never reach Stop by itself, and it is cleared when transcripts show the scripts differ.
+- Type: measured. Highest severity: **Low risk**. Basis: weak (no official example names thumbnail patterns), so it can never reach High risk by itself, and it is cleared when transcripts show the scripts differ.
 - Reports counts and the look-alike group as evidence.
 - The same font, colours and logo on a different picture each time is branding and passes.
 - Thresholds live in `src/config.ts` (`thumbnailSimilarity`) and are printed by `explain`.
@@ -238,7 +238,7 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
   - **Could not be read.** A file was provided but could not be parsed or matched to a video.
   - **No speech.** The video has no narration to compare. Script repetition does not apply.
 - When fewer than two of the sampled videos have a transcript, the script repetition line reads "Not measured" and gives the count and the reason.
-- Automatic captions are noisy. Thresholds must be recalibrated on auto-generated text before script repetition from fetched captions is allowed to reach Stop, and the false-positive tests must include two different scripts on the same topic as auto-captions.
+- Automatic captions are noisy. Thresholds must be recalibrated on auto-generated text before script repetition from fetched captions is allowed to reach High risk, and the false-positive tests must include two different scripts on the same topic as auto-captions.
 - The fetcher is isolated in `src/ingest/`, with its own tests, so a change on YouTube's side breaks one module and degrades to "could not be fetched".
 
 **Documentation that must change in the same release:**
@@ -285,7 +285,7 @@ Goal: close gap 7. Serve creators who use ChatGPT or Claude on the web.
 - Accounts and billing exist only on this surface. The CLI never asks for either.
 - Privacy statement written for this surface: what the server receives, what is kept for the account and for how long, and that channel data is not sold or used for anything but the report. The "runs on your machine" claim stays true for the CLI and must not be made for the hosted endpoint.
 - Abuse limits: rate limit per client, and a cap on channel size per request.
-- Hosted only (decided 2026-12-07): the channel judgment questions (could you tell the videos apart, does each video add something, is the material the channel's own, repeated emotional formula, title promise, presenter identity, synthetic content disclosure), answered by the service's AI with the videos it looked at. Shown apart from measured results, labelled as AI judgment, and never able to return Stop. Needs its own spec before any work.
+- Hosted only (decided 2026-12-07): the channel judgment questions (could you tell the videos apart, does each video add something, is the material the channel's own, repeated emotional formula, title promise, presenter identity, synthetic content disclosure), answered by the service's AI with the videos it looked at. Shown apart from measured results, labelled as AI judgment, and never able to return High risk. Needs its own spec before any work.
 - The same golden and calibration tests run against the hosted build before each deploy.
 - Open questions: whose YouTube API quota it uses and where it is hosted. Pricing and plans are not part of this document.
 
@@ -315,6 +315,7 @@ Spec: [design/specs/2026-12-07-report-redesign.md](../design/specs/2026-12-07-re
 - The channel judgment questions leave the local product. They belong to the hosted version (R4), answered by the service's AI. The video gate keeps its judgment items.
 - A self-contained HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript.
 - In agents: a compact `summary` in JSON and MCP, and the report inline through MCP Apps where the host supports it.
+- Result wording (#107, approved 2026-12-08, [spec](../design/specs/2026-12-08-verdict-levels.md)): the overall result is No flags, Needs fixing or Not enough data; each finding that fired is High risk (only calibrated code rules, as Stop was) or Low risk (as Fix first was), and low risk still needs fixing. JSON keeps its field names and `level` values and adds `severity` and `counts`; `--exit-code` keeps 0, 1 and 2.
 
 ### R5. Later candidates
 

@@ -5,9 +5,9 @@ Everything in this folder is fictional and exists to demonstrate and test the en
 | Path | What it shows |
 |---|---|
 | `channels/original-channel.json` | "Tidepool Atlas": question-led titles (four start with "Why"), distinct scripts, cited sources. No flags. |
-| `channels/templated-channel.json` | "Cosmic Countdown": one outline with the planet swapped, uploaded minutes apart. Stop. |
+| `channels/templated-channel.json` | "Cosmic Countdown": one outline with the planet swapped, uploaded minutes apart. Needs fixing, mostly high risk. |
 | `drafts/good-draft/` | A draft with no flags at the pitch, script and cut stages. |
-| `drafts/slop-draft/` | A draft that gets Stop at all three stages. |
+| `drafts/slop-draft/` | A draft that needs fixing at all three stages, with high-risk findings in each. |
 | `AGENTS-snippet.md` | A paragraph to paste into your production repo's `AGENTS.md` or `CLAUDE.md`. |
 
 ```bash

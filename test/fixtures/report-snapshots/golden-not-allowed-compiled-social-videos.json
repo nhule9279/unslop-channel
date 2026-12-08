@@ -5,7 +5,11 @@
   "stage": "cut",
   "draft": "compiled-social-videos",
   "result": "block",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 1,
+    "low": 1
+  },
   "checks": [
     {
       "id": "cut.reuse",
@@ -26,7 +30,8 @@
         "outsideShare": 0.98,
         "totalSeconds": 490
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.rights",
@@ -63,7 +68,8 @@
       "message": "Voice: none.",
       "fix": "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
       "evidence": [],
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "cut.look",
@@ -114,6 +120,7 @@
       "title": "Share of reused footage",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Put your own narration or commentary over the footage, edit it substantively, or replace it with original material, then mark those segments transformed: true. A license does not change this: the reused content policy applies even when you have permission.",
       "evidence": [
         {
@@ -129,6 +136,7 @@
       "title": "The channel's own voice",
       "kind": "measured",
       "level": "review",
+      "severity": "low",
       "fix": "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
       "evidence": []
     }

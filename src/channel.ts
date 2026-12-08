@@ -11,7 +11,7 @@ import { checkScripts, MIN_SCRIPT_WORDS } from "./checks/scripts.ts";
 import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { sampleVideos } from "./sample.ts";
-import { verdictOf } from "./types.ts";
+import { countSeverity, resultOf, severityOf, verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
 import { tr } from "./i18n.ts";
@@ -25,7 +25,7 @@ export function rankFixes(signals: CheckResult[]): Fix[] {
   const candidates: Omit<Fix, "rank">[] = [];
   for (const s of signals) {
     if (!s.fix) continue;
-    candidates.push({ signalId: s.id, title: s.title, kind: s.kind, level: s.level, fix: s.fix, evidence: s.evidence.slice(0, 3) });
+    candidates.push({ signalId: s.id, title: s.title, kind: s.kind, level: s.level, ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), fix: s.fix, evidence: s.evidence.slice(0, 3) });
   }
   const strengthOf = (id: string) => signals.find((s) => s.id === id)?.strength ?? 50;
   return candidates
@@ -66,12 +66,12 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const { t } = tr(config);
   const noFlags = t("verdict.noFlags");
   // Captions read from YouTube can be automatic: words misheard, names not always capitalised, so names are masked less reliably than in a script file.
-  // Until the thresholds are checked against such text, a result built on it can ask for a fix but cannot say Stop.
+  // Until the thresholds are checked against such text, a result built on it can ask for a fix but cannot be High risk.
   const fetched = withScript.filter((v) => v.transcriptSource && v.transcriptSource !== "file").length;
   if (fetched && scripts.level === "fail") {
     scripts.level = "review";
     scripts.strength = Math.max(scripts.strength ?? 0, 41);
-    scripts.summary += " " + t("channel.captionsCap", { fixFirst: t("verdict.fixFirst"), stop: t("verdict.stop") });
+    scripts.summary += " " + t("channel.captionsCap", { low: t("severity.low"), high: t("severity.high") });
   }
   const lookedFor = snapshot.videos.filter((v) => v.transcriptStatus);
   const notMeasured =
@@ -89,7 +89,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
   const genre = detectGenre(recent, config.channel.genre, config.lang);
   const footage = creditHint(checkFootage(recent, config), recent, genre.genre, config.lang);
-  const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
+  const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
 
   // A hint in the title finding, never a result: code cannot tell whether a video keeps its promise.
   const promises = recent.filter((v) => STRONG_PROMISE.test(v.title));
@@ -108,6 +108,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     const lone = weakFlags[0]!;
     lone.level = "info";
     lone.verdict = verdictOf("info");
+    delete lone.severity;
     lone.summary += " " + t("channel.noteOnly");
     asNote.add(lone.id);
   }
@@ -116,6 +117,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     if (s.id === "human-signals" && s.level === "review") {
       s.level = "info";
       s.verdict = verdictOf("info");
+      delete s.severity;
       s.summary += " " + t("channel.noteOnly");
       asNote.add(s.id);
     }
@@ -138,7 +140,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   if (snapshot.source === "public-pages") limits.push(t("channel.limit.publicPages", { n: snapshot.videos.length }));
   for (const note of snapshot.notes ?? []) limits.push(note);
   if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} ${t("channel.limit.titlesFlagOnly")}` : t("channel.limit.noTranscripts"));
-  else if (fetched) limits.push(t("channel.limit.captions", { n: docs.length, k: fetched, fixFirst: t("verdict.fixFirst") }));
+  else if (fetched) limits.push(t("channel.limit.captions", { n: docs.length, k: fetched, low: t("severity.low") }));
   if (thumbnails.level === "skipped") limits.push(t("channel.limit.noThumbnails"));
 
   const notes = signals.filter((s) => asNote.has(s.id) && s.level === "info");
@@ -157,12 +159,14 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const measured = enough ? signals.filter((s) => s.strength !== null && s.level !== "skipped") : [];
   const flagged = measured.filter((s) => s.level === "review" || s.level === "fail");
   const videoUrl = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://youtu.be/${ref}` : undefined);
+  const counts = countSeverity(flagged);
   const summaryObj: ChannelSummary = {
-    verdict: verdictOf(level),
+    verdict: resultOf(level),
+    counts,
     ...(partialReasons ? { partial: partialReasons } : {}),
     rulesMeasured: measured.length,
     rulesFlagged: flagged.length,
-    flagged: flagged.map((s) => ({ rule: s.id, title: s.title, result: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}), evidence: s.evidence.slice(0, 3).map((e) => ({ ...e, ...(videoUrl(e.ref) ? { url: videoUrl(e.ref) } : {}) })) })),
+    flagged: flagged.map((s) => ({ rule: s.id, title: s.title, result: verdictOf(s.level), severity: severityOf(s.level)!, ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}), evidence: s.evidence.slice(0, 3).map((e) => ({ ...e, ...(videoUrl(e.ref) ? { url: videoUrl(e.ref) } : {}) })) })),
     fixes: topFixes.map((f) => `${f.title}: ${f.fix}`),
     read: {
       videosListed: snapshot.videos.length,
@@ -176,12 +180,13 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     tool: "unslop-channel",
     version: VERSION,
     type: "channel-check",
-    verdict: verdictOf(level),
+    verdict: resultOf(level),
+    counts,
     channel: snapshot.channel,
     dataSource: snapshot.source,
     videosAnalyzed: recent.length,
     transcriptsAnalyzed: docs.length,
-    overall: { verdict: verdictOf(level), level, worstSignal: worst?.id ?? null, summary },
+    overall: { verdict: resultOf(level), level, worstSignal: worst?.id ?? null, summary },
     summary: summaryObj,
     signals: publicSignals,
     topFixes,

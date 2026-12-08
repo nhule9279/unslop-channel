@@ -58,7 +58,8 @@ test("every measured rule says how far calibration backs it, and still frames ar
 
 test("the summary for agents names the verdict, the flagged rules with links and the fixes", () => {
   const r = auditChannel(snap("templated-channel.json"));
-  assert.equal(r.summary.verdict, "Stop");
+  assert.equal(r.summary.verdict, "Needs fixing");
+  assert.ok(r.summary.counts.high > 0);
   assert.ok(r.summary.rulesFlagged >= 3 && r.summary.rulesFlagged <= r.summary.rulesMeasured);
   assert.deepEqual(r.summary.fixes.length, 3);
   assert.ok(r.summary.flagged.every((f) => f.evidence.length > 0 && f.evidence.length <= 3));
@@ -110,7 +111,7 @@ test("reports render as markdown, json and html and never promise an outcome", (
   assert.match(md, /## Fix these first/);
   assert.match(md, /Not affiliated with YouTube/);
   assert.doesNotMatch(md, /safe from|probability|\bPASS\b/i);
-  assert.match(md, /\*\*Stop\*\*/);
+  assert.match(md, /\*\*Needs fixing · \d+ high risk/);
   assert.match(md, /12 of 12 recent titles/);
   assert.match(md, /measured rules flagged/);
   assert.match(md, /Backed by calibration/);
@@ -148,7 +149,7 @@ test("a channel with no videos, or fewer than five, gets no verdict", () => {
   for (const n of [0, 1, 4]) {
     const r = auditChannel({ channel: { id: "x", title: "Tiny" }, source: "file", videos: plain(n) });
     assert.equal(r.overall.level, "skipped", `${n} videos`);
-    assert.equal(r.overall.verdict, "Not measured");
+    assert.equal(r.overall.verdict, "Not enough data");
     assert.equal(r.summary.rulesMeasured, 0);
     assert.match(r.overall.summary, /Not enough data/);
     assert.match(r.limits[0]!, /Not enough data/);
@@ -164,7 +165,7 @@ test("one weak signal alone is a note and does not set the result; two weak sign
   assert.match(t.summary, /On its own this is a note/);
   assert.equal(alone.overall.level, "pass");
   assert.match(alone.overall.summary, /One note to read: title templating/);
-  // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Fix first.
+  // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Needs fixing, with low risk only.
   const both = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled.map((v) => ({ ...v, thumbnailHash: "00ff00ff00ff00ff" })) });
   assert.equal(both.signals.find((s) => s.id === "title-templating")!.level, "review");
   assert.equal(both.overall.level, "review");
@@ -189,7 +190,7 @@ test("a saved snapshot keeps what YouTube blocked, so checking it later is still
   writeFileSync(file, JSON.stringify({ ...snap("original-channel.json"), incomplete: ["the upload history: YouTube answered HTTP 429."] }));
   const report = auditChannel(loadSnapshot(file));
   assert.equal(report.partial, true);
-  assert.equal(report.verdict, "Not measured");
+  assert.equal(report.verdict, "Not enough data");
   assert.match(render(report, "md"), /> \*\*Partial check:\*\*/);
   assert.match(render(report, "html"), /Partial check/);
 });
@@ -229,11 +230,12 @@ test("with scoring on, still frames standing alone are a note and leave the resu
   assert.match(music.signals.find((x) => x.id === "still-frames")!.summary, /not used for music channels/);
 });
 
-test("with scoring on, still frames corroborated by repeating scripts count, and never reach Stop (#71)", () => {
+test("with scoring on, still frames corroborated by repeating scripts count, and never reach High risk (#71)", () => {
   const base = snap("templated-channel.json");
   const r = auditChannel({ ...base, videos: base.videos.map((v, i) => ({ ...v, frames: slideFrames(i) })) }, SCORED);
   const s = r.signals.find((x) => x.id === "still-frames")!;
   assert.equal(s.level, "review");
-  assert.equal(s.verdict, "Fix first");
+  assert.equal(s.verdict, "Low risk");
+  assert.equal(s.severity, "low");
   assert.ok(r.topFixes.length <= 3);
 });

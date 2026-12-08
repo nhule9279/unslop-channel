@@ -5,7 +5,11 @@
   "stage": "cut",
   "draft": "fake-celebrity-death",
   "result": "block",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 2,
+    "low": 0
+  },
   "checks": [
     {
       "id": "cut.reuse",
@@ -38,7 +42,8 @@
       "message": "The cut contains a generated likeness of a real person.",
       "fix": "Use rights-checked archival material, or hide or turn away the face.",
       "evidence": [],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.disclosure",
@@ -48,7 +53,8 @@
       "message": "The video has realistic synthetic content, and the altered-content disclosure is not turned on.",
       "fix": "Turn on the altered or synthetic content disclosure when you upload.",
       "evidence": [],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.voice",
@@ -108,6 +114,7 @@
       "title": "No generated likeness of a real person",
       "kind": "hard-rule",
       "level": "fail",
+      "severity": "high",
       "fix": "Use rights-checked archival material, or hide or turn away the face.",
       "evidence": []
     },
@@ -117,6 +124,7 @@
       "title": "Synthetic content disclosure",
       "kind": "hard-rule",
       "level": "fail",
+      "severity": "high",
       "fix": "Turn on the altered or synthetic content disclosure when you upload.",
       "evidence": []
     }

@@ -2,20 +2,17 @@ import type { ChannelReport, DraftReport, Evidence, Fix, GateReport, JudgmentIte
 
 import { CALIBRATION_LABEL } from "./config.ts";
 import { renderChannelHtml } from "./report-html.ts";
-import { adCategoryText, adLevelText, adWhereText, answeredBy, answerWord, changedMetrics, clock, draftHeadlineText, renderDraftHtml, withoutStop } from "./report-draft-html.ts";
-import { verdictOf } from "./types.ts";
+import { adCategoryText, adLevelText, adWhereText, answeredBy, answerWord, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
+import { fixFirstLine, fixLabel, levelText, resultHeadline, verdictText } from "./verdict-text.ts";
 import { LANGS, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 
 /** Colours a result cell by its verdict word, in whichever language the table was written. */
 const CELL_CLASS = new Map(LANGS.flatMap((l) => {
   const { t } = translator(l);
-  return [[t("verdict.noFlags"), "pass"], [t("verdict.fixFirst"), "warn"], [t("verdict.stop"), "block"]] as [string, string][];
+  return [[t("verdict.noFlags"), "pass"], [t("verdict.needsFixing"), "warn"], [t("severity.low"), "warn"], [t("severity.high"), "block"]] as [string, string][];
 }));
 
-const VERDICT_KEY: Record<string, MsgKey> = { "No flags": "verdict.noFlags", "Fix first": "verdict.fixFirst", Stop: "verdict.stop", Info: "verdict.info", "Not measured": "verdict.notMeasured", "Not checked": "verdict.notChecked" };
-/** A verdict value (always English in the data) in the reader's language. */
-export const verdictText = (v: string, t: Translator["t"] = translator().t) => (VERDICT_KEY[v] ? t(VERDICT_KEY[v]!) : v);
-const levelText = (level: string, t: Translator["t"]) => verdictText(verdictOf(level as never), t);
+export { verdictText };
 const KIND_KEY: Record<string, MsgKey> = { measured: "kind.measured", "hard-rule": "kind.hardRule", judgment: "kind.judgment" };
 const kindText = (kind: string, t: Translator["t"]) => (KIND_KEY[kind] ? t(KIND_KEY[kind]!) : kind);
 const CALIBRATION_KEY: Record<string, MsgKey> = { backed: "calib.backed", early: "calib.early", "policy-rule": "calib.policyRule", "not-yet": "calib.notYet", "being-calibrated": "calib.beingCalibrated" };
@@ -32,7 +29,7 @@ function fixesMd(fixes: Fix[], t: Translator["t"] = translator().t): string[] {
   if (!fixes.length) return [t("report.nothingToFix")];
   const out: string[] = [];
   for (const f of fixes) {
-    out.push(`${f.rank}. **${f.title}** (${levelText(f.level, t)}, ${kindText(f.kind, t)}): ${f.fix}`);
+    out.push(`${f.rank}. **${f.title}** (${fixLabel(f, t)}, ${kindText(f.kind, t)}): ${f.fix}`);
     for (const e of f.evidence) out.push(`   - ${evidenceLine(e)}`);
   }
   return out;
@@ -41,8 +38,13 @@ function fixesMd(fixes: Fix[], t: Translator["t"] = translator().t): string[] {
 function judgmentsMd(items: JudgmentItem[], t: Translator["t"] = translator().t): string[] {
   const out = [`| ${t("dmd.col.question")} | ${t("gate.col.verdict")} | ${t("dmd.col.note")} |`, "|---|---|---|"];
   for (const j of items)
-    out.push(`| ${j.title}${j.trigger ? ` ${t("gate.flaggedByEngine")}` : ""} | ${j.verdict ? t(j.verdict.verdict === "pass" ? "verdict.noFlags" : "verdict.fixFirst") : t("gate.notAnswered")} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
+    out.push(`| ${j.title}${j.trigger ? ` ${t("gate.flaggedByEngine")}` : ""} | ${j.verdict ? t(j.verdict.verdict === "pass" ? "verdict.noFlags" : "verdict.needsFixing") : t("gate.notAnswered")} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
   return out;
+}
+
+/** The "Fix first: <finding>" line under a channel result that needs fixing. */
+function flaggedFirst(r: ChannelReport, lang: Lang = "en"): string | undefined {
+  return r.overall.level === "review" || r.overall.level === "fail" ? fixFirstLine(r.topFixes, translator(lang).t) : undefined;
 }
 
 export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): string {
@@ -50,7 +52,8 @@ export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): stri
   const lines = [
     `# ${t("report.channelHeading", { title: r.channel.title })}`,
     "",
-    `**${verdictText(r.overall.verdict, t)}** · ${r.summary.rulesMeasured ? `${t("report.rulesFlagged", { k: r.summary.rulesFlagged, n: r.summary.rulesMeasured })} · ` : ""}${t("report.counts", { videos: r.videosAnalyzed, transcripts: r.transcriptsAnalyzed, source: r.dataSource })}`,
+    `**${resultHeadline(r.overall.verdict, r.counts, t)}** · ${r.summary.rulesMeasured ? `${t("report.rulesFlagged", { k: r.summary.rulesFlagged, n: r.summary.rulesMeasured })} · ` : ""}${t("report.counts", { videos: r.videosAnalyzed, transcripts: r.transcriptsAnalyzed, source: r.dataSource })}`,
+    ...(flaggedFirst(r, lang) ? ["", flaggedFirst(r, lang)!] : []),
     ...(r.partial ? ["", `> **${t("report.partialLabel")}** ${t("report.partialText", { reasons: r.partialReasons!.join(" ") })}`] : []),
     "",
     r.overall.summary,
@@ -79,7 +82,8 @@ export function gateReportMarkdown(r: GateReport, lang: Lang = "en"): string {
   const lines = [
     `# ${t("gate.heading", { stage: r.stage, draft: r.draft })}`,
     "",
-    `**${verdictText(r.verdict, t)}**${r.result === "pass" ? ` · ${t("gate.noneFired")}` : ""}`,
+    `**${resultHeadline(r.verdict, r.counts, t)}**${r.result === "pass" ? ` · ${t("gate.noneFired")}` : ""}`,
+    ...(r.result !== "pass" && fixFirstLine(r.topFixes, t) ? ["", fixFirstLine(r.topFixes, t)!] : []),
     "",
     `## ${t("report.fixFirst")}`,
     "",
@@ -144,7 +148,7 @@ export function draftReportMarkdown(r: DraftReport, lang: Lang = "en"): string {
         const where = f.where ? `${clock(f.where.at, f.where.estimated)} · ` : "";
         const m = f.where?.match;
         const match = m ? ` ${t("dmd.matches", { video: videoLink(m.ref) ? `[${m.label}](${videoLink(m.ref)})` : `"${m.label}"`, at: atMatch(m.at, m.estimated) })}` : "";
-        return [`${f.rank}. **${where}${f.title}** (${levelText(f.level, t)}, ${kindText(f.kind, t)}): ${f.fix}${match}`, ...(m ? [] : f.evidence.map((e) => `   - ${evidenceLine(e)}`))];
+        return [`${f.rank}. **${where}${f.title}** (${fixLabel(f, t)}, ${kindText(f.kind, t)}): ${f.fix}${match}`, ...(m ? [] : f.evidence.map((e) => `   - ${evidenceLine(e)}`))];
       })
     : [t("dh.frag.nothing")];
   const shared = marks.filter((m) => m.kind === "shared");
@@ -175,7 +179,7 @@ export function draftReportMarkdown(r: DraftReport, lang: Lang = "en"): string {
     "",
     `${draftHeadline(r, lang)}.${r.inputs.title ? ` ${t("dmd.title", { title: r.inputs.title.value, from: TITLE_FROM_KEY[r.inputs.title.from] ? t(TITLE_FROM_KEY[r.inputs.title.from]!) : r.inputs.title.from })}` : ""}`,
     "",
-    `**${verdictText(r.verdict, t)}** · ${withoutStop(draftHeadlineText({ ...r, history: undefined }, lang), t)}${r.result === "pass" ? ` · ${t("dmd.noneFired")}` : r.result === "skipped" ? ` · ${t("dmd.nothingChecked")}` : ""}`,
+    `**${resultHeadline(r.verdict, r.counts, t)}** · ${draftHeadlineText({ ...r, history: undefined }, lang)}${r.result === "pass" ? ` · ${t("dmd.noneFired")}` : r.result === "skipped" ? ` · ${t("dmd.nothingChecked")}` : ""}`,
     ...(m && m.sharedShare !== null ? ["", `${t("dmd.phrasing", { pct: Math.round((1 - m.sharedShare) * 100), n: m.compared })}${m.sharedShare && m.sharedWith ? `; ${t("dmd.sharedMost", { pct: Math.round(m.sharedShare * 100), label: m.sharedWith.label })}` : ""}.`] : []),
     "",
     ...sheet,

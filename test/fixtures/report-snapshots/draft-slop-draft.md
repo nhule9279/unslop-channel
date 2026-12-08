@@ -2,17 +2,17 @@
 
 Draft check: snapshot. Title: "Top 10 Facts About Saturn That Will Blow Your Mind" (from the pitch).
 
-**Stop** · 9 rules stop this draft
+**Needs fixing · 9 high risk, 6 low risk** · Fix first: A concrete advantage is named
 
-- Idea: Stop
-- Script: Stop
-- Cut: Stop
+- Idea: Needs fixing
+- Script: Needs fixing
+- Cut: Needs fixing
 
 ## Fix these first
 
-1. **A concrete advantage is named** (Stop, measured): Name one concrete way this video beats the closest ones: a new angle, stronger content, clearly better craft, or newer information. If you cannot, drop the topic or change the angle.
-2. **Source table** (Stop, measured): Keep one row per fact: the claim, the source, a link, whether you read the full text, and the original wording.
-3. **Research goes beyond the obvious page** (Stop, measured): Follow the references to the primary material: papers, datasets, archives, interviews, official records.
+1. **A concrete advantage is named** (High risk, measured): Name one concrete way this video beats the closest ones: a new angle, stronger content, clearly better craft, or newer information. If you cannot, drop the topic or change the angle.
+2. **Source table** (High risk, measured): Keep one row per fact: the claim, the source, a link, whether you read the full text, and the original wording.
+3. **Research goes beyond the obvious page** (High risk, measured): Follow the references to the primary material: papers, datasets, archives, interviews, official records.
 
 ## Notes (they never change the result)
 
@@ -23,27 +23,27 @@ Draft check: snapshot. Title: "Top 10 Facts About Saturn That Will Blow Your Min
 
 | Check | Result | Type | What was found |
 |---|---|---|---|
-| One clear idea | Fix first | measured | The idea runs to 3 sentence(s) and 12 words. It should fit in one sentence of 40 words or fewer. |
-| Not a plain recap | Fix first | measured | "Top 10 Facts About Saturn That Will Blow Your Mind" reads as a list or recap. That format is allowed when each video has its own focus, and it is also the easiest one to make interchangeable. |
+| One clear idea | Low risk | measured | The idea runs to 3 sentence(s) and 12 words. It should fit in one sentence of 40 words or fewer. |
+| Not a plain recap | Low risk | measured | "Top 10 Facts About Saturn That Will Blow Your Mind" reads as a list or recap. That format is allowed when each video has its own focus, and it is also the easiest one to make interchangeable. |
 | Closest existing videos are listed | Not checked | measured | No competing videos were given. Pass --vs <link> for each of the 1-3 closest videos. |
-| A concrete advantage is named | Stop | measured | Advantage type must be one of: new-angle, stronger-content, better-craft, newer-information. |
+| A concrete advantage is named | High risk | measured | Advantage type must be one of: new-angle, stronger-content, better-craft, newer-information. |
 | Swap test is answered | Not checked | measured | The swap test was not answered (pitch.yaml or draft.yaml). |
-| Source table | Stop | measured | 1 sourced fact(s), 1 with a link; at least 3 are expected. |
-| Research goes beyond the obvious page | Stop | measured | Every source is a general encyclopedia page. |
-| Sources were read in full | Fix first | measured | 0 of 1 sources are marked as checked against the full text. |
-| Figures in the script appear in the source table | Fix first | measured | 3 figure(s) in the narration are not in any source row: 10, 40, 146. |
-| Sources are rewritten, not read out | Stop | measured | 41% of the narration is copied word for word from source quotes. |
-| No invented expert | Stop | hard rule | The narration speaks as a professional ("As a doctor") on a health topic. |
-| Stock phrases | Fix first | measured | Stock phrases found: "delve", "tapestry", "testament to", "buckle up", "the answer might surprise you", "in today's video". |
+| Source table | High risk | measured | 1 sourced fact(s), 1 with a link; at least 3 are expected. |
+| Research goes beyond the obvious page | High risk | measured | Every source is a general encyclopedia page. |
+| Sources were read in full | Low risk | measured | 0 of 1 sources are marked as checked against the full text. |
+| Figures in the script appear in the source table | Low risk | measured | 3 figure(s) in the narration are not in any source row: 10, 40, 146. |
+| Sources are rewritten, not read out | High risk | measured | 41% of the narration is copied word for word from source quotes. |
+| No invented expert | High risk | hard rule | The narration speaks as a professional ("As a doctor") on a health topic. |
+| Stock phrases | Low risk | measured | Stock phrases found: "delve", "tapestry", "testament to", "buckle up", "the answer might surprise you", "in today's video". |
 | Length and pacing | Info | measured | 91 words, about 0.6 minutes at 150 words per minute, in 2 section(s). |
 | The script has as many items as the title promises | Info | measured | The title promises 10; the script does not clearly number its items, so the count was not compared. |
 | The script talks about what the title names | No flags | measured | Key words of the title found in the script: 1 of 1. |
 | Not the channel's outline with the subject swapped | Not checked | measured | No channel to compare with. Pass --channel @handle, set channel.handle in unslop.config.yaml, or pass --previous with earlier scripts. |
-| Share of reused footage | Stop | measured | 100% of the running time is stock or third-party footage with no narration, commentary or substantive editing of your own (100% is outside footage in total). |
-| Rights to outside material | Stop | hard rule | 1 third-party segment(s) have no license or permission recorded. |
-| No generated likeness of a real person | Stop | hard rule | The cut contains a generated likeness of a real person. |
-| Synthetic content disclosure | Stop | hard rule | The video has realistic synthetic content, and the altered-content disclosure is not turned on. |
-| The channel's own voice | Fix first | measured | The narration uses a default stock AI voice. |
+| Share of reused footage | High risk | measured | 100% of the running time is stock or third-party footage with no narration, commentary or substantive editing of your own (100% is outside footage in total). |
+| Rights to outside material | High risk | hard rule | 1 third-party segment(s) have no license or permission recorded. |
+| No generated likeness of a real person | High risk | hard rule | The cut contains a generated likeness of a real person. |
+| Synthetic content disclosure | High risk | hard rule | The video has realistic synthetic content, and the altered-content disclosure is not turned on. |
+| The channel's own voice | Low risk | measured | The narration uses a default stock AI voice. |
 | The channel's own look | Not checked | measured | Whether the cut follows the channel's style guide was not stated. |
 | Recorded human sign-offs | Info | measured | No sign-offs recorded. A dated approval at each stage is the simplest proof that a person is accountable for the video. |
 

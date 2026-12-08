@@ -78,7 +78,7 @@ test("both report types expose verdict the same way", () => {
   const channel = auditChannel(loadSnapshot(root("examples/channels/templated-channel.json")));
   const gate = runGate("cut", root("examples/drafts/slop-draft"));
   assert.equal(channel.verdict, channel.overall.verdict);
-  assert.equal(channel.verdict, "Stop");
-  assert.equal(gate.verdict, "Stop");
+  assert.equal(channel.verdict, "Needs fixing");
+  assert.equal(gate.verdict, "Needs fixing");
   assert.ok(channel.signals.every((s) => s.verdict) && gate.checks.every((c) => c.verdict));
 });

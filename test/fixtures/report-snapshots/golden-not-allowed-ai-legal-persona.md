@@ -1,16 +1,18 @@
 # Unslop channel check: Counsel Kay Explains (fictional)
 
-**Stop** · 2 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+**Needs fixing · 2 high risk** · 2 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+
+Fix first: Expert persona on sensitive topics
 
 Most serious: expert persona on sensitive topics.
 
 ## Fix these first
 
-1. **Expert persona on sensitive topics** (Stop, hard rule): Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.
+1. **Expert persona on sensitive topics** (High risk, hard rule): Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.
    - The Contract Clause That Is Never Enforceable (legal topic with the wording "I'm a lawyer")
    - How to Win a Court Case Without an Attorney (legal topic with the wording "I'm a lawyer")
    - Visa Application Denied? Do This (legal topic with the wording "I'm a lawyer")
-2. **Script repetition** (Stop, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+2. **Script repetition** (High risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Custody Rules Every Parent Gets Wrong" and "How to Win a Court Case Without an Attorney" (36% of masked 5-word sequences are shared)
    - "Visa Application Denied? Do This" and "How to Win a Court Case Without an Attorney" (36% of masked 5-word sequences are shared)
    - "Custody Rules Every Parent Gets Wrong" and "Visa Application Denied? Do This" (36% of masked 5-word sequences are shared)
@@ -24,9 +26,9 @@ Most serious: expert persona on sensitive topics.
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
 | Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | Stop | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked. |
+| Script repetition | High risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked. |
 | Mass-production patterns | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
-| Expert persona on sensitive topics | Stop | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
+| Expert persona on sensitive topics | High risk | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
 | Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 0 of 6 descriptions cite sources; the About page is empty or very short. Pass --genre factual if this channel explains real events, so that missing sources are pointed out. |
 

@@ -1,20 +1,22 @@
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-**Stop** · 4 of 5 measured rules flagged · 12 videos, 12 transcripts · data: file
+**Needs fixing · 3 high risk, 1 low risk** · 4 of 5 measured rules flagged · 12 videos, 12 transcripts · data: file
+
+Fix first: Script repetition
 
 Most serious: script repetition.
 
 ## Fix these first
 
-1. **Script repetition** (Stop, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+1. **Script repetition** (High risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Top 10 Facts About Mars That Will Blow Your Mind" and "Top 7 Facts About Venus That Will Blow Your Mind" (100% of masked 5-word sequences are shared)
    - "Top 10 Facts About Mars That Will Blow Your Mind" and "Top 10 Facts About Jupiter That Will Blow Your Mind" (100% of masked 5-word sequences are shared)
    - "Top 10 Facts About Mars That Will Blow Your Mind" and "Top 12 Facts About Saturn That Will Blow Your Mind" (100% of masked 5-word sequences are shared)
-2. **Title templating** (Stop, measured): Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.
+2. **Title templating** (High risk, measured): Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.
    - [Top 11 Facts About Io That Will Blow Your Mind](https://youtu.be/tmpl0000011)
    - [Top 10 Facts About Ceres That Will Blow Your Mind](https://youtu.be/tmpl0000010)
    - [Top 8 Facts About Europa That Will Blow Your Mind](https://youtu.be/tmpl0000009)
-3. **Mass-production patterns** (Stop, measured): Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.
+3. **Mass-production patterns** (High risk, measured): Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.
    - [Top 7 Facts About Venus That Will Blow Your Mind](https://youtu.be/tmpl0000001) (published 4 min after "Top 10 Facts About Mars That Will Blow Your Mind")
    - [Top 10 Facts About Jupiter That Will Blow Your Mind](https://youtu.be/tmpl0000002) (published 4 min after "Top 7 Facts About Venus That Will Blow Your Mind")
    - [Top 12 Facts About Saturn That Will Blow Your Mind](https://youtu.be/tmpl0000003) (published 4 min after "Top 10 Facts About Jupiter That Will Blow Your Mind")
@@ -23,12 +25,12 @@ Most serious: script repetition.
 
 | Rule | Result | Calibration | What was found |
 |---|---|---|---|
-| Title templating | Stop | Not calibrated yet | 12 of 12 recent titles share one template, and the scripts behind them also repeat. |
-| Look-alike thumbnails | Fix first | Early signal | 12 of 12 recent thumbnails share one layout, and the scripts behind them also repeat. |
+| Title templating | High risk | Not calibrated yet | 12 of 12 recent titles share one template, and the scripts behind them also repeat. |
+| Look-alike thumbnails | Low risk | Early signal | 12 of 12 recent thumbnails share one layout, and the scripts behind them also repeat. |
 | Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | Stop | Not calibrated yet | 12 of 12 scripts read like another one with the subject swapped. On average a script shares 100% of its phrasing with its closest sibling once names and numbers are masked. |
-| Mass-production patterns | Stop | Backed by calibration | 9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video. |
+| Script repetition | High risk | Not calibrated yet | 12 of 12 scripts read like another one with the subject swapped. On average a script shares 100% of its phrasing with its closest sibling once names and numbers are masked. |
+| Mass-production patterns | High risk | Backed by calibration | 9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video. |
 | Expert persona on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
 | Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: factual (words like "facts about" and "study" in 12 of 12 sampled videos). 0 of 12 descriptions cite sources; the About page is empty or very short. On its own this is a note: it does not change the result. |
