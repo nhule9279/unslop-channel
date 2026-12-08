@@ -30,6 +30,7 @@ const page: PageDeps = {
   pauseVideos: () => document.querySelectorAll("video").forEach((v) => v.pause()),
   press: pressShowTranscript,
   rows: readPanel,
+  gate: () => document.querySelector("ytd-player-error-message-renderer, yt-playability-error-supported-renderers, #player .ytp-error")?.textContent ?? undefined,
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   now: () => Date.now(),
 };

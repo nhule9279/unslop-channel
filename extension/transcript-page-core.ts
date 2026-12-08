@@ -29,6 +29,8 @@ export interface PageDeps {
   press(waitMs: number): Promise<boolean>;
   /** The panel's lines as shown (readPanel in the page). */
   rows(): PanelRow[];
+  /** The text of a message the player shows instead of the video (age or sign-in gate, bot check), if any. */
+  gate(): string | undefined;
   sleep(ms: number): Promise<void>;
   now(): number;
 }
@@ -65,7 +67,13 @@ export async function answerTranscript(
   // Whatever is left of the ready budget goes to finding the button, plus a short floor.
   const pressed = await deps.press(Math.max(budget.buttonMs, readyBy - deps.now()));
   deps.pauseVideos();
-  if (!pressed) return { reason: NO_BUTTON };
+  if (!pressed) {
+    // Only a page that shows the video and no button is a video without captions.
+    const gate = deps.gate()?.replace(/\s+/g, " ").trim();
+    if (gate && /not a bot|unusual traffic/i.test(gate)) return { reason: "YouTube asked for a verification on the video page" };
+    if (gate) return { reason: "the video page showed a message instead of the video" };
+    return { reason: NO_BUTTON };
+  }
   // Wait for the lines, and for their count to stop growing.
   const rowsBy = deps.now() + budget.rowsMs;
   let rows = deps.rows();

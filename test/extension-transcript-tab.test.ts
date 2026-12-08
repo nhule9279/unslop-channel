@@ -28,6 +28,7 @@ function page(over: Partial<PageDeps> & { readyAfter?: number; rowsAfter?: numbe
       return true;
     },
     rows: () => (clock >= (over.rowsAfter ?? 0) ? ROWS : []),
+    gate: () => undefined,
     sleep: async (ms) => {
       clock += ms;
     },
@@ -55,6 +56,16 @@ test("content script: a ready page with no button answers NO_BUTTON; a page that
   const empty = page({ rows: () => [] });
   const blank = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", empty.deps);
   assert.ok(blank && "reason" in blank && blank.reason !== NO_BUTTON);
+});
+
+test("content script: a gate on the video page is never 'no captions'; a bot check stops the reads", async () => {
+  const age = page({ press: async () => false, gate: () => "Sign in to confirm your age. This video may be inappropriate for some users." });
+  const got = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", age.deps);
+  assert.ok(got && "reason" in got && got.reason !== NO_BUTTON, JSON.stringify(got));
+  assert.doesNotMatch((got as { reason: string }).reason, /consent|verification|sign in/i, "one gated video does not stop the others");
+  const bot = page({ press: async () => false, gate: () => "Sign in to confirm you're not a bot" });
+  const stop = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", bot.deps);
+  assert.ok(stop && "reason" in stop && /verification/.test(stop.reason), JSON.stringify(stop));
 });
 
 test("content script: no answer for another sender, another message or a page that is not a video", async () => {

@@ -130,7 +130,6 @@ export interface BrowserReader {
   close(): Promise<void>;
 }
 
-
 export interface BrowserOptions {
   /** Show the window instead of hiding it, to watch or to answer a check by hand. */
   show?: boolean;
