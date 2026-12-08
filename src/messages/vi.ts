@@ -193,7 +193,7 @@ export const vi: Catalog = {
   "html.card.ofRules": "trong {n} quy tắc đã đo báo lỗi",
   "html.card.footer": "Kiểm tra bằng Unslop, mã nguồn mở · {date} · v{version}",
   "html.card.notYouTube": "Không phải dữ liệu của YouTube. Không liên kết với YouTube.",
-  "html.post.footer": "Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/nhule9279/unslop-channel",
+  "html.post.footer": "Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/udify-hq/unslop-channel",
   "html.read.listed": "video được liệt kê",
   "html.read.checked": "kiểm tra kỹ",
   "html.read.scripts": "kịch bản đã so",
