@@ -10,7 +10,7 @@ import { domainOf, words } from "../text.ts";
 import { verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
-import { tr } from "../i18n.ts";
+import { tr, translator, type Lang } from "../i18n.ts";
 import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "./annotate.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
 import { adSuitability, competitorCheck, sameTemplateCheck, titleChecks, type Competitor } from "./content.ts";
@@ -387,6 +387,7 @@ export interface DraftFileOptions {
   declared?: Declarations;
   previousDir?: string;
   reason?: string;
+  lang?: Lang;
 }
 
 /**
@@ -413,7 +414,7 @@ export function loadDraftFiles(target: string, opts: DraftFileOptions = {}): Dra
   const vsFromFile = Array.isArray(draftFile.vs) ? draftFile.vs.map(String) : typeof draftFile.vs === "string" ? [draftFile.vs] : [];
   return {
     name,
-    reason: opts.reason ?? `${target} is ${isDir ? "a folder" : "a file"}`,
+    reason: opts.reason ?? translator(opts.lang).t(isDir ? "detect.folder" : "detect.file", { target }),
     script: scriptPath ? readScriptFile(scriptPath) : undefined,
     title: opts.title ?? (typeof draftFile.title === "string" ? draftFile.title : undefined),
     idea: opts.idea ?? (typeof draftFile.idea === "string" ? draftFile.idea : undefined),
