@@ -3,6 +3,7 @@ import { cacheGet, cachePut } from "../platform.ts";
 import type { Cue } from "./files.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
 import { fetchWatchPage, type WatchPage } from "./watch.ts";
+import { NO_BUTTON, pressShowTranscript, readPanel, type PanelRow } from "./transcript-panel.ts";
 
 /**
  * Where a video's transcript comes from, tried in this order:
@@ -87,6 +88,12 @@ export function parseTranscriptPanelCues(json: unknown): Cue[] {
   return raw.filter((c) => c.text).map((c) => ({ t: (last = c.t ?? last), text: c.text }));
 }
 
+/** Rows read from the transcript panel on screen as timed lines. A row whose time cannot be read takes the previous one's. */
+export function panelRowsToCues(rows: PanelRow[]): Cue[] {
+  let last = 0;
+  return rows.map((c) => ({ t: (last = stampSeconds(c.t) ?? last), text: clean(c.text) })).filter((c) => c.text);
+}
+
 /** Too short to be a script: a music video's "[Music]", or a failed read. */
 const usable = (text: string | undefined): text is string => !!text && text.split(/\s+/).length >= 20;
 
@@ -111,7 +118,7 @@ export async function readCaptionCues(fetcher: PageFetcher, page: WatchPage): Pr
   return cues.length ? cues : undefined;
 }
 
-const NO_BUTTON = "the page has no transcript button";
+export { NO_BUTTON };
 /** A reason that means YouTube refused the browser: never asked again. */
 const REFUSAL = /consent|verification|sign in|HTTP 4\d\d/i;
 /** Above this share of the wanted transcripts lost to failed reads, the snapshot is incomplete. */
@@ -123,38 +130,6 @@ export interface BrowserReader {
   close(): Promise<void>;
 }
 
-/** Runs inside the page: open the description if needed and press the page's own "Show transcript" button. */
-/* c8 ignore start */
-function pressShowTranscript(waitMs: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const tick = () => {
-      const inSection = document.querySelector<HTMLElement>("ytd-video-description-transcript-section-renderer button");
-      const byLabel = [...document.querySelectorAll<HTMLElement>("button, [role=button]")].find((b) => /show transcript/i.test(`${b.getAttribute("aria-label") ?? ""} ${b.textContent ?? ""}`));
-      const button = inSection ?? byLabel;
-      if (button) {
-        button.click();
-        resolve(true);
-        return;
-      }
-      document.querySelector<HTMLElement>("ytd-text-inline-expander #expand, #description-inline-expander #expand")?.click();
-      if (Date.now() - started > waitMs) resolve(false);
-      else setTimeout(tick, 400);
-    };
-    tick();
-  });
-}
-function readPanel(): { t: string; text: string }[] {
-  const older = [...document.querySelectorAll("ytd-transcript-segment-renderer")].map((n) => ({ t: n.querySelector(".segment-timestamp")?.textContent?.trim() ?? "", text: n.querySelector(".segment-text")?.textContent ?? "" }));
-  if (older.length) return older;
-  // The newer panel: each segment shows a time, the same time in words, and the spoken line.
-  const stamp = /^(\d+:\d\d(:\d\d)?|\d+ (second|minute|hour)s?(,? \d+ (second|minute|hour)s?)*)$/i;
-  return [...document.querySelectorAll<HTMLElement>("transcript-segment-view-model")].map((n) => {
-    const lines = (n.innerText ?? n.textContent ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-    return { t: lines.find((l) => /^\d+:\d\d(:\d\d)?$/.test(l)) ?? "", text: lines.filter((l) => !stamp.test(l)).join(" ") };
-  });
-}
-/* c8 ignore stop */
 
 export interface BrowserOptions {
   /** Show the window instead of hiding it, to watch or to answer a check by hand. */
@@ -203,8 +178,7 @@ export async function openBrowser(opts: BrowserOptions = {}): Promise<BrowserRea
         await page.waitForSelector("ytd-transcript-segment-renderer, transcript-segment-view-model", { timeout: wait, state: "attached" }).catch(() => undefined);
         const joined = (cues: Cue[]) => clean(cues.map((c) => c.text).join(" "));
         const fromAnswers = (await Promise.all(answers)).sort((a, b) => joined(b).length - joined(a).length)[0] ?? [];
-        let last = 0;
-        const onScreen = (await page.evaluate(readPanel)).map((c) => ({ t: (last = stampSeconds(c.t) ?? last), text: clean(c.text) })).filter((c) => c.text);
+        const onScreen = panelRowsToCues(await page.evaluate(readPanel));
         const cues = joined(fromAnswers).length >= joined(onScreen).length ? fromAnswers : onScreen;
         const text = joined(cues);
         return text ? { text, cues } : { reason: "the transcript panel stayed empty" };
@@ -252,9 +226,22 @@ export interface TranscriptOptions {
   /** Fall back to the installed Chrome. */
   browser: boolean;
   show?: boolean;
-  /** For tests. */
+  /** For tests, and for the browser extension's background-tab reader (#127). */
   openBrowser?: typeof openBrowser;
   onProgress?: (message: string) => void;
+  /** Pages read at the same time. The extension reads one background tab at a time. */
+  workers?: number;
+  /** Ask once more for a read that came back empty. The extension never retries. */
+  retryEmpty?: boolean;
+  /** Stop all reads at the first consent or verification answer instead of after three misses in a row. */
+  stopOnRefusal?: boolean;
+  /** How the note names the browser route, and the progress line when it starts. */
+  browserNote?: string;
+  browserStart?: string;
+  /** What to do about videos that could not be read, at the end of the note. */
+  failedHint?: string;
+  /** The progress line after each browser read. */
+  progressLine?: (done: number, total: number) => string;
 }
 
 /**
@@ -317,7 +304,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   }
   if (forBrowser.length && !opts.browser) for (const v of forBrowser) fail(v, "YouTube serves these captions only to a browser, and the browser route is turned off");
   else if (forBrowser.length) {
-    opts.onProgress?.("Opening Chrome (hidden, temporary profile) to read transcripts");
+    opts.onProgress?.(opts.browserStart ?? "Opening Chrome (hidden, temporary profile) to read transcripts");
     const reader = await (opts.openBrowser ?? openBrowser)({ show: opts.show });
     if ("reason" in reader) for (const v of forBrowser) fail(v, reader.reason);
     else {
@@ -325,9 +312,14 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
         let done = 0;
         let misses = 0;
         let next = 0;
+        let refusedBy: string | undefined;
         const worker = async () => {
           while (next < forBrowser.length) {
             const v = forBrowser[next++]!;
+            if (refusedBy) {
+              fail(v, `reading stopped after YouTube refused (${refusedBy})`);
+              continue;
+            }
             // Three misses in a row with no success: stop asking, do not hammer.
             if (misses >= 3 && counts.browser === 0) {
               fail(v, "reading stopped after three failures in a row");
@@ -335,7 +327,8 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
             }
             let got = await reader.read(v.id);
             // One more try for a read that came back empty (a page still loading), never after a refusal.
-            if (!usable(got.text) && !REFUSAL.test(got.reason ?? "")) got = await reader.read(v.id);
+            if (opts.retryEmpty !== false && !usable(got.text) && !REFUSAL.test(got.reason ?? "")) got = await reader.read(v.id);
+            if (opts.stopOnRefusal && REFUSAL.test(got.reason ?? "")) refusedBy = got.reason;
             if (usable(got.text)) {
               v.transcript = got.text;
               if (got.cues?.length) v.transcriptCues = got.cues;
@@ -351,10 +344,11 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
               misses++;
               fail(v, got.reason ?? (got.text ? "the transcript is too short to be a script" : "no transcript came back"));
             }
-            opts.onProgress?.(`Read transcript ${++done} of ${forBrowser.length}`);
+            done++;
+            opts.onProgress?.(opts.progressLine ? opts.progressLine(done, forBrowser.length) : `Read transcript ${done} of ${forBrowser.length}`);
           }
         };
-        await Promise.all(Array.from({ length: Math.min(opts.show ? 1 : 3, forBrowser.length) }, worker));
+        await Promise.all(Array.from({ length: Math.min(opts.show ? 1 : (opts.workers ?? 3), forBrowser.length) }, worker));
       } finally {
         await reader.close();
       }
@@ -364,12 +358,12 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
     counts.file && `${counts.file} from your files`,
     counts.cache && `${counts.cache} from this machine's cache`,
     counts.captions && `${counts.captions} from public caption tracks`,
-    counts.browser && `${counts.browser} read from the video page in a hidden Chrome window`,
+    counts.browser && `${counts.browser} ${opts.browserNote ?? "read from the video page in a hidden Chrome window"}`,
     counts.none && `${counts.none} have no captions`,
     counts.failed && `${counts.failed} could not be read (${[...reasons].map(([r, n]) => `${n}: ${r}`).join("; ")})`,
   ].filter(Boolean);
   const notes = [...(snapshot.notes ?? [])];
-  if (parts.length) notes.push(`Transcripts for ${have.length + wanted.length} videos spread over the channel's history: ${parts.join(", ")}.${counts.failed ? " Bring those as files with --transcripts, or run again with --show-browser." : ""}`);
+  if (parts.length) notes.push(`Transcripts for ${have.length + wanted.length} videos spread over the channel's history: ${parts.join(", ")}.${counts.failed ? ` ${opts.failedHint ?? "Bring those as files with --transcripts, or run again with --show-browser."}` : ""}`);
   const lost = wanted.length && counts.failed / wanted.length > PARTIAL_FAILED_SHARE;
   const incomplete = lost ? [...(snapshot.incomplete ?? []), `transcripts: ${counts.failed} of ${wanted.length} could not be read (${[...reasons.keys()].join("; ")}).`] : snapshot.incomplete;
   return { ...snapshot, notes, ...(incomplete ? { incomplete } : {}), videos };

@@ -28,6 +28,8 @@ const bundle = (entry, outfile) =>
     platform: "browser",
     outfile: join(chromiumDir, outfile),
     external: [],
+    // The CLI's Chrome reader loads playwright-core on demand; the extension never calls it (#127).
+    alias: { "playwright-core": join(root, "extension", "no-playwright.ts") },
     loader: { ".wasm": "file" },
   });
 
