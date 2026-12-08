@@ -1,5 +1,5 @@
 // Renders assets/hero.png from a real run of the report on the fictional example channel.
-// Usage: node scripts/hero.ts [path-to-chrome]   (needs playwright-core, which is not a dependency: npx -p playwright-core)
+// Usage: node scripts/hero.ts [path-to-chrome]   (needs playwright-core, installed with the package: npm install first)
 // Everything in the image comes from the report and share card the CLI writes for
 // examples/channels/templated-channel.json. Only the video thumbnails are drawn here,
 // because the fictional channel has none; they follow its own template on purpose.
