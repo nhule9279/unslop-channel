@@ -112,5 +112,5 @@ test("only Chrome and Edge get the sandboxed report page; Firefox saves the repo
   assert.deepStrictEqual(chromium.sandbox, { pages: ["report-frame.html"] });
   assert.equal(firefoxManifest(chromium).sandbox, undefined);
   // The sandboxed frame accepts the report only from the page that holds it.
-  assert.match(readFileSync("extension/report-frame.js", "utf-8"), /event\.source !== window\.parent/);
+  assert.match(readFileSync("extension/report-frame.ts", "utf-8"), /event\.source !== window\.parent/);
 });
