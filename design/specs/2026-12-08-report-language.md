@@ -2,7 +2,7 @@
 
 Issue: #98.
 
-Status: draft, waiting for the maintainer's approval.
+Status: approved by the maintainer on 2026-12-08 in the project chat.
 
 PRD: new requirement, proposed below as **R8. Report language**. Related: R7 (report redesign), 6.3 Surfaces, R6 (browser extension). No threshold or signal changes, so no calibration gate.
 
