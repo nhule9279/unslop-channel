@@ -229,7 +229,7 @@ Muốn agent tự chạy gate mà không cần bạn nhắc, hãy dán [examples
 
 ## Tiện ích trình duyệt
 
-![Side panel của Unslop mở cạnh trang một kênh hư cấu: Needs fixing, 4 trong 5 quy tắc đã đo báo lỗi, 3 rủi ro cao và 1 rủi ro thấp, Fix first: Script repetition, rồi từng quy tắc kèm kết quả](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
+![Side panel của Unslop mở cạnh trang một kênh hư cấu: Needs fixing, 4 trong 5 quy tắc đã đo báo lỗi, 3 rủi ro cao và 1 rủi ro thấp, Fix first: Script repetition, rồi các quy tắc đầu tiên kèm kết quả](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
 
 Vẫn là lần kiểm tra đó, nhưng chạy trên Chrome, Edge và Firefox, cho lúc bạn không muốn mở terminal. Nút trên thanh công cụ mở side panel (trên Firefox là sidebar). Ở trang kênh hoặc trang video YouTube, nút **Check this channel** chạy kiểm tra ngay trong trình duyệt của bạn. Với cùng dữ liệu, báo cáo khớp với báo cáo của CLI. Tiện ích không đăng bài, không bấm thích, không bình luận, không đăng nhập, và các request do chính tiện ích gửi đi không kèm cookie. Để đọc transcript, tiện ích mở từng video trong mẫu (khoảng 12 video) ở một tab nền, đã tắt tiếng và tạm dừng, mỗi lần một tab, rồi đọc khung "Show transcript" của chính trang đó; tab tự đóng khi đọc xong. Tab đó là một tab bình thường: nếu bạn đang đăng nhập YouTube thì tab dùng phiên đăng nhập của bạn, và có thể thêm các video đó vào lịch sử xem hoặc được tính là một lượt xem, giống như khi bạn tự mở. Transcript đọc theo cách này chỉ đưa tín hiệu kịch bản lặp lại lên tối đa Rủi ro thấp, giống CLI.
 

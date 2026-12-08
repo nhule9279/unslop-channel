@@ -30,8 +30,8 @@ const port = (server.address() as { port: number }).port;
 
 async function stored(file: string, ref: string) {
   const snap = loadSnapshot(new URL(`../examples/channels/${file}`, import.meta.url).pathname);
-  const report = await auditChannel(snap);
-  return { ref, markdown: render(report, "md"), json: render(report, "json"), views: resultViews(report), html: "x" };
+  const report = auditChannel(snap);
+  return { ref, markdown: render(report, "md"), json: render(report, "json"), views: resultViews(report), html: "x" }; // html only has to be non-empty: it enables the Open full report button
 }
 const snap = JSON.parse(readFileSync(new URL("../examples/channels/templated-channel.json", import.meta.url), "utf8"));
 const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });

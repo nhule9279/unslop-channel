@@ -226,7 +226,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 
 ## Browser extension
 
-![The Unslop side panel open next to a fictional channel page: Needs fixing, 4 of 5 measured rules flagged, 3 high risk and 1 low risk, Fix first: Script repetition, then each rule with its result](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
+![The Unslop side panel open next to a fictional channel page: Needs fixing, 4 of 5 measured rules flagged, 3 high risk and 1 low risk, Fix first: Script repetition, then the first rules with their results](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
 
 The same check, in Chrome, Edge and Firefox, when you do not want a terminal. A toolbar button opens a side panel (a sidebar in Firefox). On a YouTube channel or video page, **Check this channel** runs the check in your browser. The report matches the CLI for the same data. The extension does not post, like, comment or sign in, and the requests it sends itself omit cookies. To read transcripts, it opens each sampled video (about 12) in a background tab, muted and paused, one at a time, and reads the page's own "Show transcript" panel; the tab closes when done. That tab is a normal tab: it uses your YouTube session if you are signed in, and may add the videos to your watch history or count a view, as when you open them yourself. Transcripts read this way can raise script repetition to Low risk at most, as in the CLI.
 
