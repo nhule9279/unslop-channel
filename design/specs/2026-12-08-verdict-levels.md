@@ -45,7 +45,7 @@ The mapping is one to one with today's levels, so which findings are high risk f
 - JSON keeps every field name and the `level` and `result` values (`pass`, `review`/`warn`, `fail`/`block`, `info`, `skipped`), so scripts that read them do not change.
 - The display strings change: `verdict` becomes `No flags`, `Needs fixing` or `Not enough data` (overall), and each check's `verdict` becomes `High risk`, `Low risk`, `Info`, `Not measured` or `Not checked`.
 - New fields: `severity: "high" | "low"` on each fired check, and `counts: { high, low }` next to the overall result. Both are additive.
-- `--exit-code` keeps its numbers: 0 No flags, 1 Needs fixing with only low risk, 2 Needs fixing with any high risk, 3 the run failed. Help text says it in the new words.
+- `--exit-code` keeps its numbers: 0 No flags, 0 Not enough data (as today for an overall "Not measured"), 1 Needs fixing with only low risk, 2 Needs fixing with any high risk, 3 the run failed. Help text says it in the new words.
 - Breaking for anyone matching the strings "Stop" or "Fix first" in JSON or Markdown. The release notes say so, and the version is a minor bump with a "Changed" note (the project is before 1.0).
 
 ### 5. Where it shows
@@ -71,7 +71,7 @@ CLI (Markdown, terminal lines), HTML reports, the MCP summary and inline view, t
 3. **Only calibrated rules are high risk.** No judgment item and no rule capped below Stop today ever gets `severity: "high"` (the existing cap tests, renamed).
 4. **Headline and order.** A fixture with one high and two low findings reads `Needs fixing · 1 high risk, 2 low risk`, its "Fix first:" line names the high-risk finding, and the fix list puts it first.
 5. **Not enough data.** The existing "fewer than 5 videos" and "partial read with nothing fired" fixtures read "Not enough data"; a report with one rule not measured and nothing fired still reads "No flags".
-6. **Exit codes.** `--exit-code` gives 0, 1, 2 for the three fixtures above, as today.
+6. **Exit codes.** `--exit-code` gives 0, 1, 2 for the three fixtures above, and 0 for the "Not enough data" fixtures, as today.
 7. **No "Stop" left.** No report string, help text or skill text uses "Stop" as a verdict.
 
 ## Not in scope
