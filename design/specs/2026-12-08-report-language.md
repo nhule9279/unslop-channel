@@ -37,7 +37,7 @@ An unknown value is an error that names the supported languages. Supported at la
 - Checks and gates stop building English sentences inline. They return a message `{ key, params }` in place of the finished sentence, and the report builder turns it into text in the chosen language before anything is returned or serialized. Keys and params never appear in the JSON output, so the JSON shape stays as it is today and test 4 (default output byte-identical) holds after each step.
 - The renderers (`report.ts`, `report-html.ts`, `report-draft-html.ts`, `mcp-app.ts`, `cli-output.ts`) look up the key in the chosen catalog. A missing Vietnamese entry falls back to English, never to an empty string.
 - Numbers use the reader's format: `vi` writes `3,5%` and `1.200`. Dates are `07/12/2026` in `vi`.
-- Fixed terms get one agreed translation, listed in a glossary at the top of the catalog: verdicts (No flags → Không có cờ, Fix first → Cần sửa trước, Stop → Dừng), rule names, calibration labels, policy names. YouTube's own policy names keep the English term in brackets the first time they appear, so a reader can search for them.
+- Fixed terms get one agreed translation, listed in a glossary at the top of the catalog: verdicts (wording chosen by the maintainer, see Decisions), rule names, calibration labels, policy names. YouTube's own policy names keep the English term in brackets the first time they appear, so a reader can search for them.
 - Renderers stop comparing display strings (today `report.ts` colors a cell by testing `c === "Fix first"`). They test the level instead.
 
 ### 3. What is translated
@@ -71,9 +71,9 @@ This is one issue but several pull requests: step 2 is a large mechanical change
 
 ## Proposed PRD entry
 
-**R8. Report language.** The channel and draft reports can be read in Vietnamese with `--lang vi` (CLI, MCP, library). Language changes the words only; results are identical. Translations ship in the package, reviewed by a native speaker; no translation happens at run time. English stays the default.
+**R8. Report language.** The channel and draft reports can be read in Vietnamese with `--lang vi` (CLI, MCP, library). Language changes the words only; results are identical. Translations ship in the package, reviewed by a native speaker; no translation happens at run time. English stays the default. The HTML report and the MCP view carry both languages with a switch in the page.
 
-## Open questions for the maintainer
+## Decisions
 
-1. Glossary: are "Không có cờ / Cần sửa trước / Dừng" the right words for the three verdicts, or do Vietnamese creators use other terms?
-2. Should the HTML report also offer a language switch inside the page (both languages in one file), or is one language per file enough? This spec assumes one language per file.
+1. **Verdict wording.** The first proposal (Không có cờ / Cần sửa trước / Dừng) was rejected by the maintainer as not natural. The chosen wording is recorded here before the catalog is written.
+2. **Language switch in the HTML report (maintainer, 2026-12-08).** The HTML report holds both languages in one file and has a switch (EN | VI) at the top. `--lang` sets which language shows first. The switch only shows or hides text already in the file: no script loads anything, nothing leaves the machine, and the page still works as one self-contained file. The choice is not remembered between files. Markdown, JSON and the terminal output stay one language per run. The MCP view gets the same switch. Test 8: the HTML from `--lang en` and `--lang vi` differs only in which language is shown first, and switching shows every `vi` string from the catalog.
