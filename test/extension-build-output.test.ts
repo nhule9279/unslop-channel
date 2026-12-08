@@ -17,7 +17,7 @@ function file(name: string): string {
 
 test("build output: panel.js, background.js and wasm are shipped", (t) => {
   if (!requireArtifact(t, existsSync(file("manifest.json")), "dist-extension/chromium")) return;
-  for (const name of ["panel.js", "panel.html", "background.js", "icon-48.png", "icon-128.png"]) {
+  for (const name of ["panel.js", "panel.html", "background.js", "page-relay.js", "icon-48.png", "icon-128.png"]) {
     assert.ok(existsSync(file(name)), `${name} must exist in the extension build`);
   }
   const wasm = file("webp_dec.wasm");

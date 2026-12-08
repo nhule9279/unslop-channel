@@ -29,7 +29,8 @@ export interface ExtensionApi {
     openOptionsPage(): Promise<void> | void;
   };
   tabs: {
-    query(query: { active: boolean; currentWindow: boolean }): Promise<Array<{ url?: string }>>;
+    query(query: { active?: boolean; currentWindow?: boolean; url?: string }): Promise<Array<{ id?: number; url?: string; active?: boolean }>>;
+    sendMessage(tabId: number, message: unknown): Promise<unknown>;
     // Both events work without the "tabs" permission. The URL in them is only
     // filled in for sites in host_permissions, which is all the panel needs.
     onActivated?: { addListener(cb: () => void): void };

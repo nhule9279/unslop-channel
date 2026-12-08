@@ -34,6 +34,7 @@ const bundle = (entry, outfile) =>
 await bundle("panel.ts", "panel.js");
 await bundle("background.ts", "background.js");
 await bundle("options.ts", "options.js");
+await bundle("page-relay.ts", "page-relay.js");
 
 const manifest = JSON.parse(readFileSync(join(root, "extension", "manifest.json"), "utf-8"));
 manifest.version = version;
