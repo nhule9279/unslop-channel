@@ -46,7 +46,8 @@ export function cacheWriter(api: () => ExtensionApi): {
       pending.add(write);
     },
     async settled() {
-      await Promise.all([...pending]);
+      // A write can start while we wait (a check still running), so wait until none is left.
+      while (pending.size > 0) await Promise.all([...pending]);
     },
   };
 }

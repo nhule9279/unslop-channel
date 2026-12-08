@@ -87,6 +87,37 @@ test("clear data waits for a cache write still in flight, so the write cannot la
   assert.equal(store.size, 0);
 });
 
+test("clear data also waits for a cache write that starts while it is waiting", async () => {
+  const saved: Record<string, unknown> = {};
+  const finish: Array<() => void> = [];
+  const api = {
+    storage: {
+      local: {
+        get: async () => ({}),
+        set: (items: Record<string, unknown>) =>
+          new Promise<void>((resolve) => {
+            finish.push(() => {
+              Object.assign(saved, items);
+              resolve();
+            });
+          }),
+        clear: async () => {
+          for (const key of Object.keys(saved)) delete saved[key];
+        },
+      },
+    },
+  } as unknown as ExtensionApi;
+  const writer = cacheWriter(() => api);
+  writer.persist("frames", "a", "{}");
+  const cleared = clearExtensionData(api, new Map(), writer.settled);
+  writer.persist("frames", "b", "{}");
+  finish[0]?.();
+  await new Promise((resolve) => setImmediate(resolve));
+  finish[1]?.();
+  await cleared;
+  assert.deepStrictEqual(saved, {});
+});
+
 test("a cache write that fails does not stop clear data", async () => {
   const api = {
     storage: { local: { get: async () => ({}), set: async () => { throw new Error("quota"); }, clear: async () => {} } },
