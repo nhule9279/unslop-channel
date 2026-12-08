@@ -47,9 +47,10 @@ A background tab is a real tab in the user's browser. When the user is signed in
 - **Signed in** is expected to work the same way.
 - No request the extension makes itself sends cookies: the relay and paced fetches keep `credentials: "omit"`.
 - The extension never reads cookies or account data, and sends nothing from the tab other than the transcript lines.
-- The report and the options page say in one line that transcripts are read by opening each video in a background tab, which uses your YouTube session if you are signed in.
+- **Watch history and views.** Opening a watch page while signed in can add the video to the user's YouTube watch history, and opening any watch page may be counted as a view, as when a person opens it. Pausing the video before it plays reduces this but may not stop it, and the extension cannot prevent it without changing what the page does. This is a change to R6's "Read-only on YouTube" and needs the maintainer's explicit acceptance with this spec. The signed-in live-run pass checks the account's watch history afterwards and reports whether the sampled videos appear there. The user can turn watch history off or delete the entries in their Google account.
+- The report and the options page say in one line that transcripts are read by opening each video in a background tab, which uses your YouTube session if you are signed in and may add the videos to your watch history.
 
-R6's "No sign-in, no cookies sent" becomes: "No sign-in is needed. The extension's own requests send no cookies. Transcripts are read by opening each video page in a background tab, as a viewer would; that tab uses the browser's YouTube session if there is one."
+PRD edit: the R6 lines change in the docs step after the code merges (AGENTS.md step 9), not in this PR. R6's "Read-only on YouTube" gains: "Opening a video page to read its transcript can add it to the signed-in user's watch history or count a view, as when a person opens it." R6's "No sign-in, no cookies sent" becomes: "No sign-in is needed. The extension's own requests send no cookies. Transcripts are read by opening each video page in a background tab, as a viewer would; that tab uses the browser's YouTube session if there is one."
 
 ## Rules that do not change
 
@@ -86,6 +87,6 @@ Unit tests, written first:
 Live run on the maintainer's Mac, before review, in two passes on the same 8 public videos, each in a fresh Chrome profile with the built extension loaded:
 
 1. **Signed out:** count transcripts read, panels with no button, consent or verification pages, and seconds per video.
-2. **Signed in** (the maintainer signs in to YouTube in that profile; Claude never handles the password): the same counts. Then compare with pass 1: the same videos should be read, with the same number of lines.
+2. **Signed in** (the maintainer signs in to YouTube in that profile; Claude never handles the password): the same counts. Then compare with pass 1: the same videos should be read, with the same number of lines. The maintainer then checks whether the sampled videos appear in the account's watch history, and reports only yes or no with a count.
 
 Only aggregate counts are reported. Channels and videos are never named. If either pass meets a verification page or reads fewer than half of the videos, the result goes back to the maintainer before any further work.
