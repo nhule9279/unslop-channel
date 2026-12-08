@@ -2,7 +2,7 @@
 
 Issue: #107.
 
-Status: direction approved by the maintainer on 2026-12-08 in the project chat; this spec waits for approval.
+Status: approved by the maintainer on 2026-12-08 in the project chat.
 
 PRD: changes R7 (report redesign, "verdict wording") and R8 (report language, decision 1). No threshold, signal or calibration change, so no calibration gate.
 
