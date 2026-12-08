@@ -18,9 +18,9 @@ Three verdicts (No flags, Fix first, Stop) mix two questions: "is there anything
 |---|---|---|---|
 | No flags | **No flags** | **Chưa thấy lỗi** | No measured rule fired |
 | Fix first, Stop | **Needs fixing** | **Cần sửa** | At least one measured rule fired |
-| Not measured (overall) | **Not enough data** | **Chưa đủ dữ liệu** | Same cases as today's overall "Not measured": too little was read to measure (fewer than 5 videos, nothing readable), or the read was partial and nothing fired |
+| Not measured (overall) | **Not enough data** | **Chưa đủ dữ liệu** | Exactly when today's overall level is `skipped` (see the condition below) |
 
-"Not enough data" has no new triggers. A single rule that could not be measured (for example no preview frames) keeps showing "Not measured" (vi: Chưa đo) on its own row, as today, and does not change the overall result.
+The condition, unchanged from today's code: the overall result is **Not enough data** when nothing fired **and** either no rule could be measured (for example fewer than 5 videos, or nothing readable) **or** YouTube blocked or lost part of the reads (`partial: true`). Otherwise, with nothing fired, it is **No flags**. A single rule that could not be measured (for example no preview frames) while the reads were complete keeps showing "Not measured" (vi: Chưa đo) on its own row and does not change the overall result.
 
 ### 2. Severity on each finding
 
@@ -30,6 +30,8 @@ Three verdicts (No flags, Fix first, Stop) mix two questions: "is there anything
 | Fix first | **Low risk** | **Rủi ro thấp** | Every other rule that fires, including fetched captions, still frames, look-alike thumbnails, comments and every rule capped below Stop today |
 | Info, Not measured, Not checked | unchanged | Thông tin, Chưa đo, Chưa kiểm tra | |
 
+**Low risk still means Needs fixing.** The report never presents a low-risk finding as safe or optional: it sits under "Needs fixing", in the fix list, with its fix. Low risk says how much evidence and calibration back the finding, not that it can be ignored.
+
 The mapping is one to one with today's levels, so which findings are high risk follows the current thresholds and caps. The rule "only code rules may return Stop" becomes "only calibrated code rules may be High risk". Judgment items never carry a severity.
 
 ### 3. How the top of a report reads
@@ -38,7 +40,7 @@ The mapping is one to one with today's levels, so which findings are high risk f
 - Under it, one line `Fix first: <finding>` names the most serious finding (high before low, then the order the report already uses). The channel report gains this line; the draft report already leads with its first fix and uses the same wording.
 - The fix list orders high risk before low risk, then as today.
 - The share card shows the result and the counts, not a severity word on its own.
-- "Fix first" stays as a phrase in the "Fix first:" line and the "Fix these first" list. It is no longer a verdict.
+- "Fix first" stays as a phrase in the "Fix first:" line (vi: **Sửa trước:**) and the "Fix these first" list (vi: **Sửa những điều này trước**, as in #104). It is no longer a verdict.
 
 ### 4. Machine output
 
@@ -56,7 +58,24 @@ CLI (Markdown, terminal lines), HTML reports, the MCP summary and inline view, t
 
 - How each rule is measured, its thresholds, its caps and its calibration label.
 - No score, no prediction of monetization, no promise words in any language.
-- English stays the default; the Vietnamese words above go into the catalog of #98 before it merges, so the report is translated once.
+- English stays the default.
+
+### Message catalog
+
+`src/messages/en.ts` (on `main`) changes in step 2; `src/messages/vi.ts` (in #104, not yet merged) changes in step 3, so the Vietnamese report is translated once.
+
+| Key | Change | en | vi |
+|---|---|---|---|
+| `verdict.fixFirst` | renamed to `verdict.needsFixing` | Needs fixing | Cần sửa |
+| `verdict.stop` | removed | | |
+| `verdict.notEnoughData` | new (overall only) | Not enough data | Chưa đủ dữ liệu |
+| `severity.high` | new | High risk | Rủi ro cao |
+| `severity.low` | new | Low risk | Rủi ro thấp |
+| `result.counts` | new | {high} high risk, {low} low risk (each part only when above 0) | {high} rủi ro cao, {low} rủi ro thấp |
+| `result.fixFirstLine` | new | Fix first: {finding} | Sửa trước: {finding} |
+| `verdict.noFlags`, `verdict.notMeasured`, `verdict.notChecked`, `verdict.info` | unchanged | | |
+
+Every text that says "Stop" as a verdict (help, `explain`, report sentences) is reworded in the same step; spec test 7 finds any left.
 
 ## Order of work
 
@@ -72,7 +91,8 @@ CLI (Markdown, terminal lines), HTML reports, the MCP summary and inline view, t
 4. **Headline and order.** A fixture with one high and two low findings reads `Needs fixing · 1 high risk, 2 low risk`, its "Fix first:" line names the high-risk finding, and the fix list puts it first.
 5. **Not enough data.** The existing "fewer than 5 videos" and "partial read with nothing fired" fixtures read "Not enough data"; a report with one rule not measured and nothing fired still reads "No flags".
 6. **Exit codes.** `--exit-code` gives 0, 1, 2 for the three fixtures above, and 0 for the "Not enough data" fixtures, as today.
-7. **No "Stop" left.** No report string, help text or skill text uses "Stop" as a verdict.
+7. **Low risk is never framed as safe.** A report with only low-risk findings reads "Needs fixing", lists each in the fix list with its fix, and uses no promise word (the existing promise-word test runs on it).
+8. **No "Stop" left.** No report string, help text or skill text uses "Stop" as a verdict.
 
 ## Not in scope
 
