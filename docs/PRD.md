@@ -82,17 +82,17 @@ Question answered: "Is this channel at risk of losing monetization?"
 | `--feed-only` | Public channel feed only | About the 15 newest videos |
 | `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
 | `--from file.json` | Local snapshot | Offline |
-| `--transcripts dir` | The user's own transcript files | Win over fetched captions; allow script repetition to reach High risk |
+| `--transcripts dir` | The user's own transcript files | Win over fetched captions; give a firmer script repetition result (still Low risk at most until calibration backs the rule) |
 
 **Signals.**
 
 | Signal | Policy area | Type | Highest severity | Basis in policy |
 |---|---|---|---|---|
-| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Low risk when thumbnails are flagged too; counts toward High risk only when scripts repeat too | Weak |
+| Title templating: shared templates, several small templates added together, repeated segments and suffixes, exact duplicate titles | Generic or Repetitive Content | measured | A note by itself; Low risk when thumbnails are flagged too; Low risk at most, also when scripts repeat too (not calibrated yet) | Weak |
 | Look-alike thumbnails: one picture reused across videos with small changes, compared by perceptual hash | Generic or Repetitive Content | measured | A note by itself; Low risk at most, when titles are flagged too or scripts repeat; cleared when the scripts differ | Weak |
 | Reused footage: shots shared between the channel's own videos, measured on the preview frames YouTube shows over the progress bar (one frame every 1 to 10 seconds) | Reused Content, Generic or Repetitive Content | measured | A note by itself; Low risk at most, with another weak signal or repeating scripts | Medium for the policy, weak for the numbers |
 | Still frames: videos that are mostly held pictures, one after another, on the same preview frames (#71) | Generic or Repetitive Content | measured | Info, "being calibrated": never changes the result. When calibration supports scoring, a note by itself and Low risk at most | Weak |
-| Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest severity is Low risk): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | High risk | Strong |
+| Script repetition (the user's transcripts, or public captions of about 12 videos; from captions the highest severity is Low risk): masked 5-word sequences shared between scripts, intro and outro ignored | Generic or Repetitive Content | measured | Low risk until calibration backs it (0.3.0 run: did not separate, AUC 0.50); High risk only after that | Strong |
 | Mass production: upload bursts, several uploads a day, boilerplate or empty descriptions | Generic or Repetitive Content, Spam | measured | High risk | Medium |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule | High risk | Strong |
 | Viewer complaints: first page of public comments matched against a fixed word list (made by AI, reuploaded, the same every time, misleading title) | What viewers say | measured | A note by itself; Low risk at most, with another weak signal | Weak, lowest weight |
@@ -117,7 +117,7 @@ The title comes from the script (or `--title`), and links in the script become i
 | Stage | Runs when | High risk when |
 |---|---|---|
 | Idea | `--idea`, `--vs <competing video>` or `pitch.yaml` | Never on missing input; a vague idea or advantage is Low risk |
-| Script | There is a script | It reads a quoted source word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous`, or the channel's transcripts for an unlisted link) |
+| Script | There is a script | It reads a quoted source word for word, or poses as a doctor or lawyer. An earlier script with the subject swapped (`--previous`, or the channel's transcripts for an unlisted link) is Low risk until calibration backs it |
 | Cut | Facts are stated (`--voice`, `--presenter`, `--footage`, `--ai-label`, `draft.yaml`, `manifest.yaml` or `draft:` in the config) | A real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
 What the tool cannot determine is a **note** with fixed wording (voice clone, real-person avatar, outside footage, synthetic content label, missing sources). A note never changes the result and is hidden once the fact is stated. The report gives the result, a line per stage, up to three fixes, the notes and the judgment items for a second reviewer. With `--exit-code` the exit code is 0, 1 or 2, so it works in CI; without the flag a finished run exits 0, and 3 always means the run failed. The one-stage commands (`init`, then `check pitch|script|cut <folder>`) still work and still block on missing input.
@@ -144,7 +144,7 @@ The draft report (#92) shows the script in timed segments (caption times, or est
 ### 6.4 Distribution and release
 
 - npm package `unslop-channel`.
-- Listed on the official MCP Registry as `io.github.nhule9279/unslop-channel`.
+- Listed on the official MCP Registry as `io.github.udify-hq/unslop-channel`.
 - Merging a pull request that bumps the version publishes to npm through trusted publishing, tags the release, and lists it on the MCP Registry. No token is stored in the repository.
 
 ### 6.5 Quality bar

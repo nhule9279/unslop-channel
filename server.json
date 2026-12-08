@@ -1,10 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.nhule9279/unslop-channel",
+  "name": "io.github.udify-hq/unslop-channel",
   "title": "Unslop: AI Channel Check",
   "description": "Check faceless and AI-assisted YouTube channels against YouTube's monetization policies. Local.",
   "repository": {
-    "url": "https://github.com/nhule9279/unslop-channel",
+    "url": "https://github.com/udify-hq/unslop-channel",
     "source": "github"
   },
   "version": "0.6.0",

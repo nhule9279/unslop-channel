@@ -4,8 +4,8 @@
   "type": "channel-check",
   "verdict": "Needs fixing",
   "counts": {
-    "high": 2,
-    "low": 0
+    "high": 1,
+    "low": 1
   },
   "channel": {
     "id": "UCgoldenAIlegalPersona000",
@@ -24,8 +24,8 @@
   "summary": {
     "verdict": "Needs fixing",
     "counts": {
-      "high": 2,
-      "low": 0
+      "high": 1,
+      "low": 1
     },
     "rulesMeasured": 4,
     "rulesFlagged": 2,
@@ -33,8 +33,8 @@
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "High risk",
-        "severity": "high",
+        "result": "Low risk",
+        "severity": "low",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -159,8 +159,8 @@
       "title": "Script repetition",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
-      "level": "fail",
-      "summary": "6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked.",
+      "level": "review",
+      "summary": "6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing.",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {
@@ -195,8 +195,8 @@
         "meanNearestSimilarity": 0.357,
         "maxPairSimilarity": 0.364
       },
-      "verdict": "High risk",
-      "severity": "high",
+      "verdict": "Low risk",
+      "severity": "low",
       "calibration": "not-yet"
     },
     {
@@ -326,8 +326,8 @@
       "signalId": "script-repetition",
       "title": "Script repetition",
       "kind": "measured",
-      "level": "fail",
-      "severity": "high",
+      "level": "review",
+      "severity": "low",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {

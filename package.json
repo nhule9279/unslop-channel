@@ -1,7 +1,7 @@
 {
   "name": "unslop-channel",
   "version": "0.6.0",
-  "mcpName": "io.github.nhule9279/unslop-channel",
+  "mcpName": "io.github.udify-hq/unslop-channel",
   "description": "Unslop: AI Channel Check. A pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels. Results are computed by code, run locally, and need no paid data provider.",
   "license": "Apache-2.0",
   "type": "module",
@@ -57,11 +57,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nhule9279/unslop-channel.git"
+    "url": "git+https://github.com/udify-hq/unslop-channel.git"
   },
-  "homepage": "https://github.com/nhule9279/unslop-channel#readme",
+  "homepage": "https://github.com/udify-hq/unslop-channel#readme",
   "bugs": {
-    "url": "https://github.com/nhule9279/unslop-channel/issues"
+    "url": "https://github.com/udify-hq/unslop-channel/issues"
   },
   "dependencies": {
     "@jsquash/webp": "^1.5.0",

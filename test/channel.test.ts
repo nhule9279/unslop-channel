@@ -26,9 +26,25 @@ test("the original example channel passes with nothing to fix", () => {
   assert.equal(r.summary.rulesFlagged, 0);
 });
 
+test("only rules backed by calibration or taken from the policy text are High risk; the others stay flagged at Low risk", () => {
+  const files = ["owner-transcripts", "captions"] as const;
+  const base = snap("templated-channel.json");
+  for (const source of files) {
+    const r = auditChannel({ ...base, videos: base.videos.map((v) => ({ ...v, transcriptSource: source === "captions" ? ("captions" as const) : ("file" as const) })) });
+    for (const s of r.signals.filter((x) => x.severity === "high")) assert.ok(s.calibration === "backed" || s.calibration === "policy-rule", `${s.id} is High risk with calibration ${s.calibration}`);
+    for (const id of ["script-repetition", "title-templating"]) {
+      const s = r.signals.find((x) => x.id === id)!;
+      assert.equal(s.severity, "low", `${id} from ${source}`);
+      assert.equal(s.level, "review", `${id} stays flagged`);
+    }
+    assert.equal(r.signals.find((x) => x.id === "mass-production")!.severity, "high");
+  }
+});
+
 test("the result is set by the most serious rule, not an average", () => {
   const { report, strengths } = auditChannelInternal(snap("templated-channel.json"));
-  const weakest = Object.entries(strengths).filter((e): e is [string, number] => e[1] !== null).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]!;
+  const high = report.signals.filter((s) => s.level === "fail").map((s) => s.id);
+  const weakest = Object.entries(strengths).filter((e): e is [string, number] => e[1] !== null && high.includes(e[0])).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]!;
   assert.equal(report.overall.worstSignal, weakest[0]);
   assert.equal(report.overall.level, "fail");
 });

@@ -226,7 +226,7 @@ Flags, config names and file names (`--transcripts`, `maxDistance`, `pitch.yaml`
 | `html.card.ofRules` | of {n} measured rules flagged | trong {n} quy tắc đã đo báo lỗi |
 | `html.card.footer` | Checked with Unslop, open source · {date} · v{version} | Kiểm tra bằng Unslop, mã nguồn mở · {date} · v{version} |
 | `html.card.notYouTube` | Not YouTube data. Not affiliated with YouTube. | Không phải dữ liệu của YouTube. Không liên kết với YouTube. |
-| `html.post.footer` | Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/nhule9279/unslop-channel | Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/nhule9279/unslop-channel |
+| `html.post.footer` | Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/udify-hq/unslop-channel | Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/udify-hq/unslop-channel |
 | `html.read.listed` | videos listed | video được liệt kê |
 | `html.read.checked` | checked closely | kiểm tra kỹ |
 | `html.read.scripts` | scripts compared | kịch bản đã so |

@@ -2,11 +2,11 @@
 
 [Tiếng Việt](docs/readme/README.vi.md)
 
-[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Two Unslop HTML reports for fictional channels, side by side: on the left, Needs fixing · 3 high risk, 1 low risk, Fix first: script repetition, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Two Unslop HTML reports for fictional channels, side by side: on the left, Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/udify-hq/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
@@ -28,20 +28,20 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Needs fixing · 3 high risk, 1 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+Needs fixing · 1 high risk, 3 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 
-Fix first: Script repetition
+Fix first: Mass-production patterns
 
 ## Fix these first
 
-1. Script repetition (High risk, measured): 12 of 12 scripts read like another one with
+1. Mass-production patterns (High risk, measured): Space uploads out ...
+   - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
+2. Script repetition (Low risk, measured): 12 of 12 scripts read like another one with
    the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (High risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
-3. Mass-production patterns (High risk, measured): Space uploads out ...
-   - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
+3. Title templating (Low risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
 ```
 
 In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
@@ -120,7 +120,7 @@ The title comes from the script's first heading or line (`--title` changes it), 
 | Stage | Runs when | High risk when |
 |---|---|---|
 | Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Low risk |
-| Script | there is a script | it reads a quoted source out word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) |
+| Script | there is a script | it reads a quoted source out word for word, or poses as a doctor or lawyer. An earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) is Low risk until calibration backs it |
 | Cut | you state facts about the video (or a `manifest.yaml`) | a real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
 Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.yaml`) and a local draft is also compared with your recent videos: the same outline with the subject swapped is Low risk, never High risk until calibration backs it. The script is checked against its title too: a "Top 10" title over seven numbered items, or a title naming something the script never mentions, is Low risk. With a script, the draft is also compared with competing videos on the same topic: the `--vs` links you give, or else the top long videos from other channels that YouTube's public search page shows for the title (`--no-search` or `fetch.search: false` turns this off). A script that reads a competitor's narration word for word is Low risk. Passages in quotation marks, or on lines that start with `Quote:` or `>`, are left out while they stay under 40% of the script; above that nothing is left out. The search sends the draft's title (taken from the script if you did not give one) to YouTube from your machine, so an unannounced working title leaves your machine; use `--no-search` or `--vs` if that matters. It is one public page request of the same kind as the no-key channel reads: paced, never retried, and named in the report's limits. If the draft is already published on your channel and you pass `--channel`, that published video is not left out of the outline comparison. A separate **Ads on this video** section says whether the draft is likely to get limited ads under YouTube's advertiser-friendly guidelines (English only for now). It is a word and topic check, not a prediction, and it never changes the result.
@@ -171,14 +171,14 @@ The skills contain the procedure; the engine does the scoring.
 The quickest way is to paste this into your agent and let it do the install:
 
 ```text
-Install the channel-check and video-gate skills from https://github.com/nhule9279/unslop-channel, then check my channel @yourchannel.
+Install the channel-check and video-gate skills from https://github.com/udify-hq/unslop-channel, then check my channel @yourchannel.
 ```
 
 <details>
 <summary><strong>Claude Code</strong></summary>
 
 ```text
-/plugin marketplace add nhule9279/unslop-channel
+/plugin marketplace add udify-hq/unslop-channel
 /plugin install unslop-channel@unslop
 ```
 
@@ -190,7 +190,7 @@ Installs the `channel-check` and `video-gate` skills and the MCP server.
 <summary><strong>Codex, Grok, Cursor, Gemini CLI and other agents that read Agent Skills</strong></summary>
 
 ```bash
-npx skills@latest add nhule9279/unslop-channel
+npx skills@latest add udify-hq/unslop-channel
 ```
 
 The skills call the CLI through `npx`, so nothing else is needed.
@@ -198,7 +198,7 @@ The skills call the CLI through `npx`, so nothing else is needed.
 Each skill is a plain folder with a `SKILL.md`, so copying also works. Grok Build, for example, reads `~/.grok/skills/` and `~/.agents/skills/`:
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
+git clone https://github.com/udify-hq/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
 ```
 
 </details>
@@ -216,7 +216,7 @@ git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/sk
 
 Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only.
 
-The server is listed on [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel), where you can browse its tools and its quality score before installing, and on the official MCP Registry as `io.github.nhule9279/unslop-channel`.
+The server is listed on [Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel), where you can browse its tools and its quality score before installing, and on the official MCP Registry as `io.github.udify-hq/unslop-channel`.
 
 </details>
 
@@ -226,11 +226,11 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 
 ## Browser extension
 
-The same check, in Chrome, Edge and Firefox, when you do not want a terminal. A toolbar button opens a side panel (a sidebar in Firefox). On a YouTube channel or video page, **Check this channel** runs the check in your browser. The report matches the CLI for the same data. The extension does not post, like, comment or sign in, and the requests it sends itself omit cookies. To read transcripts, it opens each sampled video (about 12) in a background tab, muted and paused, one at a time, and reads the page's own "Show transcript" panel; the tab closes when done. That tab is a normal tab: it uses your YouTube session if you are signed in, and may add the videos to your watch history or count a view, as when you open them yourself. Transcripts read this way can raise script repetition to Low risk at most, as in the CLI.
+The same check, in Chrome, Edge and Firefox, when you do not want a terminal. A toolbar button opens a side panel (a sidebar in Firefox). On a YouTube channel or video page, **Check this channel** runs the check in your browser. The report matches the CLI for the same data. The extension does not post, like, comment or sign in, and the requests it sends itself omit cookies. To read transcripts, it opens each sampled video (about 12) in a background tab, muted and paused, one at a time, and reads the page's own "Show transcript" panel; the tab closes when done. That tab is a normal tab: it uses your YouTube session if you are signed in, and may add the videos to your watch history or count a view, as when you open them yourself. Script repetition is Low risk at most, as in the CLI, until calibration backs it.
 
 Nothing is uploaded. There is no account and no telemetry. An optional YouTube Data API key can be saved on the extension's options page. It stays in the extension's local storage and is sent only to the official API, the same way as `YOUTUBE_API_KEY` for the CLI. Leave it empty and the extension reads public pages. YouTube refuses its "next page" requests (the whole upload history and comments) when they come from an extension page, so the extension sends those few requests from a youtube.com tab you have open, through a small script on youtube.com pages: same requests, YouTube's own origin, no cookies, no header changed. If no youtube.com tab is open, or the tab was open before you installed or updated the extension, the report says so and asks you to open or reload one. **Clear data** deletes the key, the saved report and the cache. The result can be shown in English or Vietnamese (**EN | VI**). **Open full report** opens the HTML report in a new tab (in Firefox it is saved as an .html file to open). The **.md** and **.json** buttons at the bottom of the panel save the report in the same two formats as the CLI.
 
-There is no store listing. The two zips are attached to the [GitHub release](https://github.com/nhule9279/unslop-channel/releases) when a version is published. You can also build the same folders yourself:
+There is no store listing. The two zips are attached to the [GitHub release](https://github.com/udify-hq/unslop-channel/releases) when a version is published. You can also build the same folders yourself:
 
 ```bash
 npm run build:extension
@@ -293,7 +293,7 @@ ingest  ->  checks  ->  result  ->  report
 - `skills/` holds the two `SKILL.md` workflows and the video gate's judgment rubric.
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
+git clone https://github.com/udify-hq/unslop-channel && cd unslop-channel
 npm install
 npm test          # Node 22.18+ (tests run the TypeScript directly)
 npm run build
@@ -320,7 +320,7 @@ Unslop borrows ideas, not text, from other anti-slop projects: audit before chan
 
 ## Contributing
 
-Got a flag you think is wrong? Open a [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures.
+Got a flag you think is wrong? Open a [wrong call report](https://github.com/udify-hq/unslop-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures.
 
 The safest places to start are fixture channels that expose a false positive, thresholds, rubric wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
