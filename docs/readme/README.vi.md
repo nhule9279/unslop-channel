@@ -229,9 +229,13 @@ Muốn agent tự chạy gate mà không cần bạn nhắc, hãy dán [examples
 
 ## Tiện ích trình duyệt
 
+![Side panel của Unslop mở cạnh trang một kênh hư cấu: Needs fixing, 4 trong 5 quy tắc đã đo báo lỗi, 3 rủi ro cao và 1 rủi ro thấp, Fix first: Script repetition, rồi từng quy tắc kèm kết quả](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
+
 Vẫn là lần kiểm tra đó, nhưng chạy trên Chrome, Edge và Firefox, cho lúc bạn không muốn mở terminal. Nút trên thanh công cụ mở side panel (trên Firefox là sidebar). Ở trang kênh hoặc trang video YouTube, nút **Check this channel** chạy kiểm tra ngay trong trình duyệt của bạn. Với cùng dữ liệu, báo cáo khớp với báo cáo của CLI. Tiện ích không đăng bài, không bấm thích, không bình luận, không đăng nhập, và các request do chính tiện ích gửi đi không kèm cookie. Để đọc transcript, tiện ích mở từng video trong mẫu (khoảng 12 video) ở một tab nền, đã tắt tiếng và tạm dừng, mỗi lần một tab, rồi đọc khung "Show transcript" của chính trang đó; tab tự đóng khi đọc xong. Tab đó là một tab bình thường: nếu bạn đang đăng nhập YouTube thì tab dùng phiên đăng nhập của bạn, và có thể thêm các video đó vào lịch sử xem hoặc được tính là một lượt xem, giống như khi bạn tự mở. Transcript đọc theo cách này chỉ đưa tín hiệu kịch bản lặp lại lên tối đa Rủi ro thấp, giống CLI.
 
 Không có gì được tải lên. Không cần tài khoản, không có telemetry. YouTube Data API key là tùy chọn, lưu ở trang options của tiện ích. Key chỉ nằm trong local storage của tiện ích và chỉ được gửi tới API chính thức, giống như `YOUTUBE_API_KEY` của CLI. Để trống thì tiện ích đọc các trang công khai. YouTube từ chối các yêu cầu "trang tiếp theo" (toàn bộ lịch sử video và bình luận) khi chúng đến từ trang của tiện ích, nên tiện ích gửi vài yêu cầu đó từ một tab youtube.com bạn đang mở, qua một đoạn script nhỏ trên các trang youtube.com: cùng yêu cầu, nguồn gửi đúng là của YouTube, không kèm cookie, không đổi header nào. Nếu chưa mở tab youtube.com nào, hoặc tab đó được mở trước khi bạn cài hay cập nhật tiện ích, báo cáo sẽ nói rõ và nhắc bạn mở hoặc tải lại tab. **Clear data** xóa key, báo cáo đã lưu và cache. **Download Markdown** và **Download JSON** lưu báo cáo theo đúng hai định dạng của CLI.
+
+![Ba side panel: Needs fixing trên một kênh hư cấu đi theo khuôn, No flags trên một kênh hư cấu tự làm nội dung, và cùng kết quả Needs fixing ở chế độ tối](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-states.png)
 
 Tiện ích chưa có trên store. Hai file zip được đính kèm vào [GitHub release](https://github.com/nhule9279/unslop-channel/releases) mỗi khi một phiên bản được phát hành. Bạn cũng có thể tự build ra đúng các thư mục đó:
 
