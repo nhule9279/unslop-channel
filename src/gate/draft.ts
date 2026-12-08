@@ -10,7 +10,7 @@ import { domainOf, words } from "../text.ts";
 import { countSeverity, resultOf, severityOf, verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
-import { tr, translator, type Lang } from "../i18n.ts";
+import { say, tr, withLang, type Lang, type Msg } from "../i18n.ts";
 import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "./annotate.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
 import { adSuitability, competitorCheck, sameTemplateCheck, titleChecks, type Competitor } from "./content.ts";
@@ -94,7 +94,7 @@ export interface DraftInput {
   /** File or folder name, or the link, shown as the draft's name. */
   name: string;
   /** Why this ran as a draft check, for the first line. */
-  reason: string;
+  reason: string | Msg;
   script?: ScriptFile;
   title?: string;
   idea?: string;
@@ -115,13 +115,18 @@ export interface DraftInput {
   /** Lengths of the channel's recent videos in seconds, reported next to the draft's length. */
   channelSeconds?: number[];
   /** Why there is no script, when the caller knows (a linked video without readable captions). */
-  noScriptReason?: string;
+  noScriptReason?: string | Msg;
   /** Checks from comparing a linked video with its channel; the id prefix names the stage. */
   extraChecks?: GateCheck[];
   /** Competing videos on the same topic, with their transcripts when readable (#90 item 2). */
   competitors?: Competitor[];
   /** What the competitor search and reads could not do, for the limits. */
-  competitorLimits?: string[];
+  competitorLimits?: (string | Msg)[];
+  /**
+   * The same input's words in another language: what the caller put into words before the check ran (checks
+   * from comparing a linked video with its channel, for example). Used to build the report in every language.
+   */
+  inLang?: (lang: Lang) => Partial<DraftInput>;
 }
 
 const VALUES: { [K in keyof Declarations]-?: readonly string[] } = {
@@ -270,7 +275,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   }
   const reasons: Record<Stage, string> = {
     pitch: L("draft.reason.pitch"),
-    script: input.noScriptReason ?? (input.link ? L("draft.reason.noCaptions") : L("draft.reason.noScript")),
+    script: input.noScriptReason ? say(tr(config), input.noScriptReason) : (input.link ? L("draft.reason.noCaptions") : L("draft.reason.noScript")),
     cut: L("draft.reason.cut"),
   };
   const stages: DraftStage[] = (["pitch", "script", "cut"] as Stage[]).map((stage) => {
@@ -312,15 +317,15 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
   const pending = judgments.filter((j) => !j.verdict).length;
   if (pending) limits.push(L("draft.limit.pending", { n: pending }));
   if (input.channelName) limits.push(L("draft.limit.channel", { name: input.channelName }));
-  limits.push(...(input.competitorLimits ?? []));
+  limits.push(...(input.competitorLimits ?? []).map((l) => say(tr(config), l)));
   if (input.link) limits.push(L("draft.limit.link"));
 
-  return {
+  return withLang({
     tool: "unslop-channel",
     version: VERSION,
     type: "video-draft",
     draft: input.name,
-    detected: { check: "draft", reason: input.reason },
+    detected: { check: "draft", reason: say(tr(config), input.reason) },
     inputs: { script: script?.name ?? null, video: null, link: input.link ?? null, title, sources: input.sources ? "table" : inferred?.length ? "links in the script" : "none", declared },
     result,
     verdict: resultOf(result),
@@ -340,7 +345,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
           strengths: strengthsOf(annotation, checks, config.lang),
         }
       : {}),
-  };
+  } satisfies DraftReport, config.lang, (lang) => checkDraft({ ...input, ...input.inLang?.(lang) }, { ...config, lang }, verdicts));
 }
 
 /** The script in segments with times, and where the findings sit. Captions keep their times; a written script gets estimated ones. */
@@ -388,7 +393,7 @@ export interface DraftFileOptions {
   vs?: string[];
   declared?: Declarations;
   previousDir?: string;
-  reason?: string;
+  reason?: string | Msg;
   lang?: Lang;
 }
 
@@ -416,7 +421,7 @@ export function loadDraftFiles(target: string, opts: DraftFileOptions = {}): Dra
   const vsFromFile = Array.isArray(draftFile.vs) ? draftFile.vs.map(String) : typeof draftFile.vs === "string" ? [draftFile.vs] : [];
   return {
     name,
-    reason: opts.reason ?? translator(opts.lang).t(isDir ? "detect.folder" : "detect.file", { target }),
+    reason: opts.reason ?? { key: isDir ? "detect.folder" : "detect.file", params: { target } },
     script: scriptPath ? readScriptFile(scriptPath) : undefined,
     title: opts.title ?? (typeof draftFile.title === "string" ? draftFile.title : undefined),
     idea: opts.idea ?? (typeof draftFile.idea === "string" ? draftFile.idea : undefined),

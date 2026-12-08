@@ -455,6 +455,8 @@ export const vi: Catalog = {
   "strength.thumbnail": "Hình thu nhỏ không giống hình nào trong {n} hình thu nhỏ mới nhất của kênh",
   "history.none": "Không còn gì cần sửa",
   "history.left": "Còn {left} trên {all} việc cần sửa",
+  "cli.channelCheck": "Kiểm tra kênh: {reason}",
+  "cli.report": "Báo cáo: {file}",
   "detect.channelFlag": "đã thêm --channel",
   "detect.draftFlag": "đã thêm --draft",
   "detect.folder": "{target} là một thư mục",

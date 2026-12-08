@@ -452,6 +452,8 @@ export const en = {
   "strength.thumbnail": "The thumbnail looks like none of the channel's {n} newest thumbnails",
   "history.none": "Nothing left to fix",
   "history.left": "{left} of {all|# fix|# fixes} left",
+  "cli.channelCheck": "Channel check: {reason}",
+  "cli.report": "Report: {file}",
   "detect.channelFlag": "--channel was given",
   "detect.draftFlag": "--draft was given",
   "detect.folder": "{target} is a folder",

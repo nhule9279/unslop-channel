@@ -99,3 +99,44 @@ export const PROMISE_WORDS: Record<Lang, RegExp> = {
 
 /** The translator for a report's language, read from the config every check already receives. */
 export const tr = (config?: { lang?: Lang }): Translator => translator(config?.lang ?? "en");
+
+/** A sentence not yet put into words: rendered in the report's language when the report is built. */
+export interface Msg {
+  key: MsgKey;
+  params?: Params;
+}
+/** Text that is either already in words or a message to render with `t`. */
+export const say = (t: Translator, text: string | Msg): string => (typeof text === "string" ? text : t.t(text.key, text.params));
+
+/**
+ * The language a report was built in, and how to build the same report in another language. Kept beside the
+ * report, not in it, so the JSON stays the same in every language. Renderers use the language as their default;
+ * the HTML report and the MCP view use `inLang` to hold every language, built again from the same measured input
+ * (spec, section 2). Checks are pure, so a second build reads nothing and gives the same result in other words.
+ */
+interface Tag {
+  lang: Lang;
+  build?: (lang: Lang) => object;
+  built?: Map<Lang, object>;
+}
+const REPORT_LANG = new WeakMap<object, Tag>();
+export function withLang<T extends object>(report: T, lang: Lang | undefined, build?: (lang: Lang) => T): T {
+  REPORT_LANG.set(report, { lang: lang ?? "en", build });
+  return report;
+}
+export const reportLang = (report: object): Lang => REPORT_LANG.get(report)?.lang ?? "en";
+
+/** The same report in another language. A report that cannot be built again (no builder) is returned as it is. */
+export function inLang<T extends object>(report: T, lang: Lang): T {
+  const tag = REPORT_LANG.get(report);
+  if (!tag || tag.lang === lang || !tag.build) return report;
+  tag.built ??= new Map();
+  if (!tag.built.has(lang)) tag.built.set(lang, tag.build(lang));
+  return tag.built.get(lang) as T;
+}
+
+/** Tags a report made from another one (history added, a field changed) so it can still be built in every language. */
+export function derive<T extends object, U extends object>(from: T, to: U, again: (from: T) => U): U {
+  if ((to as object) === from) return to;
+  return withLang(to, reportLang(from), (lang) => again(inLang(from, lang)));
+}

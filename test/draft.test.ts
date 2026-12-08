@@ -266,13 +266,13 @@ const offline = { noHistory: true, noFrames: true, noComments: true, noBrowser: 
 
 test("target detection: channels stay channel checks, local paths are drafts, flags override (#84 test 9)", async () => {
   const { fetcher, calls } = linkStub();
-  assert.deepEqual(await detectTarget("@vellstories", undefined, fetcher), { check: "channel", reason: "@vellstories is a channel" });
+  assert.deepEqual(await detectTarget("@vellstories", undefined, fetcher), { check: "channel", reason: "@vellstories is a channel", because: { key: "detect.channel", params: { target: "@vellstories" } } });
   assert.equal((await detectTarget(CH, undefined, fetcher)).check, "channel");
   assert.equal((await detectTarget("https://www.youtube.com/@vellstories", undefined, fetcher)).check, "channel");
   assert.equal(calls.length, 0);
   const dir = folderWith({ "script.md": "x" });
-  assert.deepEqual(await detectTarget(dir, undefined, fetcher), { check: "draft", reason: `${dir} is a folder` });
-  assert.deepEqual(await detectTarget(dir, "channel", fetcher), { check: "channel", reason: "--channel was given" });
+  assert.deepEqual(await detectTarget(dir, undefined, fetcher), { check: "draft", reason: `${dir} is a folder`, because: { key: "detect.folder", params: { target: dir } } });
+  assert.deepEqual(await detectTarget(dir, "channel", fetcher), { check: "channel", reason: "--channel was given", because: { key: "detect.channelFlag" } });
   const pub = await detectTarget(`https://www.youtube.com/watch?v=${pid(1)}`, undefined, fetcher);
   assert.equal(pub.check, "channel");
   assert.match(pub.reason, /is a public video, so its channel is checked/);

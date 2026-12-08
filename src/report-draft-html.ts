@@ -1,5 +1,6 @@
 import { historyHeadline } from "./gate/history.ts";
-import { translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
+import { bilingualFragment, bilingualPage } from "./bilingual.ts";
+import { inLang, reportLang, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 import { REPORT_CSS } from "./report-html.ts";
 import type { DraftHistory, DraftMetrics, DraftReport, Fix, JudgmentItem, Mark } from "./types.ts";
 import { fixFirstLine, resultHeadline, verdictText } from "./verdict-text.ts";
@@ -31,7 +32,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const verdictWord = verdictText;
 
 /** The plain headline, built from the verdict and the fixes. Never a promise. */
-export function draftHeadlineText(r: DraftReport, lang: Lang = "en"): string {
+export function draftHeadlineText(r: DraftReport, lang: Lang = reportLang(r)): string {
   const { t } = translator(lang);
   if (r.history) return historyHeadline(r.history, lang);
   if (r.result === "skipped") return t("draft.head.nothing");
@@ -116,7 +117,7 @@ function fixWhere(f: Fix, t: T): string {
 }
 
 /** Fixes as a Markdown task list with times, for "Copy fix list". */
-export function fixListMarkdown(r: DraftReport, lang: Lang = "en"): string {
+export function fixListMarkdown(r: DraftReport, lang: Lang = reportLang(r)): string {
   const { t } = translator(lang);
   return r.topFixes
     .map((f) => {
@@ -206,7 +207,7 @@ const DRAFT_CSS = `
 .lists h3{font-size:16px;margin:0 0 6px}.lists ul{margin:0;padding-left:18px}.lists .x{text-decoration:line-through;color:var(--mut)}
 @media(max-width:860px){.dhead,.dgrid{grid-template-columns:minmax(0,1fr)}.sheethead{grid-template-columns:minmax(0,1fr)}.stamp{grid-row:auto;grid-column:1;justify-self:start}}
 @media(max-width:480px){.seg{grid-template-columns:minmax(0,1fr);gap:2px}.seg p{font-size:17px}}
-@media print{#copyfix,#print{display:none}.side{position:static;max-height:none}}
+@media print{[id$=copyfix],[id$=print],.langbar{display:none}.side{position:static;max-height:none}}
 `;
 
 function sideHtml(r: DraftReport, t: T): string {
@@ -243,8 +244,13 @@ function questionsHtml(r: DraftReport, t: T): string {
 
 const STAGE_KEY: Record<string, MsgKey> = { pitch: "stage.pitch", script: "stage.script", cut: "stage.cut" };
 
+/** The full draft report, in every language with a switch; options.lang (default: the report's) is shown first. */
 export function renderDraftHtml(r: DraftReport, options: { date?: string; lang?: Lang } = {}): string {
-  const lang = options.lang ?? "en";
+  return bilingualPage((lang) => draftPage(inLang(r, lang), { ...options, lang }), options.lang ?? reportLang(r));
+}
+
+function draftPage(r: DraftReport, options: { date?: string; lang: Lang }): string {
+  const lang = options.lang;
   const { t } = translator(lang);
   const date = options.date ?? new Date().toISOString().slice(0, 10);
   const title = r.inputs.title?.value ?? r.draft;
@@ -299,7 +305,12 @@ $("print").addEventListener("click",()=>window.print());
 }
 
 /** The compact draft view shown inline in an agent (MCP Apps): header, what is yours, fixes with times, and on a rerun the before and after. */
-export function renderDraftFragment(r: DraftReport, lang: Lang = "en"): string {
+/** The inline draft view, in every language with a switch. */
+export function renderDraftFragment(r: DraftReport, lang: Lang = reportLang(r)): string {
+  return bilingualFragment((l) => draftFragment(inLang(r, l), l), lang);
+}
+
+function draftFragment(r: DraftReport, lang: Lang): string {
   const { t } = translator(lang);
   const h = r.history;
   const ba = h ? changedMetrics(h, t) : [];

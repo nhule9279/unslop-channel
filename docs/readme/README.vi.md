@@ -21,6 +21,12 @@ Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên 
 npx unslop-channel check @yourchannel
 ```
 
+Báo cáo có bản tiếng Việt: thêm `--lang vi` (hoặc ghi `lang: vi` trong `unslop.config.yaml`, hoặc truyền `lang` cho các tool MCP). Chỉ lời văn thay đổi, kết quả giữ nguyên. Kết luận được viết là **Chưa thấy lỗi**, **Cần sửa** hoặc **Dừng lại**. Báo cáo HTML chứa cả hai ngôn ngữ, có nút chuyển EN | VI ở đầu trang; `--lang` chọn ngôn ngữ hiện ra trước.
+
+```bash
+npx unslop-channel check @yourchannel --lang vi
+```
+
 ## Bạn nhận được gì
 
 Một báo cáo một trang. Báo cáo này dành cho một kênh hư cấu tái sử dụng một dàn ý và thay đổi hành tinh:

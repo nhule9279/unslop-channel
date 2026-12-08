@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { SWITCH_CSS } from "./bilingual.ts";
+import { LANGS } from "./i18n.ts";
 import { CARD_JS, FRAGMENT_CSS, REPORT_CSS } from "./report-html.ts";
 
 /**
@@ -34,30 +36,35 @@ const app = new App({ name: "Unslop report", version: "1" });
 const root = document.getElementById("root");
 let current = null;
 ${CARD_JS}
-const toast = (t) => { const el = document.getElementById("toast"); if (el) el.textContent = t; };
 function show(sc) {
   if (!sc || typeof sc.html !== "string") return;
   current = sc;
   document.body.dataset.v = sc.card.level;
   root.innerHTML = sc.html;
-  document.getElementById("open").addEventListener("click", async () => {
-    try { const r = await app.callServerTool({ name: "open_report", arguments: { path: sc.reportPath } }); toast(r.isError ? "Could not open it. The file is at " + sc.reportPath : "Opened in your browser."); }
-    catch (e) { toast("The file is at " + sc.reportPath); }
-  });
-  const sv = document.getElementById("save");
-  if (sv) sv.addEventListener("click", async () => {
-    const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
-    drawCard(c, sc.card, () => true);
-    const blob = c.toDataURL("image/png").split(",")[1];
-    try { const r = await app.downloadFile({ contents: [{ type: "resource", resource: { uri: "file:///unslop-" + sc.card.date + ".png", mimeType: "image/png", blob } }] }); toast(r.isError ? "Saving was refused here. Open the full report to save the card." : "Share card saved."); }
-    catch (e) { toast("Saving is not available here. Open the full report to save the card."); }
-  });
-  const cf = document.getElementById("copyfix");
-  if (cf) cf.addEventListener("click", async () => {
-    const text = sc.card.fixes.join("\\n");
-    try { await navigator.clipboard.writeText(text); toast("Copied."); }
-    catch (e) { const pre = document.createElement("pre"); pre.textContent = text; pre.style.whiteSpace = "pre-wrap"; root.appendChild(pre); toast("Copy was blocked here: the checklist is below."); }
-  });
+  // The view holds one copy per language (#98); each copy has its own ids: "" for English, "vi-" for Vietnamese.
+  for (const p of ${JSON.stringify(LANGS.map((l) => (l === "en" ? "" : `${l}-`)))}) {
+    const byId = (id) => document.getElementById(p + id);
+    const say = (t) => { const el = byId("toast"); if (el) el.textContent = t; };
+    if (!byId("open")) continue;
+    byId("open").addEventListener("click", async () => {
+      try { const r = await app.callServerTool({ name: "open_report", arguments: { path: sc.reportPath } }); say(r.isError ? "Could not open it. The file is at " + sc.reportPath : "Opened in your browser."); }
+      catch (e) { say("The file is at " + sc.reportPath); }
+    });
+    const sv = byId("save");
+    if (sv) sv.addEventListener("click", async () => {
+      const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+      drawCard(c, sc.card, () => true);
+      const blob = c.toDataURL("image/png").split(",")[1];
+      try { const r = await app.downloadFile({ contents: [{ type: "resource", resource: { uri: "file:///unslop-" + sc.card.date + ".png", mimeType: "image/png", blob } }] }); say(r.isError ? "Saving was refused here. Open the full report to save the card." : "Share card saved."); }
+      catch (e) { say("Saving is not available here. Open the full report to save the card."); }
+    });
+    const cf = byId("copyfix");
+    if (cf) cf.addEventListener("click", async () => {
+      const text = sc.card.fixes.join("\\n");
+      try { await navigator.clipboard.writeText(text); say("Copied."); }
+      catch (e) { const pre = document.createElement("pre"); pre.textContent = text; pre.style.whiteSpace = "pre-wrap"; root.appendChild(pre); say("Copy was blocked here: the checklist is below."); }
+    });
+  }
 }
 app.ontoolresult = (params) => show(params.structuredContent);
 app.connect().catch(() => { root.textContent = "This host could not start the inline report. The text result has everything."; });
@@ -69,7 +76,8 @@ export function reportViewHtml(): string {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unslop report</title>
 <style>${REPORT_CSS}
-${FRAGMENT_CSS}</style></head>
+${FRAGMENT_CSS}
+${SWITCH_CSS}</style></head>
 <body data-v="skipped"><div id="root"><p class="mbody">Checking. A channel takes a minute or two; a draft is quicker.</p></div>
 <script>${safe(appBundle())}</script>
 <script>{${safe(VIEW_JS)}}</script>
