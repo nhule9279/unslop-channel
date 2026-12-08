@@ -248,7 +248,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     if (outline) stageChecks.script.push(outline);
     const copy = competitorCheck(narration, input.competitors ?? [], config);
     if (copy) stageChecks.script.push(copy);
-    const t2 = titleChecks(title.value, body);
+    const t2 = titleChecks(title.value, body, config.lang);
     stageChecks.script.push(...t2.checks);
     promise = t2.promise;
     const lengthCheck = stageChecks.script.find((c) => c.id === "script.length");
@@ -297,7 +297,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     figures: figuresIn(narration).length,
   }, config.lang);
   if (input.link) notes.push({ id: "note.thumbnail", text: L("note.thumbnail") });
-  const ads = script || input.link ? adSuitability({ title: title.value, description: input.description, script: script ? narration : undefined, factual: config.channel.genre === "factual" || !!input.sources || !!inferred?.length }) : undefined;
+  const ads = script || input.link ? adSuitability({ title: title.value, description: input.description, script: script ? narration : undefined, factual: config.channel.genre === "factual" || !!input.sources || !!inferred?.length, lang: config.lang }) : undefined;
 
   const fixes: Omit<Fix, "rank">[] = checks
     .filter((c) => c.fix && (c.status === "block" || c.status === "warn"))

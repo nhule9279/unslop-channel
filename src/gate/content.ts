@@ -1,4 +1,5 @@
 import type { Config } from "../config.ts";
+import { tr, translator, type Lang } from "../i18n.ts";
 import { compareScripts, type Doc } from "../checks/scripts.ts";
 import type { Evidence, GateCheck } from "../types.ts";
 import { STOPWORDS, lcs, maskedTokens, plainTokens, round, sentences, shingles, jaccard, words } from "../text.ts";
@@ -104,28 +105,29 @@ export const punctuated = (text: string, maxWordsPerSentence = 60) => sentences(
  * script.repetition check. Fix first at most until calibration backs it (thresholds.outline.scored).
  */
 export function sameTemplateCheck(narration: string, previous: Doc[], config: Config): GateCheck | null {
+  const { t } = tr(config);
   const cfg = config.thresholds.outline;
-  const base = { id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured" as const };
+  const base = { id: "script.outline", title: t("content.outline.title"), kind: "measured" as const };
   if (!previous.length) return null;
   if (!punctuated(narration, cfg.maxWordsPerSentence))
-    return { ...base, status: "skipped", message: "The script has almost no sentence punctuation (often automatic captions), so its outline cannot be split into sentences.", evidence: [] };
+    return { ...base, status: "skipped", message: t("content.outline.unpunctuated"), evidence: [] };
   const recent = previous.filter((d) => words(d.text).length >= 50 && punctuated(d.text, cfg.maxWordsPerSentence)).slice(0, cfg.recentVideos);
   if (recent.length < cfg.minVideos)
-    return { ...base, status: "skipped", message: `Needs transcripts of at least ${cfg.minVideos} of the channel's videos to compare outlines; found ${recent.length}.`, evidence: [] };
+    return { ...base, status: "skipped", message: t("content.outline.tooFew", { min: cfg.minVideos, n: recent.length }), evidence: [] };
   const [body, ...bodies] = stripSharedFrame([narration, ...recent.map((d) => d.text)]);
   const scored = recent.map((d, i) => ({ d, ...outlineShare(body!, bodies[i]!, cfg.skeletonTokens) })).sort((x, y) => y.share - x.share);
   const alike = scored.filter((x) => x.share >= cfg.review);
   const flag = alike.length >= cfg.minVideos;
   const opening = openingSimilarity(narration, recent.map((d) => d.text), config.thresholds.scriptRepetition);
   const shown = (flag ? alike : scored).slice(0, 3);
-  const evidence: Evidence[] = shown.map((x) => ({ ref: x.d.ref, label: x.d.label, detail: `${Math.round(x.share * 100)}% same outline${x.matches.length ? `, e.g. "${x.matches.slice(0, 2).join('" / "')}"` : ""}` }));
+  const evidence: Evidence[] = shown.map((x) => ({ ref: x.d.ref, label: x.d.label, detail: x.matches.length ? t("content.outline.detailEg", { pct: Math.round(x.share * 100), eg: x.matches.slice(0, 2).join('" / "') }) : t("content.outline.detail", { pct: Math.round(x.share * 100) }) }));
   return {
     ...base,
     status: flag ? (cfg.scored && alike.length / recent.length >= cfg.failShare ? "block" : "warn") : "pass",
     message: flag
-      ? `This draft follows the same outline as ${alike.length} of the channel's ${recent.length} recent videos (at least ${Math.round(cfg.review * 100)}% of its sentences in the same order and shape).`
-      : `The closest of the channel's ${recent.length} recent videos shares ${Math.round((scored[0]?.share ?? 0) * 100)}% of the draft's outline.`,
-    fix: flag ? `This draft follows the same outline as ${shown.map((x) => `"${x.d.label}"`).join(", ")}. Build it from its own question and research: a different order, different evidence, a point your other videos did not make.` : undefined,
+      ? t("content.outline.hit", { n: alike.length, total: recent.length, pct: Math.round(cfg.review * 100) })
+      : t("content.outline.ok", { total: recent.length, pct: Math.round((scored[0]?.share ?? 0) * 100) }),
+    fix: flag ? t("content.outline.fix", { list: shown.map((x) => `"${x.d.label}"`).join(", ") }) : undefined,
     evidence: flag ? evidence : [],
     metrics: { maxOutlineShare: scored[0]?.share ?? 0, alikeVideos: alike.length, compared: recent.length, openingSimilarity: opening },
   };
@@ -187,10 +189,11 @@ export function verbatimShare(draft: string, other: string, runWords: number): {
  */
 export function competitorCheck(narration: string, competitors: Competitor[], config: Config): GateCheck | null {
   if (!competitors.length) return null;
-  const base = { id: "script.competitor-copy", title: "Not a competitor's video re-read or reworded", kind: "measured" as const };
+  const { t } = tr(config);
+  const base = { id: "script.competitor-copy", title: t("content.copy.title"), kind: "measured" as const };
   const readable = competitors.filter((c) => c.text && words(c.text).length >= 50);
   if (!readable.length)
-    return { ...base, status: "skipped", message: `None of the ${competitors.length} competing video(s) had a readable transcript.`, evidence: [], metrics: { compared: 0, unreadable: competitors.length } };
+    return { ...base, status: "skipped", message: t("content.copy.unreadable", { n: competitors.length }), evidence: [], metrics: { compared: 0, unreadable: competitors.length } };
   const v = config.thresholds.verbatim;
   const rep = config.thresholds.scriptRepetition;
   const ol = config.thresholds.outline;
@@ -209,21 +212,21 @@ export function competitorCheck(narration: string, competitors: Competitor[], co
   const stop = config.thresholds.competitorCopy.scored && top.verbatim >= v.blockShare;
   const flagged = [...copied, ...alike];
   const pct = (x: number) => `${Math.round(x * 100)}%`;
-  const quoteNote = quotes.exempt ? "" : ` Quoted passages were not left out: ${pct(quotes.quotedShare)} of the script is quotation, more than commentary allows.`;
+  const quoteNote = quotes.exempt ? "" : " " + t("content.copy.quoteNote", { pct: pct(quotes.quotedShare) });
   const result: GateCheck = {
     ...base,
     status: stop ? "block" : flagged.length ? "warn" : "pass",
     message: copied.length
-      ? `${pct(top.verbatim)} of the script repeats "${top.c.label}" word for word (runs of ${v.runWords}+ words, quotes left out).`
+      ? t("content.copy.verbatim", { pct: pct(top.verbatim), label: top.c.label, n: v.runWords })
       : alike.length
-        ? `The script is close to ${alike.length} competing video(s) once reworded: ${alike.map((r) => `"${r.c.label}" (${pct(r.reworded)} shared phrasing, ${pct(r.outline)} same outline)`).join(", ")}. Popular topics share facts and order, so this is a weak sign.`
-        : `Compared with ${readable.length} competing video(s): at most ${pct(top.verbatim)} word for word and ${pct(Math.max(...rows.map((r) => r.reworded)))} shared phrasing.`,
+        ? t("content.copy.alike", { n: alike.length, list: alike.map((r) => t("content.copy.alikeItem", { label: r.c.label, reworded: pct(r.reworded), outline: pct(r.outline) })).join(", ") })
+        : t("content.copy.ok", { n: readable.length, verbatim: pct(top.verbatim), reworded: pct(Math.max(...rows.map((r) => r.reworded))) }),
     fix: copied.length
-      ? `${pct(top.verbatim)} of the script repeats "${top.c.label}" word for word. Write it from your own research, and add what you think, found or tested.`
+      ? t("content.copy.verbatimFix", { pct: pct(top.verbatim), label: top.c.label })
       : alike.length
-        ? "Check the script against these videos and build it from your own research and angle, not their order and phrasing."
+        ? t("content.copy.alikeFix")
         : undefined,
-    evidence: flagged.slice(0, 3).map((r) => ({ ref: r.c.ref, label: r.c.label, detail: r.sample ? `"${r.sample} ..."` : `${pct(r.reworded)} shared phrasing, ${pct(r.outline)} same outline` })),
+    evidence: flagged.slice(0, 3).map((r) => ({ ref: r.c.ref, label: r.c.label, detail: r.sample ? `"${r.sample} ..."` : t("content.copy.detail", { reworded: pct(r.reworded), outline: pct(r.outline) }) })),
     metrics: { quotedShare: quotes.quotedShare, quotesLeftOut: quotes.exempt ? 1 : 0, compared: readable.length, unreadable: competitors.length - readable.length, maxVerbatimShare: top.verbatim, maxReworded: Math.max(...rows.map((r) => r.reworded)), maxOutline: Math.max(...rows.map((r) => r.outline)) },
   };
   result.message += quoteNote;
@@ -288,7 +291,8 @@ export interface TitleResult {
 }
 
 /** Does the title promise what the script delivers? Wording heuristics: Fix first at most, never Stop. */
-export function titleChecks(title: string, script: string): TitleResult {
+export function titleChecks(title: string, script: string, lang: Lang = "en"): TitleResult {
+  const { t } = translator(lang);
   const checks: GateCheck[] = [];
   const promised = promisedCount(title);
   if (promised !== undefined) {
@@ -299,11 +303,11 @@ export function titleChecks(title: string, script: string): TitleResult {
     const mismatch = compared && items !== promised;
     checks.push({
       id: "script.title-count",
-      title: "The script has as many items as the title promises",
+      title: t("content.count.title"),
       kind: "measured",
       status: mismatch ? "warn" : !compared ? "info" : "pass",
-      message: mismatch ? `The title promises ${promised}; the script marks ${items} item(s).` : !compared ? `The title promises ${promised}; the script does not clearly number its items, so the count was not compared.` : `The title promises ${promised} and the script marks ${items}.`,
-      fix: mismatch ? `Make the title and the script agree: ${items} in the title, or ${promised} items in the script.` : undefined,
+      message: mismatch ? t("content.count.mismatch", { promised, items }) : !compared ? t("content.count.notCompared", { promised }) : t("content.count.ok", { promised, items }),
+      fix: mismatch ? t("content.count.fix", { promised, items }) : undefined,
       evidence: [],
       metrics: { promised, items },
     });
@@ -312,22 +316,22 @@ export function titleChecks(title: string, script: string): TitleResult {
   if (topic.length >= 1) {
     const low = words(script.toLowerCase()).map(stem);
     const have = new Set(low);
-    const missing = topic.filter((t) => !have.has(stem(t)));
+    const missing = topic.filter((w) => !have.has(stem(w)));
     const found = topic.length - missing.length;
     const flag = found / topic.length < 0.5;
     checks.push({
       id: "script.title-topic",
-      title: "The script talks about what the title names",
+      title: t("content.topic.title"),
       kind: "measured",
       status: flag ? "warn" : "pass",
-      message: flag ? `The title names ${missing.map((m) => `"${m}"`).join(", ")}; the script never mentions ${missing.length === 1 ? "it" : "them"}.` : `Key words of the title found in the script: ${found} of ${topic.length}.`,
-      fix: flag ? "Retitle the video for what the script covers, or cover what the title names." : undefined,
+      message: flag ? t(missing.length === 1 ? "content.topic.missingOne" : "content.topic.missingMany", { list: missing.map((m) => `"${m}"`).join(", ") }) : t("content.topic.ok", { found, n: topic.length }),
+      fix: flag ? t("content.topic.fix") : undefined,
       evidence: [],
       metrics: { titleWords: topic.length, found },
     });
   }
   const hit = title.match(PROMISE_WORDS)?.[0];
-  return { checks, ...(hit ? { promise: `The title makes a strong promise ("${hit}"): check that the script backs it with evidence.` } : {}) };
+  return { checks, ...(hit ? { promise: t("content.promise", { text: hit }) } : {}) };
 }
 
 // --- 4. Ad suitability --------------------------------------------------------------
@@ -368,7 +372,6 @@ export function isEnglish(text: string): boolean {
   return w.filter((x) => EN_COMMON.has(x)).length / w.length >= 0.15;
 }
 
-const AD_NOTE = "YouTube decides ad suitability from context. This is a word and topic check, not a prediction.";
 
 function lineWith(text: string, re: RegExp): string {
   return (sentences(text).find((s) => re.test(s)) ?? "").slice(0, 160);
@@ -379,10 +382,12 @@ function lineWith(text: string, re: RegExp): string {
  * draft verdict, never a fix, never Stop. Context (a factual video, or one with sources) keeps topic hits
  * in the script body from lowering the level; the title still counts.
  */
-export function adSuitability(input: { title: string; description?: string; script?: string; factual: boolean }): AdSuitability {
+export function adSuitability(input: { title: string; description?: string; script?: string; factual: boolean; lang?: Lang }): AdSuitability {
+  const { t } = translator(input.lang);
+  const AD_NOTE = t("ads.note");
   const script = input.script ?? "";
   const all = `${input.title}\n${input.description ?? ""}\n${script}`;
-  if (!isEnglish(all)) return { level: "Not checked", reason: "language: the word lists are English only so far", lines: [], note: AD_NOTE };
+  if (!isEnglish(all)) return { level: "Not checked", reason: t("ads.reason.language"), lines: [], note: AD_NOTE };
   const lines: AdSuitability["lines"] = [];
   let level: AdLevel = "Likely full ads";
   const raise = (to: AdLevel) => {
@@ -410,7 +415,7 @@ export function adSuitability(input: { title: string; description?: string; scri
     for (let i = 0; i < parts; i++) if (anyProfanity.test(tokens.slice(i * size, (i + 1) * size).join(" "))) withProfanity++;
     if (withProfanity > parts / 2) {
       raise("May be limited");
-      lines.push({ where: "script", category: "profanity", text: `Profanity in ${withProfanity} of ${parts} parts of the script.` });
+      lines.push({ where: "script", category: "profanity", text: t("ads.profanityParts", { n: withProfanity, parts }) });
     } else if (withProfanity) lines.push({ where: "script", category: "occasional profanity", text: lineWith(script, anyProfanity) });
   }
   // Topics.
