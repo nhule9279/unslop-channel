@@ -223,7 +223,7 @@ Bản này chưa lên store. Hai file zip được đính kèm [GitHub release](
 npm run build:extension
 ```
 
-Lệnh này ghi `dist-extension/chromium/` (Chrome và Edge), `dist-extension/firefox/` (Firefox), và hai file zip cạnh đó: `unslop-channel-chromium.zip` và `unslop-channel-firefox.zip`. Mỗi file zip có `manifest.json` ở thư mục gốc.
+Lệnh này ghi `dist-extension/chromium/` (Chrome và Edge), `dist-extension/firefox/` (Firefox), và hai file zip cạnh đó: `unslop-channel-chromium.zip` và `unslop-channel-firefox.zip`. Mỗi file zip có `manifest.json` ở thư mục gốc. Bước tạo zip cần `python3` và module `zipfile` trong thư viện chuẩn. Hai thư mục giải nén được ghi trước bước zip.
 
 ### Chrome và Edge
 
@@ -243,6 +243,8 @@ Lệnh này ghi `dist-extension/chromium/` (Chrome và Edge), `dist-extension/fi
 5. Mở một trang kênh hoặc video YouTube rồi mở sidebar Unslop từ nút trên thanh công cụ hoặc menu sidebar.
 
 Add-on tạm của Firefox bị gỡ khi Firefox khởi động lại. Hãy tải lại sau mỗi lần khởi động lại. Đó là cách add-on tạm hoạt động.
+
+Firefox không cấp quyền truy cập trang lúc cài. Trước lần kiểm tra đầu tiên, mở Add-ons Manager (`about:addons`), chọn Unslop, mở **Permissions**, và cho phép `www.youtube.com`, `youtu.be`, `i.ytimg.com` và `www.googleapis.com`. Khi chưa cho phép, **Check this channel** không đọc được kênh.
 
 ## Dữ liệu của bạn
 

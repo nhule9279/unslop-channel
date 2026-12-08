@@ -232,7 +232,7 @@ There is no store listing. The two zips are attached to the [GitHub release](htt
 npm run build:extension
 ```
 
-That writes `dist-extension/chromium/` (Chrome and Edge), `dist-extension/firefox/` (Firefox), and the two zips next to them: `unslop-channel-chromium.zip` and `unslop-channel-firefox.zip`. Each zip has `manifest.json` at its root.
+That writes `dist-extension/chromium/` (Chrome and Edge), `dist-extension/firefox/` (Firefox), and the two zips next to them: `unslop-channel-chromium.zip` and `unslop-channel-firefox.zip`. Each zip has `manifest.json` at its root. Building the zips needs `python3` and its standard-library `zipfile` module. The unpacked folders are written before that zip step.
 
 ### Chrome and Edge
 
@@ -252,6 +252,8 @@ That writes `dist-extension/chromium/` (Chrome and Edge), `dist-extension/firefo
 5. Open a YouTube channel or video page and open the Unslop sidebar from the toolbar button or the sidebar menu.
 
 A temporary Firefox add-on is removed when Firefox restarts. Load it again after a restart. That is how a temporary add-on works.
+
+Firefox does not grant site access at install. Before the first check, open the Add-ons Manager (`about:addons`), select Unslop, open **Permissions**, and allow `www.youtube.com`, `youtu.be`, `i.ytimg.com` and `www.googleapis.com`. Until those are allowed, **Check this channel** cannot read the channel.
 
 ## Your data
 
