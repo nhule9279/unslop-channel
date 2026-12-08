@@ -119,4 +119,4 @@ Not ordered yet. Each needs written requirements first.
 2. A signal with a strong basis in published policy comes before a weak one, unless the weak one is much cheaper.
 3. Nothing ships without a false-positive test and a clean run of the golden set.
 
-Think the order is wrong, or have a case Unslop gets wrong? Open a [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md) or an issue.
+Think the order is wrong, or have a case Unslop gets wrong? Open a [wrong call report](https://github.com/udify-hq/unslop-channel/issues/new?template=wrong-call.md) or an issue.

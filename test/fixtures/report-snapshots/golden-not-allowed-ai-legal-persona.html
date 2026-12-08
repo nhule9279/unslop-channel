@@ -137,7 +137,7 @@ const opt=k=>$("o-"+k).checked;
 const draw=()=>drawCard($("card"),D,opt);
 ["name","read","rules","fix"].forEach(k=>$("o-"+k).addEventListener("change",draw));
 $("save").addEventListener("click",()=>{try{const a=document.createElement("a");a.href=$("card").toDataURL("image/png");a.download="unslop-"+D.date+".png";document.body.appendChild(a);a.click();a.remove();$("sharetoast").textContent="Saved to your downloads."}catch(e){$("sharetoast").textContent="Saving was blocked here. Right-click the card to save it."}});
-$("copytxt").addEventListener("click",()=>{const l=[(opt("name")?D.name:"My channel")+": "+D.verdict+"."];if(opt("read"))l.push("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" viewer comments":"")+".");if(opt("fix")&&D.fixing.length)l.push("Fixing next: "+D.fixing.join(", ")+".");l.push("Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/nhule9279/unslop-channel");copy(l.join("\n"),$("sharetoast"))});
+$("copytxt").addEventListener("click",()=>{const l=[(opt("name")?D.name:"My channel")+": "+D.verdict+"."];if(opt("read"))l.push("Checked "+D.read.videos+" videos"+(D.read.scripts?", "+D.read.scripts+" scripts":"")+(D.read.comments?", "+D.read.comments+" viewer comments":"")+".");if(opt("fix")&&D.fixing.length)l.push("Fixing next: "+D.fixing.join(", ")+".");l.push("Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/udify-hq/unslop-channel");copy(l.join("\n"),$("sharetoast"))});
 draw();
 }
 </script>
@@ -196,7 +196,7 @@ const opt=k=>$("o-"+k).checked;
 const draw=()=>drawCard($("card"),D,opt);
 ["name","read","rules","fix"].forEach(k=>$("o-"+k).addEventListener("change",draw));
 $("save").addEventListener("click",()=>{try{const a=document.createElement("a");a.href=$("card").toDataURL("image/png");a.download="unslop-"+D.date+".png";document.body.appendChild(a);a.click();a.remove();$("sharetoast").textContent="Đã lưu vào thư mục Tải xuống."}catch(e){$("sharetoast").textContent="Ở đây bị chặn lưu. Bấm chuột phải vào thẻ để lưu."}});
-$("copytxt").addEventListener("click",()=>{const l=[(opt("name")?D.name:"Kênh của tôi")+": "+D.verdict+"."];if(opt("read"))l.push("Đã kiểm tra "+D.read.videos+" video"+(D.read.scripts?", "+D.read.scripts+" kịch bản":"")+(D.read.comments?", "+D.read.comments+" bình luận của người xem":"")+".");if(opt("fix")&&D.fixing.length)l.push("Sẽ sửa tiếp: "+D.fixing.join(", ")+".");l.push("Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/nhule9279/unslop-channel");copy(l.join("\n"),$("sharetoast"))});
+$("copytxt").addEventListener("click",()=>{const l=[(opt("name")?D.name:"Kênh của tôi")+": "+D.verdict+"."];if(opt("read"))l.push("Đã kiểm tra "+D.read.videos+" video"+(D.read.scripts?", "+D.read.scripts+" kịch bản":"")+(D.read.comments?", "+D.read.comments+" bình luận của người xem":"")+".");if(opt("fix")&&D.fixing.length)l.push("Sẽ sửa tiếp: "+D.fixing.join(", ")+".");l.push("Kiểm tra bằng Unslop, mã nguồn mở, chạy trên máy của tôi. Không phải dữ liệu của YouTube, không liên kết với YouTube. github.com/udify-hq/unslop-channel");copy(l.join("\n"),$("sharetoast"))});
 draw();
 }
 </script>

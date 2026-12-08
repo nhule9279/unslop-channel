@@ -144,7 +144,7 @@ The draft report (#92) shows the script in timed segments (caption times, or est
 ### 6.4 Distribution and release
 
 - npm package `unslop-channel`.
-- Listed on the official MCP Registry as `io.github.nhule9279/unslop-channel`.
+- Listed on the official MCP Registry as `io.github.udify-hq/unslop-channel`.
 - Merging a pull request that bumps the version publishes to npm through trusted publishing, tags the release, and lists it on the MCP Registry. No token is stored in the repository.
 
 ### 6.5 Quality bar

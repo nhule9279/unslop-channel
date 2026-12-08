@@ -2,11 +2,11 @@
 
 [Tiếng Việt](docs/readme/README.vi.md)
 
-[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Two Unslop HTML reports for fictional channels, side by side: on the left, Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Two Unslop HTML reports for fictional channels, side by side: on the left, Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/udify-hq/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
@@ -171,14 +171,14 @@ The skills contain the procedure; the engine does the scoring.
 The quickest way is to paste this into your agent and let it do the install:
 
 ```text
-Install the channel-check and video-gate skills from https://github.com/nhule9279/unslop-channel, then check my channel @yourchannel.
+Install the channel-check and video-gate skills from https://github.com/udify-hq/unslop-channel, then check my channel @yourchannel.
 ```
 
 <details>
 <summary><strong>Claude Code</strong></summary>
 
 ```text
-/plugin marketplace add nhule9279/unslop-channel
+/plugin marketplace add udify-hq/unslop-channel
 /plugin install unslop-channel@unslop
 ```
 
@@ -190,7 +190,7 @@ Installs the `channel-check` and `video-gate` skills and the MCP server.
 <summary><strong>Codex, Grok, Cursor, Gemini CLI and other agents that read Agent Skills</strong></summary>
 
 ```bash
-npx skills@latest add nhule9279/unslop-channel
+npx skills@latest add udify-hq/unslop-channel
 ```
 
 The skills call the CLI through `npx`, so nothing else is needed.
@@ -198,7 +198,7 @@ The skills call the CLI through `npx`, so nothing else is needed.
 Each skill is a plain folder with a `SKILL.md`, so copying also works. Grok Build, for example, reads `~/.grok/skills/` and `~/.agents/skills/`:
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
+git clone https://github.com/udify-hq/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
 ```
 
 </details>
@@ -216,7 +216,7 @@ git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/sk
 
 Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only.
 
-The server is listed on [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel), where you can browse its tools and its quality score before installing, and on the official MCP Registry as `io.github.nhule9279/unslop-channel`.
+The server is listed on [Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel), where you can browse its tools and its quality score before installing, and on the official MCP Registry as `io.github.udify-hq/unslop-channel`.
 
 </details>
 
@@ -230,7 +230,7 @@ The same check, in Chrome, Edge and Firefox, when you do not want a terminal. A 
 
 Nothing is uploaded. There is no account and no telemetry. An optional YouTube Data API key can be saved on the extension's options page. It stays in the extension's local storage and is sent only to the official API, the same way as `YOUTUBE_API_KEY` for the CLI. Leave it empty and the extension reads public pages. YouTube refuses its "next page" requests (the whole upload history and comments) when they come from an extension page, so the extension sends those few requests from a youtube.com tab you have open, through a small script on youtube.com pages: same requests, YouTube's own origin, no cookies, no header changed. If no youtube.com tab is open, or the tab was open before you installed or updated the extension, the report says so and asks you to open or reload one. **Clear data** deletes the key, the saved report and the cache. The result can be shown in English or Vietnamese (**EN | VI**). **Open full report** opens the HTML report in a new tab (in Firefox it is saved as an .html file to open). The **.md** and **.json** buttons at the bottom of the panel save the report in the same two formats as the CLI.
 
-There is no store listing. The two zips are attached to the [GitHub release](https://github.com/nhule9279/unslop-channel/releases) when a version is published. You can also build the same folders yourself:
+There is no store listing. The two zips are attached to the [GitHub release](https://github.com/udify-hq/unslop-channel/releases) when a version is published. You can also build the same folders yourself:
 
 ```bash
 npm run build:extension
@@ -293,7 +293,7 @@ ingest  ->  checks  ->  result  ->  report
 - `skills/` holds the two `SKILL.md` workflows and the video gate's judgment rubric.
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
+git clone https://github.com/udify-hq/unslop-channel && cd unslop-channel
 npm install
 npm test          # Node 22.18+ (tests run the TypeScript directly)
 npm run build
@@ -320,7 +320,7 @@ Unslop borrows ideas, not text, from other anti-slop projects: audit before chan
 
 ## Contributing
 
-Got a flag you think is wrong? Open a [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures.
+Got a flag you think is wrong? Open a [wrong call report](https://github.com/udify-hq/unslop-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures.
 
 The safest places to start are fixture channels that expose a false positive, thresholds, rubric wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
