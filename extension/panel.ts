@@ -14,6 +14,7 @@ import { runGuard } from "./run-guard.ts";
 import { openTabReader, tabTranscriptOptions } from "./transcript-tab.ts";
 import { pacedFetch } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
+import { parseChannelReport, progressStep, resultHtml } from "./panel-view.ts";
 
 // Called by the unpacked-extension test from this extension page.
 // Web pages cannot see it: this file is not a content script.
@@ -53,7 +54,15 @@ function boot(): void {
   const downloadMd = document.getElementById("download-md");
   const downloadJson = document.getElementById("download-json");
   const clearBtn = document.getElementById("clear-data");
+  const channelCard = document.getElementById("channel-card");
+  const channelSub = document.getElementById("channel-sub");
+  const stepsList = document.getElementById("steps");
+  const reportText = document.getElementById("report-text");
   if (
+    !channelCard ||
+    !channelSub ||
+    !stepsList ||
+    !reportText ||
     !statusLine ||
     !channelRefDiv ||
     !(checkBtn instanceof HTMLButtonElement) ||
@@ -69,14 +78,56 @@ function boot(): void {
   let current: StoredReport | undefined;
   let checking = false;
 
+  const stepOrder = ["data", "transcripts", "analyzing"] as const;
+  const stepItems = stepOrder.map((step) => stepsList.querySelector<HTMLElement>(`[data-step="${step}"]`));
+
+  // While a check runs, its progress shows as three steps; the status line keeps errors and the end result.
+  const showProgress = (message: string): void => {
+    const at = progressStep(message);
+    const index = stepOrder.indexOf(at.step);
+    stepsList.hidden = false;
+    stepItems.forEach((item, i) => {
+      if (!item) return;
+      item.className = `step ${i < index ? "done" : i === index ? "now" : "todo"}`;
+      const note = item.querySelector("small");
+      const bar = item.querySelector<HTMLElement>(".bar i");
+      if (i === index && at.step === "transcripts") {
+        if (note) note.textContent = at.total ? `${at.done} of ${at.total}` : "";
+        if (bar) bar.style.width = at.total ? `${Math.round(((at.done ?? 0) / at.total) * 100)}%` : "0";
+      }
+      if (i > index && note) note.textContent = "";
+      if (i > index && bar) bar.style.width = "0";
+    });
+  };
+
   const setStatus = (message: string, kind: "" | "loading" | "error"): void => {
+    if (kind === "loading") {
+      showProgress(message);
+      statusLine.className = "";
+      statusLine.textContent = "";
+      return;
+    }
+    stepsList.hidden = true;
     statusLine.className = kind;
     statusLine.textContent = message;
   };
 
+  const setChannel = (ref: string, sub: string, ready: boolean): void => {
+    channelRefDiv.textContent = ref;
+    channelSub.textContent = sub;
+    channelCard.classList.toggle("off", !ready);
+  };
+
   const showReport = (stored: StoredReport): void => {
     current = stored;
-    reportDiv.textContent = stored.markdown;
+    const report = parseChannelReport(stored.json);
+    if (report) {
+      reportDiv.innerHTML = resultHtml(report);
+      reportText.textContent = "";
+    } else {
+      reportDiv.textContent = "";
+      reportText.textContent = stored.markdown;
+    }
     downloadMd.disabled = false;
     downloadJson.disabled = false;
   };
@@ -84,24 +135,28 @@ function boot(): void {
   const clearReportView = (): void => {
     current = undefined;
     reportDiv.textContent = "";
+    reportText.textContent = "";
     downloadMd.disabled = true;
     downloadJson.disabled = true;
   };
 
   const refreshPage = async (): Promise<void> => {
+    checkBtn.textContent = "Check this channel";
     const url = await activeTabUrl();
     if (url && isYouTubePageUrl(url)) {
       const ref = extractChannelRef(url);
       if (ref) {
-        channelRefDiv.textContent = `Ready to check: ${ref}`;
+        const again = current?.ref === ref;
+        setChannel(ref, again ? "Checked. Run again for fresh data" : "Ready to check", true);
+        if (again) checkBtn.textContent = "Check again";
         checkBtn.disabled = false;
         return;
       }
-      channelRefDiv.textContent = "Cannot find channel on this page";
+      setChannel("No channel on this page", "Open the channel's page or one of its videos", false);
       checkBtn.disabled = true;
       return;
     }
-    channelRefDiv.textContent = "Open a YouTube channel or video page";
+    setChannel("Open a YouTube channel", "Go to a channel or video page on youtube.com", false);
     checkBtn.disabled = true;
   };
 
@@ -141,6 +196,7 @@ function boot(): void {
     runIsCurrent = current;
     try {
       checkBtn.disabled = true;
+      checkBtn.textContent = "Checking…";
       setStatus("Checking channel...", "loading");
       clearReportView();
 
@@ -148,7 +204,7 @@ function boot(): void {
       if (!url || !isYouTubePageUrl(url)) throw new Error("Not on a YouTube page");
       const ref = extractChannelRef(url);
       if (!ref) throw new Error("Cannot find channel reference in URL");
-      channelRefDiv.textContent = `Channel: ${ref}`;
+      setChannel(ref, "Checking…", true);
 
       const stored = await extensionApi().storage.local.get(API_KEY_STORAGE_KEY);
       const apiKey = readApiKey(stored);
@@ -177,7 +233,7 @@ function boot(): void {
       } catch {
         // The report is on screen either way.
       }
-      setStatus("Check complete", "");
+      setStatus("", "");
       showReport(saved);
       checking = false;
       await refreshPage();
