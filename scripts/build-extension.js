@@ -18,7 +18,7 @@ mkdirSync(dist, { recursive: true });
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
 const version = pkg.version;
 
-// Bundle panel.ts with esbuild (IIFE format for inline script compatibility)
+// Bundle panel.ts with esbuild (ESM format for module script)
 await build({
   entryPoints: [join(root, "extension", "panel.ts")],
   bundle: true,

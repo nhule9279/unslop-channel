@@ -1,55 +1,66 @@
 /**
  * Parity test: runs the golden set and examples through the browser build
- * in headless Chromium and compares with Node `check --from` byte-for-byte.
- * 
- * This verifies that the extension's core code (audit + render) produces
- * identical reports in both browser and Node environments.
+ * in headless Chromium and compares with Node byte-for-byte.
+ *
+ * In CI this test fails if Chromium cannot launch or the bundle is missing.
+ * It does not skip there.
  */
 import { test } from "node:test";
 import assert from "node:assert";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "node:http";
-import { chromium } from "playwright-core";
+import { chromium, type Browser } from "playwright-core";
 import { auditChannel, render, configurePlatform } from "../dist/core.js";
 import type { ChannelSnapshot } from "../dist/types.js";
+import { requireArtifact, requireBrowser } from "./chromium-ci.ts";
 
 test("browser parity: golden set and examples match Node byte-for-byte", async (t) => {
-  // Skip if Playwright browsers are not installed
-  let browserPath: string | undefined;
+  const bundlePath = join(process.cwd(), "dist-extension", "test-bundle.js");
+  if (!requireArtifact(t, existsSync(bundlePath), "dist-extension/test-bundle.js")) return;
+
+  let browser: Browser;
   try {
-    // Try to get the browser executable path
-    const { existsSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const { homedir } = await import("node:os");
-    
-    // Check common Playwright chromium location
-    const cachePath = join(homedir(), ".cache", "ms-playwright");
-    if (!existsSync(cachePath)) {
-      t.skip("Playwright chromium not installed (run: npx playwright install chromium)");
-      return;
-    }
-  } catch {
-    t.skip("Playwright chromium not installed (run: npx playwright install chromium)");
+    browser = await chromium.launch({ headless: true });
+  } catch (err) {
+    requireBrowser(t, err);
     return;
   }
 
-  const snapshots = [
-    ...readdirSync("golden").filter((f) => f.endsWith(".json")).map((f) => join("golden", f)),
-    ...readdirSync("examples/channels").filter((f) => f.endsWith(".json")).map((f) => join("examples/channels", f)),
-  ];
+  // Golden files are case wrappers. Channel cases carry a snapshot. Cut cases are
+  // the video gate, which this extension does not run.
+  const snapshots: { label: string; snapshot: ChannelSnapshot }[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+        continue;
+      }
+      if (!entry.name.endsWith(".json")) continue;
+      const parsed = JSON.parse(readFileSync(path, "utf-8")) as {
+        kind?: string;
+        snapshot?: ChannelSnapshot;
+      } & ChannelSnapshot;
+      if (parsed.kind === "cut") continue;
+      if (parsed.kind === "channel") {
+        assert.ok(parsed.snapshot, `${path} is a channel case without a snapshot`);
+        snapshots.push({ label: path, snapshot: parsed.snapshot });
+      } else if (parsed.channel && parsed.videos) {
+        snapshots.push({ label: path, snapshot: parsed });
+      }
+    }
+  };
+  walk("golden");
+  walk("examples/channels");
+  assert.ok(snapshots.some((s) => s.label.startsWith("golden/")), "parity must include the golden channel set");
+  assert.ok(snapshots.some((s) => s.label.startsWith("examples/")), "parity must include the examples");
 
-  // Configure Node with no platform dependencies
   configurePlatform({});
-
-  // Use the bundled test file (all dependencies inline)
-  const bundlePath = join(process.cwd(), "dist-extension", "test-bundle.js");
   const bundleContent = readFileSync(bundlePath, "utf-8");
-  
-  // Start HTTP server to serve the bundle
+
   const server = createServer((req, res) => {
     const url = req.url || "/";
-    
     if (url === "/test.html") {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<!DOCTYPE html>
@@ -83,52 +94,32 @@ window.ready = true;
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    console.log(`Starting browser, server at ${baseUrl}`);
-    const browser = await chromium.launch({ headless: true });
+    console.log(`browser parity: Chromium launched, server at ${baseUrl}, ${snapshots.length} snapshots`);
     const page = await browser.newPage();
-    
-    page.on("console", (msg) => console.log(`Browser: ${msg.text()}`));
     page.on("pageerror", (err) => console.error(`Page error: ${err.message}`));
-    
-    console.log("Loading test page...");
+
     await page.goto(`${baseUrl}/test.html`);
-    console.log("Waiting for ready...");
-    await page.waitForFunction(() => (window as any).ready === true, { timeout: 5000 });
-    console.log("Ready! Running tests...");
+    await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true, { timeout: 10000 });
 
     let passCount = 0;
-    for (const path of snapshots) {
-      const snapshot: ChannelSnapshot = JSON.parse(readFileSync(path, "utf-8"));
-      
-      // Node results
+    for (const { label, snapshot } of snapshots) {
       const nodeReport = auditChannel(snapshot);
       const nodeMarkdown = render(nodeReport, "md");
       const nodeJson = render(nodeReport, "json");
 
-      // Browser results
       const browserResults = await page.evaluate((snapshotJson: string) => {
-        return (window as any).browserAudit(snapshotJson);
+        return (window as unknown as { browserAudit: (s: string) => { markdown: string; json: string } }).browserAudit(snapshotJson);
       }, JSON.stringify(snapshot));
 
-      // Compare byte-for-byte
-      assert.strictEqual(
-        browserResults.markdown,
-        nodeMarkdown,
-        `Browser and Node Markdown must match for ${path}`
-      );
-      
-      assert.strictEqual(
-        browserResults.json,
-        nodeJson,
-        `Browser and Node JSON must match for ${path}`
-      );
-      
+      assert.strictEqual(browserResults.markdown, nodeMarkdown, `Browser and Node Markdown must match for ${label}`);
+      assert.strictEqual(browserResults.json, nodeJson, `Browser and Node JSON must match for ${label}`);
       passCount++;
     }
 
-    await browser.close();
-    console.log(`✓ Browser parity: ${passCount} snapshots match Node output byte-for-byte`);
+    console.log(`browser parity: ran ${passCount} snapshots in Chromium (not skipped)`);
+    assert.ok(passCount > 0, "parity must compare at least one snapshot");
   } finally {
+    await browser.close();
     server.close();
   }
 });

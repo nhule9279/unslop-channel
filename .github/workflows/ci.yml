@@ -16,9 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run build
       - name: Install Playwright Chromium
-        run: npx playwright install chromium
+        run: npx playwright-core install --with-deps chromium
       - run: npm run build:extension
       - run: npm test
       - name: Built CLI runs on the example channel

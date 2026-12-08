@@ -6,16 +6,27 @@ import {
   fetchChannel,
   auditChannel,
   render,
-  parseChannelRef,
   type FetchOptions,
 } from "../src/core.js";
 import { loadWebpWasm } from "./webp-loader.js";
 import { pacedFetch } from "./paced-fetch.js";
+import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.js";
 
-// Configure the platform once at startup (no cache for now)
+// Configure the platform once at startup. No cache store: a custom fetcher
+// leaves caching off unless cache is set, and it is not set below.
 configurePlatform({
   loadWebpWasm,
 });
+
+// Called by the unpacked-extension test from this extension page.
+// Web pages cannot see it: this file is not a content script.
+const unslopPanel = {
+  extractChannelRef,
+  loadWebpWasm,
+  auditChannel,
+  render,
+};
+Object.assign(globalThis, { unslopPanel });
 
 const statusDiv = document.getElementById("status")!;
 const channelRefDiv = document.getElementById("channel-ref")!;
@@ -25,52 +36,7 @@ const reportDiv = document.getElementById("report")!;
 async function getCurrentYouTubeUrl(): Promise<string | null> {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tabs[0]?.url;
-  if (url && (url.includes("youtube.com/") || url.includes("youtu.be/"))) {
-    return url;
-  }
-  return null;
-}
-
-function extractChannelRef(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    const path = parsed.pathname;
-    const hostname = parsed.hostname;
-    
-    let candidate: string | null = null;
-    
-    // Channel page: /channel/UC..., /@handle, /c/name, /user/name
-    // Extract the segment after the prefix, not the last segment
-    if (path.startsWith("/channel/")) {
-      candidate = path.substring("/channel/".length).split("/")[0] ?? null;
-    } else if (path.startsWith("/@")) {
-      const handle = path.substring(2).split("/")[0];
-      candidate = handle ? `@${handle}` : null;
-    } else if (path.startsWith("/c/")) {
-      candidate = path.substring("/c/".length).split("/")[0] ?? null;
-    } else if (path.startsWith("/user/")) {
-      candidate = path.substring("/user/".length).split("/")[0] ?? null;
-    } else if (path === "/watch" && parsed.searchParams.has("v")) {
-      // Video page: /watch?v=...
-      candidate = parsed.searchParams.get("v") ?? null;
-    } else if ((hostname === "youtu.be" || hostname === "www.youtu.be") && path.length > 1) {
-      // Short URL: youtu.be/videoId
-      candidate = path.substring(1).split("/")[0] ?? null;
-    }
-    
-    // Validate through parseChannelRef
-    if (candidate) {
-      try {
-        parseChannelRef(candidate);
-        return candidate;
-      } catch {
-        // Invalid reference
-        return null;
-      }
-    }
-  } catch {
-    // Invalid URL
-  }
+  if (url && isYouTubePageUrl(url)) return url;
   return null;
 }
 
@@ -98,7 +64,6 @@ async function checkChannel() {
       history: true,
       frames: true,
       comments: true,
-      cache: true,
       recentVideos: 20,
       mostViewedVideos: 10,
     };

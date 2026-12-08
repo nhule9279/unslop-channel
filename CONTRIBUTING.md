@@ -34,9 +34,12 @@ For extension development:
 
 ```bash
 npm run build:extension  # Builds and bundles the browser extension
+npx playwright-core install chromium
 ```
 
 The extension artifacts are in `dist-extension/chromium/`. Load that directory as an unpacked extension in Chrome or Edge (`chrome://extensions/` → "Load unpacked").
+
+`npm test` includes the browser parity test and an unpacked-extension load test. Both need the extension build and Playwright's Chromium. In CI they fail if Chromium does not launch. On a machine where Chromium or the extension build is missing, those tests are skipped.
 
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
 
