@@ -1,5 +1,6 @@
 import type { Config } from "../config.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
+import { tr } from "../i18n.ts";
 import { STOPWORDS, lcs, levelFromStrength, round, strengthFromRatio, words } from "../text.ts";
 
 export const TITLE_TEMPLATE_ID = "title-templating";
@@ -99,14 +100,15 @@ export function duplicateTitles(titles: string[]): number[] {
  */
 export function checkTitles(videos: Video[], config: Config, scriptRepetitionLevel?: CheckResult["level"], channelTitle = ""): CheckResult {
   const cfg = config.thresholds.titleTemplate;
+  const { t } = tr(config);
   const base = {
     id: TITLE_TEMPLATE_ID,
-    title: "Title templating",
-    policyArea: "Generic or Repetitive Content",
+    title: t("titles.title"),
+    policyArea: t("policy.repetitive"),
     kind: "measured" as const,
   };
   if (videos.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 videos; found ${videos.length}.`, evidence: [], metrics: { videos: videos.length } };
+    return { ...base, level: "skipped", strength: null, summary: t("common.needsVideos", { min: 5, n: videos.length }), evidence: [], metrics: { videos: videos.length } };
   }
   const titles = videos.map((v) => v.title);
   const cluster = titleClusters(titles, cfg)[0] ?? [];
@@ -131,18 +133,17 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
   const level = levelFromStrength(strength);
   const shown = bySmall ? small.flatMap((g) => g.slice(0, 2)).slice(0, 6) : top.slice(0, 5);
   const evidence: Evidence[] = share > 0 ? shown.map((i) => ({ ref: videos[i]!.id, label: videos[i]!.title })) : [];
-  for (const i of dupes.slice(0, 4)) if (!evidence.some((e) => e.ref === videos[i]!.id)) evidence.push({ ref: videos[i]!.id, label: videos[i]!.title, detail: "same title as another video" });
-  const what = bySmall ? `fall into ${small.length} small title templates` : byPhrase ? `repeat the phrase "${phrase.phrase}"` : "share one template";
-  const pct = `${top.length} of ${titles.length}`;
-  const dupeNote = dupes.length ? ` ${dupes.length} videos have exactly the same title as another one.` : "";
+  for (const i of dupes.slice(0, 4)) if (!evidence.some((e) => e.ref === videos[i]!.id)) evidence.push({ ref: videos[i]!.id, label: videos[i]!.title, detail: t("titles.dupeDetail") });
+  const what = bySmall ? t("titles.whatSmall", { n: small.length }) : byPhrase ? t("titles.whatPhrase", { phrase: phrase.phrase }) : t("titles.whatOne");
+  const p = { k: top.length, n: titles.length, what };
   let summary: string;
-  if (share === 0 && dupes.length) summary = `${dupes.length} of ${titles.length} recent videos have exactly the same title as another one.`;
-  else if (share === 0) summary = "No title template is shared by three or more recent videos.";
-  else if (level === "pass") summary = `${pct} recent titles ${what}, below the threshold.`;
-  else if (corroborated) summary = `${pct} recent titles ${what}, and the scripts behind them also repeat.`;
-  else if (scriptRepetitionLevel === "pass") summary = `${pct} recent titles ${what}, but the scripts behind them differ. A consistent title format is allowed.`;
-  else summary = `${pct} recent titles ${what}. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
-  if (share > 0) summary += dupeNote;
+  if (share === 0 && dupes.length) summary = t("titles.onlyDupes", { k: dupes.length, n: titles.length });
+  else if (share === 0) summary = t("titles.none");
+  else if (level === "pass") summary = t("titles.below", p);
+  else if (corroborated) summary = t("titles.corroborated", p);
+  else if (scriptRepetitionLevel === "pass") summary = t("titles.scriptsDiffer", p);
+  else summary = t("titles.flagOnly", p);
+  if (share > 0 && dupes.length) summary += " " + t("titles.dupeNote", { k: dupes.length });
   return {
     ...base,
     level: scriptRepetitionLevel === "pass" && level !== "pass" ? "info" : level,
@@ -151,7 +152,7 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
     fix:
       level === "pass" || scriptRepetitionLevel === "pass"
         ? undefined
-        : "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
+        : t("titles.fix"),
     evidence,
     metrics: { titles: titles.length, topClusterSize: top.length >= 3 ? top.length : 0, topClusterShare: round(share), smallTemplates: bySmall ? small.length : 0, duplicateTitles: dupes.length, corroboratedByScripts: corroborated },
   };

@@ -3,6 +3,8 @@ import { hashDistance, isHash } from "../phash.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
+import { tr } from "../i18n.ts";
+
 export const THUMBNAIL_SIMILARITY_ID = "thumbnail-similarity";
 
 /**
@@ -27,15 +29,16 @@ export function largestThumbnailGroup(hashes: string[], maxDistance: number): nu
  */
 export function checkThumbnails(videos: Video[], config: Config, scriptRepetitionLevel?: CheckResult["level"]): CheckResult {
   const cfg = config.thresholds.thumbnailSimilarity;
+  const { t } = tr(config);
   const base = {
     id: THUMBNAIL_SIMILARITY_ID,
-    title: "Look-alike thumbnails",
-    policyArea: "Generic or Repetitive Content",
+    title: t("thumbs.title"),
+    policyArea: t("policy.repetitive"),
     kind: "measured" as const,
   };
   const hashed = videos.filter((v) => isHash(v.thumbnailHash));
   if (hashed.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: `Needs the thumbnails of at least 5 videos; read ${hashed.length}.`, evidence: [], metrics: { thumbnails: hashed.length } };
+    return { ...base, level: "skipped", strength: null, summary: t("thumbs.needs", { n: hashed.length }), evidence: [], metrics: { thumbnails: hashed.length } };
   }
   const group = largestThumbnailGroup(hashed.map((v) => v.thumbnailHash!), cfg.maxDistance);
   const share = group.length >= 3 ? group.length / hashed.length : 0;
@@ -44,13 +47,13 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
   const level = levelFromStrength(strength);
   const cleared = scriptRepetitionLevel === "pass";
   const corroborated = scriptRepetitionLevel === "fail" || scriptRepetitionLevel === "review";
-  const count = `${group.length} of ${hashed.length}`;
+  const count = { k: group.length, n: hashed.length };
   let summary: string;
-  if (share === 0) summary = "No thumbnail layout is shared by three or more recent videos.";
-  else if (level === "pass") summary = `${count} recent thumbnails share one layout, below the threshold.`;
-  else if (corroborated) summary = `${count} recent thumbnails share one layout, and the scripts behind them also repeat.`;
-  else if (cleared) summary = `${count} recent thumbnails share one layout, but the scripts behind them differ. A consistent thumbnail style is allowed.`;
-  else summary = `${count} recent thumbnails share one layout. This is only a flag: supply transcripts to check whether the videos themselves repeat.`;
+  if (share === 0) summary = t("thumbs.none");
+  else if (level === "pass") summary = t("thumbs.below", count);
+  else if (corroborated) summary = t("thumbs.corroborated", count);
+  else if (cleared) summary = t("thumbs.scriptsDiffer", count);
+  else summary = t("thumbs.flagOnly", count);
   const evidence: Evidence[] = share > 0 && level !== "pass" ? group.slice(0, 5).map((i) => ({ ref: hashed[i]!.id, label: hashed[i]!.title })) : [];
   return {
     ...base,
@@ -60,7 +63,7 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
     fix:
       level === "pass" || cleared
         ? undefined
-        : "Keep the brand (font, colours, logo) but build each thumbnail around a picture that belongs to that video, so that two of them cannot be told apart only by the text. Run the check again with transcripts to confirm the videos themselves differ.",
+        : t("thumbs.fix"),
     evidence,
     metrics: { thumbnails: hashed.length, largestGroupSize: group.length >= 3 ? group.length : 0, largestGroupShare: round(share), maxDistance: cfg.maxDistance, corroboratedByScripts: corroborated },
   };

@@ -54,6 +54,11 @@ test("an unknown language is an English error that lists the supported ones", ()
   assert.deepEqual([...LANGS], ["en", "vi"]);
 });
 
+test("the English promise pattern catches promises but not the report's own denial", () => {
+  for (const x of ["We guarantee monetization", "a guarantee of monetization", "guaranteed income", "it guarantees a pass"]) assert.match(x, PROMISE_WORDS.en, x);
+  assert.doesNotMatch("That is not a guarantee of monetization.", PROMISE_WORDS.en);
+});
+
 // Spec test 7.
 test("no catalog uses promise wording", () => {
   for (const lang of LANGS) {
@@ -68,4 +73,19 @@ test("result cells are coloured by verdict in either language", () => {
   assert.match(html("Cần sửa"), /<td class="warn">Cần sửa/);
   assert.match(html("Dừng lại"), /<td class="block">/);
   assert.match(html("Chưa thấy lỗi"), /<td class="pass">/);
+});
+
+test("a channel report built in Vietnamese has the same result and shows the Vietnamese verdict", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { auditChannel } = await import("../src/channel.ts");
+  const { DEFAULT_CONFIG } = await import("../src/config.ts");
+  const { channelReportMarkdown } = await import("../src/report.ts");
+  const { renderChannelHtml } = await import("../src/report-html.ts");
+  const snap = JSON.parse(readFileSync(new URL("../examples/channels/templated-channel.json", import.meta.url), "utf8"));
+  const enR = auditChannel(snap);
+  const viR = auditChannel(snap, { ...DEFAULT_CONFIG, lang: "vi" });
+  assert.equal(viR.overall.verdict, enR.overall.verdict);
+  assert.deepEqual(viR.signals.map((s) => [s.id, s.level]), enR.signals.map((s) => [s.id, s.level]));
+  assert.match(channelReportMarkdown(viR, "vi"), /\*\*Dừng lại\*\*/);
+  assert.match(renderChannelHtml(viR, { lang: "vi", date: "2026-01-01" }), /<html lang="vi">/);
 });

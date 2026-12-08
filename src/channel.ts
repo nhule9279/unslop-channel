@@ -14,6 +14,7 @@ import { sampleVideos } from "./sample.ts";
 import { verdictOf } from "./types.ts";
 import type { ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
+import { tr } from "./i18n.ts";
 
 /** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
 export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "still-frames", "viewer-complaints"]);
@@ -62,52 +63,61 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const withScript = snapshot.videos.filter((v) => v.transcript?.trim());
   const docs = withScript.map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
+  const { t } = tr(config);
+  const noFlags = t("verdict.noFlags");
   // Captions read from YouTube can be automatic: words misheard, names not always capitalised, so names are masked less reliably than in a script file.
   // Until the thresholds are checked against such text, a result built on it can ask for a fix but cannot say Stop.
   const fetched = withScript.filter((v) => v.transcriptSource && v.transcriptSource !== "file").length;
   if (fetched && scripts.level === "fail") {
     scripts.level = "review";
     scripts.strength = Math.max(scripts.strength ?? 0, 41);
-    scripts.summary += " This was measured on captions read from YouTube, so it is shown as Fix first, not Stop: pass your own scripts with --transcripts for a firm result.";
+    scripts.summary += " " + t("channel.captionsCap", { fixFirst: t("verdict.fixFirst"), stop: t("verdict.stop") });
   }
   const lookedFor = snapshot.videos.filter((v) => v.transcriptStatus);
   const notMeasured =
     scripts.level !== "skipped"
       ? undefined
       : lookedFor.length
-        ? `Script repetition was not measured: ${scripts.metrics?.scripts ?? 0} usable transcript(s) were found and at least 2 are needed.${scripts.metrics?.tooShort ? ` ${scripts.metrics.tooShort} more were too short to compare (under ${MIN_SCRIPT_WORDS} words).` : ""} ${lookedFor.filter((v) => v.transcriptStatus === "no-captions").length} of the videos tried have no captions and ${lookedFor.filter((v) => v.transcriptStatus === "could-not-fetch").length} could not be read. This is not a "No flags" for scripts.`
+        ? [
+            t("channel.scriptsNotMeasured", { n: Number(scripts.metrics?.scripts ?? 0) }),
+            ...(scripts.metrics?.tooShort ? [t("channel.scriptsTooShort", { n: Number(scripts.metrics.tooShort), min: MIN_SCRIPT_WORDS })] : []),
+            t("channel.scriptsTried", { none: lookedFor.filter((v) => v.transcriptStatus === "no-captions").length, failed: lookedFor.filter((v) => v.transcriptStatus === "could-not-fetch").length, noFlags }),
+          ].join(" ")
         : undefined;
-  if (notMeasured) scripts.summary = `${notMeasured} Pass transcripts with --transcripts to measure it.`;
+  if (notMeasured) scripts.summary = `${notMeasured} ${t("channel.passTranscripts")}`;
   const titles = checkTitles(recent, config, scripts.level === "skipped" ? undefined : scripts.level, snapshot.channel.title);
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
-  const genre = detectGenre(recent, config.channel.genre);
-  const footage = creditHint(checkFootage(recent, config), recent, genre.genre);
+  const genre = detectGenre(recent, config.channel.genre, config.lang);
+  const footage = creditHint(checkFootage(recent, config), recent, genre.genre, config.lang);
   const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
 
   // A hint in the title finding, never a result: code cannot tell whether a video keeps its promise.
   const promises = recent.filter((v) => STRONG_PROMISE.test(v.title));
   if (promises.length) {
-    const t = signals.find((s) => s.id === "title-templating")!;
-    t.summary += ` ${promises.length} of ${recent.length} recent titles make a strong promise, for example "${promises[0]!.title}": check that each video shows evidence for it.`;
-    t.metrics = { ...t.metrics, strongPromiseTitles: promises.length };
+    const s = signals.find((x) => x.id === "title-templating")!;
+    s.summary += " " + t("channel.promises", { k: promises.length, n: recent.length, example: promises[0]!.title });
+    s.metrics = { ...s.metrics, strongPromiseTitles: promises.length };
   }
 
   // A weak-basis flag (titles, thumbnails) standing alone is a note, not a result: it does not set the verdict.
   // It counts when the scripts corroborate it, or when a second weak-basis signal flags the same videos' packaging.
   const scriptsCorroborate = scripts.level === "review" || scripts.level === "fail";
   const weakFlags = signals.filter((s) => WEAK_BASIS.has(s.id) && s.level === "review");
+  const asNote = new Set<string>();
   if (!scriptsCorroborate && weakFlags.length === 1) {
     const lone = weakFlags[0]!;
     lone.level = "info";
     lone.verdict = verdictOf("info");
-    lone.summary += " On its own this is a note: it does not change the result.";
+    lone.summary += " " + t("channel.noteOnly");
+    asNote.add(lone.id);
   }
   // Missing sources on a factual channel can ask for a fix, but never set the result: YouTube's policies do not require sources.
   for (const s of signals)
     if (s.id === "human-signals" && s.level === "review") {
       s.level = "info";
       s.verdict = verdictOf("info");
-      s.summary += " On its own this is a note: it does not change the result.";
+      s.summary += " " + t("channel.noteOnly");
+      asNote.add(s.id);
     }
   const enough = snapshot.videos.length >= config.minVideos;
   const scored = enough ? signals.filter((s) => s.strength !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
@@ -119,32 +129,28 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const partialClean = !!partialReasons && level === "pass";
   if (partialClean) level = "skipped";
 
-  const limits = [
-    "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
-    "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, still frames, viewer complaints) is shown as a note and does not set the result.",
-    "Each rule says how far calibration backs it. On 59 popularity-matched pairs of demonetized and monetized channels (2026-12-07), only mass-production told them apart clearly; look-alike thumbnails pointed the right way; the other rules did not separate yet.",
-  ];
-  if (partialReasons) limits.unshift(`Partial check: YouTube blocked or lost part of the reads (${partialReasons.join(" ")}) ${partialClean ? "No result is given on part of the data." : "The problems below were found in what was read; more may be in the rest."} Run again later.`);
-  if (!enough) limits.unshift(`Not enough data: ${snapshot.videos.length} public video(s) were found and at least ${config.minVideos} are needed. No result is given.`);
-  if (mostViewed.length) limits.push(`The sample is the ${newest.length} newest videos plus the ${mostViewed.length} most viewed older ones, because those are what YouTube says its reviewers may focus on.`);
-  limits.push("YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.");
-  if (snapshot.source === "rss") limits.push("Only the newest videos from the public feed were read (about 15), without durations or the About page.");
-  if (snapshot.source === "public-pages") limits.push(`No API key was used. ${snapshot.videos.length} videos were listed from the channel's public pages; exact dates, frames and comments were read for the sampled videos only, and the About page was not read.`);
+  const limits = [t("channel.limit.alignment"), t("channel.limit.mostSerious"), t("channel.limit.calibration")];
+  if (partialReasons) limits.unshift(t(partialClean ? "channel.limit.partialClean" : "channel.limit.partial", { reasons: partialReasons.join(" ") }));
+  if (!enough) limits.unshift(t("channel.limit.notEnough", { n: snapshot.videos.length, min: config.minVideos }));
+  if (mostViewed.length) limits.push(t("channel.limit.sample", { newest: newest.length, viewed: mostViewed.length }));
+  limits.push(t("channel.limit.thresholds"));
+  if (snapshot.source === "rss") limits.push(t("channel.limit.rss"));
+  if (snapshot.source === "public-pages") limits.push(t("channel.limit.publicPages", { n: snapshot.videos.length }));
   for (const note of snapshot.notes ?? []) limits.push(note);
-  if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} Title templating can only be a flag.` : "No transcripts were supplied, so script repetition was not measured and title templating can only be a flag.");
-  else if (fetched) limits.push(`Script repetition compared ${docs.length} transcripts, ${fetched} of them captions read from YouTube for videos spread over the channel's history. Captions can be automatic, with words misheard and names left uncapitalised, so swapped names are masked less well than in a script file, and a result built on them stops at Fix first.`);
-  if (thumbnails.level === "skipped") limits.push("Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none.");
+  if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} ${t("channel.limit.titlesFlagOnly")}` : t("channel.limit.noTranscripts"));
+  else if (fetched) limits.push(t("channel.limit.captions", { n: docs.length, k: fetched, fixFirst: t("verdict.fixFirst") }));
+  if (thumbnails.level === "skipped") limits.push(t("channel.limit.noThumbnails"));
 
-  const notes = signals.filter((s) => (WEAK_BASIS.has(s.id) || s.id === "human-signals") && s.level === "info" && /On its own this is a note/.test(s.summary));
+  const notes = signals.filter((s) => asNote.has(s.id) && s.level === "info");
   const summary = !enough
-    ? `Not enough data: ${snapshot.videos.length} video(s) found, at least ${config.minVideos} needed. This is not a "No flags" result.`
+    ? t("channel.summary.notEnough", { n: snapshot.videos.length, min: config.minVideos, noFlags })
     : partialClean
-    ? `This channel could not be checked fully because YouTube blocked or lost part of the reads. Nothing was flagged in what was read, but that is not a "No flags" result. Run again later.`
+    ? t("channel.summary.partial", { noFlags })
     : !worst
-    ? "Not enough data for a result. See the limits below."
+    ? t("channel.summary.noResult")
     : level === "pass"
-      ? `None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here.${notes.length ? ` One note to read: ${notes[0]!.title.toLowerCase()}.` : ""}`
-      : `Most serious: ${worst.title.toLowerCase()}.`;
+      ? t("channel.summary.pass") + (notes.length ? " " + t("channel.summary.oneNote", { title: notes[0]!.title.toLowerCase() }) : "")
+      : t("channel.summary.worst", { title: worst.title.toLowerCase() });
 
   const topFixes = rankFixes(signals);
   const publicSignals: SignalResult[] = signals.map(({ strength: _strength, ...s }) => s);

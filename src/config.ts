@@ -1,3 +1,4 @@
+import type { Lang } from "./i18n.ts";
 import type { Declarations } from "./types.ts";
 
 /**
@@ -15,6 +16,8 @@ export interface Config {
     /** The channel's @handle, channel ID or URL, so a draft check can compare drafts with what the channel published. */
     handle?: string;
   };
+  /** Language of the words in the report (#98). Results are the same in every language. Default en. */
+  lang?: Lang;
   /** How many of the newest videos the repetition checks look at. */
   recentVideos: number;
   /** How many of the most viewed videos are added to that sample, when view counts are known. */

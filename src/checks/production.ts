@@ -2,6 +2,8 @@ import type { Config } from "../config.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
+import { tr } from "../i18n.ts";
+
 export const MASS_PRODUCTION_ID = "mass-production";
 
 /** Text of a description that is not shared, line for line, with most other videos. */
@@ -20,17 +22,18 @@ export function uniqueDescriptionChars(descriptions: string[]): number[] {
  */
 export function checkProduction(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.massProduction;
+  const { t } = tr(config);
   const base = {
     id: MASS_PRODUCTION_ID,
-    title: "Mass-production patterns",
-    policyArea: "Generic or Repetitive Content; Spam policy (automated mass-production)",
+    title: t("production.title"),
+    policyArea: t("policy.massProduction"),
     kind: "measured" as const,
   };
   const dated = videos
     .filter((v) => v.publishedAt && !Number.isNaN(Date.parse(v.publishedAt)))
     .sort((a, b) => Date.parse(a.publishedAt!) - Date.parse(b.publishedAt!));
   if (dated.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 dated videos; found ${dated.length}.`, evidence: [], metrics: { videos: dated.length } };
+    return { ...base, level: "skipped", strength: null, summary: t("production.needs", { n: dated.length }), evidence: [], metrics: { videos: dated.length } };
   }
   const evidence: Evidence[] = [];
   let bursts = 0;
@@ -38,7 +41,7 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
     const gapMin = (Date.parse(dated[i]!.publishedAt!) - Date.parse(dated[i - 1]!.publishedAt!)) / 60000;
     if (gapMin < cfg.burstMinutes) {
       bursts++;
-      if (evidence.length < 3) evidence.push({ ref: dated[i]!.id, label: dated[i]!.title, detail: `published ${Math.round(gapMin)} min after "${dated[i - 1]!.title}"` });
+      if (evidence.length < 3) evidence.push({ ref: dated[i]!.id, label: dated[i]!.title, detail: t("production.burstDetail", { min: Math.round(gapMin), prev: dated[i - 1]!.title }) });
     }
   }
   const burstShare = bursts / (dated.length - 1);
@@ -66,18 +69,18 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
 
   let strength = strengthFromRatio(burstShare, cfg.reviewShare, cfg.failShare);
   const notes: string[] = [];
-  if (bursts > 0) notes.push(`${bursts} of ${dated.length - 1} uploads came less than ${cfg.burstMinutes} minutes after the previous one`);
+  if (bursts > 0) notes.push(t("production.bursts", { k: bursts, n: dated.length - 1, min: cfg.burstMinutes }));
   if (dayBurstShare >= cfg.perDayShareReview) {
     strength = Math.min(strength, 60);
-    notes.push(`${dayBurstCount} of ${dated.length} videos went up ${cfg.perDayBurst} or more within 24 hours`);
+    notes.push(t("production.dayBursts", { k: dayBurstCount, n: dated.length, per: cfg.perDayBurst }));
   }
   if (maxPerDay >= cfg.maxPerDayReview) {
     strength = Math.min(strength, 60);
-    notes.push(`up to ${maxPerDay} uploads in one day`);
+    notes.push(t("production.maxPerDay", { n: maxPerDay }));
   }
   if (boilerShare >= boilerCfg.reviewShare) {
     strength = Math.min(strength, 60);
-    notes.push(`${Math.round(boilerShare * 100)}% of descriptions say nothing specific to their video`);
+    notes.push(t("production.boiler", { pct: Math.round(boilerShare * 100) }));
   }
   const level = levelFromStrength(strength);
   // Daily bursts, many uploads in a day and boilerplate descriptions each cap the strength at 60.
@@ -95,11 +98,11 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
     ...base,
     level,
     strength,
-    summary: notes.length ? `${notes.join("; ")}.${capped ? " These signs do not add up: together they still count as one flag." : ""}` : "Upload timing and descriptions do not look batch-produced.",
+    summary: notes.length ? `${notes.join("; ")}.${capped ? " " + t("production.capped") : ""}` : t("production.none"),
     fix:
       level === "pass"
         ? undefined
-        : "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+        : t("production.fix"),
     evidence,
     metrics,
   };

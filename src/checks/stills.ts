@@ -4,6 +4,8 @@ import { round, strengthFromRatio, levelFromStrength } from "../text.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { withoutEdges } from "./footage.ts";
 
+import { tr } from "../i18n.ts";
+
 export const STILL_FRAMES_ID = "still-frames";
 
 type StillCfg = Config["thresholds"]["stillFrames"];
@@ -67,10 +69,11 @@ const median = (xs: number[]) => {
 export function checkStills(videos: Video[], config: Config, genre?: string): CheckResult {
   const cfg = config.thresholds.stillFrames;
   const { maxDistance, edgeSeconds } = config.thresholds.visualReuse;
-  const base = { id: STILL_FRAMES_ID, title: "Still frames", policyArea: "Generic or Repetitive Content", kind: "measured" as const };
+  const { t } = tr(config);
+  const base = { id: STILL_FRAMES_ID, title: t("stills.title"), policyArea: t("policy.repetitive"), kind: "measured" as const };
   const usable = videos.filter((v) => v.frames && v.frames.hashes.filter(isHash).length >= 10 && !(v.durationSeconds !== undefined && v.durationSeconds <= 60));
   if (usable.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: `Needs preview frames of at least 5 videos longer than a minute; read ${usable.length}.`, evidence: [], metrics: { videosWithFrames: usable.length } };
+    return { ...base, level: "skipped", strength: null, summary: t("stills.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
   }
   const measured = usable.map((v) => ({ v, h: heldImages(v.frames!, cfg, maxDistance, edgeSeconds) }));
   const slides = measured.filter(({ h }) => h.heldShare >= cfg.videoShare && h.distinct >= h.need);
@@ -78,9 +81,11 @@ export function checkStills(videos: Video[], config: Config, genre?: string): Ch
   const meanHeld = measured.reduce((s, { h }) => s + h.heldShare, 0) / measured.length;
   const perPicture = median(slides.map(({ h }) => h.secondsPerPicture));
   const metrics = { videosWithFrames: usable.length, slideshowVideos: slides.length, slideshowShare: round(share), meanHeldShare: round(meanHeld), medianSecondsPerPicture: round(perPicture, 1) };
-  const found = `${slides.length} of ${usable.length} sampled videos are mostly still pictures, one after another`;
+  const found = t("stills.found", { k: slides.length, n: usable.length });
+  const pace = t("stills.pace", { s: Math.round(perPicture) });
+  const held = (h: Held) => t("stills.held", { pct: Math.round(h.heldShare * 100), n: h.distinct });
   if (genre === "music") {
-    return { ...base, level: "info", strength: null, summary: `${found}. This is not used for music channels, where artwork and visualisers are normal.`, evidence: [], metrics };
+    return { ...base, level: "info", strength: null, summary: `${found}. ${t("stills.music")}`, evidence: [], metrics };
   }
   if (!cfg.scored) {
     const listed = [...slides].sort((a, b) => b.h.heldShare - a.h.heldShare || a.v.id.localeCompare(b.v.id)).slice(0, 5);
@@ -88,8 +93,8 @@ export function checkStills(videos: Video[], config: Config, genre?: string): Ch
       ...base,
       level: "info",
       strength: null,
-      summary: `${found}${slides.length ? ` (on average a new picture every ${Math.round(perPicture)} seconds)` : ""}. Being calibrated: reported only, it does not change the result.`,
-      evidence: listed.map(({ v, h }) => ({ ref: v.id, label: v.title, detail: `${Math.round(h.heldShare * 100)}% held pictures, ${h.distinct} different ones` })),
+      summary: `${found}${slides.length ? ` (${pace})` : ""}. ${t("stills.calibrating")}`,
+      evidence: listed.map(({ v, h }) => ({ ref: v.id, label: v.title, detail: held(h) })),
       metrics,
     };
   }
@@ -102,16 +107,16 @@ export function checkStills(videos: Video[], config: Config, genre?: string): Ch
       : [...slides]
           .sort((a, b) => b.h.heldShare - a.h.heldShare || a.v.id.localeCompare(b.v.id))
           .slice(0, 5)
-          .map(({ v, h }) => ({ ref: v.id, label: v.title, detail: `${Math.round(h.heldShare * 100)}% held pictures, ${h.distinct} different ones` }));
+          .map(({ v, h }) => ({ ref: v.id, label: v.title, detail: held(h) }));
   return {
     ...base,
     level,
     strength,
-    summary: level === "pass" ? `${found}, below the threshold.` : `${found} (on average a new picture every ${Math.round(perPicture)} seconds).`,
+    summary: level === "pass" ? t("stills.below", { found }) : `${found} (${pace}).`,
     fix:
       level === "pass"
         ? undefined
-        : "Make the pictures move with the narration: footage, animation, or edits that show what is being said. A still picture under narration is allowed; a video that is mostly a series of held pictures reads as mass-produced. Start with the videos listed.",
+        : t("stills.fix"),
     evidence,
     metrics,
   };

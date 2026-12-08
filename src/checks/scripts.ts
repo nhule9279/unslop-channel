@@ -2,6 +2,8 @@ import type { Config } from "../config.ts";
 import type { Evidence, CheckResult } from "../types.ts";
 import { jaccard, levelFromStrength, maskedTokens, round, strengthFromRatio, shingles } from "../text.ts";
 
+import { tr } from "../i18n.ts";
+
 export const SCRIPT_REPETITION_ID = "script-repetition";
 
 export interface Doc {
@@ -66,10 +68,11 @@ export const MIN_SCRIPT_WORDS = 50;
 
 export function checkScripts(docs: Doc[], config: Config): CheckResult {
   const cfg = config.thresholds.scriptRepetition;
+  const { t } = tr(config);
   const base = {
     id: SCRIPT_REPETITION_ID,
-    title: "Script repetition",
-    policyArea: "Generic or Repetitive Content",
+    title: t("scripts.title"),
+    policyArea: t("policy.repetitive"),
     kind: "measured" as const,
   };
   const usable = docs.filter((d) => maskedTokens(d.text).length >= MIN_SCRIPT_WORDS);
@@ -79,7 +82,7 @@ export function checkScripts(docs: Doc[], config: Config): CheckResult {
       ...base,
       level: "skipped",
       strength: null,
-      summary: `Needs transcripts or scripts for at least 2 videos; found ${usable.length}${tooShort ? ` (${tooShort} more too short to compare, under ${MIN_SCRIPT_WORDS} words)` : ""}. Pass them with --transcripts.`,
+      summary: t(tooShort ? "scripts.needsShort" : "scripts.needs", { n: usable.length, short: tooShort, min: MIN_SCRIPT_WORDS }),
       evidence: [],
       metrics: { scripts: usable.length, tooShort },
     };
@@ -93,16 +96,16 @@ export function checkScripts(docs: Doc[], config: Config): CheckResult {
   const evidence: Evidence[] = pairs
     .filter((p) => p.similarity >= cfg.review)
     .slice(0, 5)
-    .map((p) => ({ ref: `${p.a} + ${p.b}`, label: `"${label(p.a)}" and "${label(p.b)}"`, detail: `${Math.round(p.similarity * 100)}% of masked 5-word sequences are shared` }));
+    .map((p) => ({ ref: `${p.a} + ${p.b}`, label: t("scripts.pairLabel", { a: label(p.a), b: label(p.b) }), detail: t("scripts.pairDetail", { pct: Math.round(p.similarity * 100) }) }));
   return {
     ...base,
     level,
     strength,
     summary:
       level === "pass"
-        ? `${alike} of ${usable.length} scripts closely match another one. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`
-        : `${alike} of ${usable.length} scripts read like another one with the subject swapped. On average a script shares ${Math.round(meanNearest * 100)}% of its phrasing with its closest sibling once names and numbers are masked.`,
-    fix: level === "pass" ? undefined : "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
+        ? t("scripts.pass", { k: alike, n: usable.length, pct: Math.round(meanNearest * 100) })
+        : t("scripts.flagged", { k: alike, n: usable.length, pct: Math.round(meanNearest * 100) }),
+    fix: level === "pass" ? undefined : t("scripts.fix"),
     evidence,
     metrics: { scripts: usable.length, scriptsMatchingAnother: alike, meanNearestSimilarity: round(meanNearest, 3), maxPairSimilarity: pairs[0]?.similarity ?? 0 },
   };

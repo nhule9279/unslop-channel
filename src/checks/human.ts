@@ -4,6 +4,8 @@ import type { GenreResult } from "../genre.ts";
 import type { CheckResult, Video, ChannelSnapshot } from "../types.ts";
 import { domainOf, round } from "../text.ts";
 
+import { tr, type MsgKey } from "../i18n.ts";
+
 export const HUMAN_SIGNALS_ID = "human-signals";
 
 /** Social, video, shop, funding, link-in-bio and shortener sites. A link to one of these is never a source. */
@@ -83,36 +85,37 @@ export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DE
   const withCorrections = videos.filter((v) => CORRECTION.test(v.description ?? ""));
   const share = videos.length ? withSources.length / videos.length : 0;
   const about = (snapshot.channel.about ?? "").trim();
-  const parts = [`${withSources.length} of ${videos.length} descriptions cite sources`];
-  if (withCorrections.length) parts.push(`${withCorrections.length} carry a public correction`);
-  if (snapshot.channel.about !== undefined) parts.push(about.length >= 80 ? "the About page says who makes the channel" : "the About page is empty or very short");
+  const { t } = tr(config);
+  const parts = [t("human.sources", { k: withSources.length, n: videos.length })];
+  if (withCorrections.length) parts.push(t("human.corrections", { k: withCorrections.length }));
+  if (snapshot.channel.about !== undefined) parts.push(about.length >= 80 ? t("human.aboutYes") : t("human.aboutNo"));
   const g = genre?.genre;
-  const intro = !genre ? "" : g === "unknown" ? `Genre: not clear (${genre.reason}). ` : `Genre: ${g} (${genre.reason}). `;
-  const general = "List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review.";
+  const intro = !genre ? "" : t("human.genre", { genre: t(`genre.name.${g}` as MsgKey), reason: genre.reason }) + " ";
+  const general = t("human.fixGeneral");
   const factualNote = g === "factual" && videos.length >= 5 && share < config.thresholds.sourceCiting.factualNoteShare;
   let summary = `${intro}${parts.join("; ")}.`;
   let fix: string | undefined = share < 0.5 ? general : undefined;
   if (g === "story" || g === "music") {
-    summary += " Sources are not expected for this genre, so this is not counted against the channel.";
+    summary += " " + t("human.notExpected");
     fix = undefined;
   } else if (g === "unknown" && share < 0.5) {
-    summary += " Pass --genre factual if this channel explains real events, so that missing sources are pointed out.";
+    summary += " " + t("human.passGenre");
   } else if (factualNote) {
-    fix = "Add 2 to 3 source links under each video, or a Sources list in the description, starting with the videos listed. Say on the About page who makes the channel and how.";
+    fix = t("human.fixFactual");
   }
   const without = [...videos].filter((v) => !withSources.includes(v)).sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
   return {
     id: HUMAN_SIGNALS_ID,
-    title: "Signs of real human work",
-    policyArea: "Bonus across all areas",
+    title: t("human.title"),
+    policyArea: t("policy.bonus"),
     kind: "measured",
     level: factualNote ? "review" : "info",
     strength: null,
     summary,
     fix,
     evidence: factualNote
-      ? without.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: "no sources in the description" }))
-      : withSources.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: "cites sources" })),
+      ? without.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: t("human.noSources") }))
+      : withSources.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: t("human.citesSources") })),
     metrics: { sourceCitingShare: round(share), videosWithCorrections: withCorrections.length, aboutChars: about.length, ...(genre ? { genre: g! } : {}) },
   };
 }
