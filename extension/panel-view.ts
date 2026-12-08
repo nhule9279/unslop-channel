@@ -3,6 +3,7 @@
  * Same words and data as the HTML report, built from the report JSON the panel stores.
  */
 import { verdictLine } from "../src/report-html.ts";
+import { calibrationText } from "../src/report.ts";
 import { fixFirstLine, fixLabel, levelText } from "../src/verdict-text.ts";
 import type { ChannelReport, Evidence, Level } from "../src/types.ts";
 
@@ -60,7 +61,7 @@ export function resultHtml(r: ChannelReport): string {
   const rank = { h: 0, l: 1, ok: 2, n: 3 };
   const rows = [...r.signals]
     .sort((a, b) => rank[levelClass(a.level)] - rank[levelClass(b.level)])
-    .map((x) => `<li class="rule ${levelClass(x.level)}" title="${esc(x.summary)}"><span class="dot" aria-hidden="true"></span><span class="name">${esc(x.title)}</span><span class="chip">${esc(levelText(x.level))}</span></li>`)
+    .map((x) => `<li class="rule ${levelClass(x.level)}" title="${esc(x.summary)}"><span class="dot" aria-hidden="true"></span><span class="name">${esc(x.title)}${x.calibration ? `<small>${esc(calibrationText(x.calibration))}</small>` : ""}</span><span class="chip">${esc(levelText(x.level))}</span></li>`)
     .join("");
   const rules = `<h3 class="sec">Rules</h3><ul class="rules">${rows}</ul>`;
 
