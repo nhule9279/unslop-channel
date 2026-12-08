@@ -7,7 +7,6 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crc32, deflateSync } from "node:zlib";
 import { build } from "esbuild";
 import { firefoxManifest } from "./firefox-manifest.js";
 
@@ -47,8 +46,10 @@ copyFileSync(
   join(chromiumDir, "webp_dec.wasm"),
 );
 
-writeFileSync(join(chromiumDir, "icon-48.png"), png(48, 48));
-writeFileSync(join(chromiumDir, "icon-128.png"), png(128, 128));
+// Drawn from extension/icons/icon.svg; see extension/icons/README.md to redraw them.
+for (const size of [16, 32, 48, 128]) {
+  copyFileSync(join(root, "extension", "icons", `icon-${size}.png`), join(chromiumDir, `icon-${size}.png`));
+}
 
 mkdirSync(firefoxDir, { recursive: true });
 cpSync(chromiumDir, firefoxDir, { recursive: true });
@@ -62,36 +63,6 @@ zipDirectory(firefoxDir, join(root, "dist-extension", "unslop-channel-firefox.zi
 console.log(`✓ Extension built to dist-extension/chromium/ (version ${version})`);
 console.log(`✓ Extension built to dist-extension/firefox/ (version ${version})`);
 console.log("✓ Zips: dist-extension/unslop-channel-chromium.zip, dist-extension/unslop-channel-firefox.zip");
-
-/** Uncompressed RGB PNG. The manifest names icon-48 and icon-128, so the pixels match. */
-function png(width, height, rgb = [25, 118, 210]) {
-  const row = Buffer.alloc(1 + width * 3);
-  for (let x = 0; x < width; x++) {
-    row[1 + x * 3] = rgb[0];
-    row[2 + x * 3] = rgb[1];
-    row[3 + x * 3] = rgb[2];
-  }
-  const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.from(row)));
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
-  const chunk = (type, data) => {
-    const tag = Buffer.from(type);
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(Buffer.concat([tag, data])) >>> 0);
-    return Buffer.concat([len, tag, data, crc]);
-  };
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 
 function zipDirectory(dir, zipPath) {
   const script = `

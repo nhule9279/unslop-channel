@@ -35,6 +35,20 @@ test("build output: panel.js, background.js and wasm are shipped", (t) => {
   assert.deepStrictEqual(pngSize(readFileSync(file("icon-128.png"))), { width: 128, height: 128 });
 });
 
+test("build output: every icon the manifest names is the drawn icon at its size, not a solid fill", (t) => {
+  if (!requireArtifact(t, existsSync(file("manifest.json")), "dist-extension/chromium")) return;
+  const manifest = JSON.parse(readFileSync(file("manifest.json"), "utf-8"));
+  const named = { ...manifest.icons, ...manifest.action?.default_icon };
+  for (const size of ["16", "32", "48", "128"]) {
+    assert.ok(named[size], `manifest names a ${size}px icon`);
+  }
+  for (const [size, name] of Object.entries(named)) {
+    const built = readFileSync(file(String(name)));
+    assert.deepStrictEqual(pngSize(built), { width: Number(size), height: Number(size) });
+    assert.ok(built.equals(readFileSync(join(process.cwd(), "extension", "icons", String(name)))), `${name} is copied from extension/icons/`);
+  }
+});
+
 function pngSize(buf) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }

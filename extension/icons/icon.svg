@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Unslop extension icon: three checked rules, one flagged (coral), one clear (mint). -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1c1917"/>
+  <circle cx="34" cy="38" r="11" fill="#ff9a85"/>
+  <rect x="54" y="32" width="50" height="12" rx="6" fill="#f5efe6"/>
+  <circle cx="34" cy="64" r="11" fill="#b5f0cc"/>
+  <rect x="54" y="58" width="50" height="12" rx="6" fill="#f5efe6"/>
+  <circle cx="34" cy="90" r="11" fill="#f5efe6"/>
+  <rect x="54" y="84" width="38" height="12" rx="6" fill="#f5efe6"/>
+</svg>
