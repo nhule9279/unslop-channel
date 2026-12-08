@@ -34,7 +34,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:extension": "npm run build && node scripts/build-extension.js && node scripts/bundle-test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p extension/tsconfig.json --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "prepare": "npm run build"
   },
@@ -67,12 +68,14 @@
     "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "jpeg-js": "^0.4.4",
-    "playwright-core": "^1.65.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
     "typescript": "^7.0.2"
   }
 }

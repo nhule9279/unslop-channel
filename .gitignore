@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-extension/
+extension/*.js
+extension/*.d.ts
 *.tgz
 .env
 .env.*

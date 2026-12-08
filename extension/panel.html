@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unslop Channel Check</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f5f5f5;
+      color: #333;
+      line-height: 1.5;
+    }
+    #status {
+      padding: 12px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    #status.loading {
+      background: #e3f2fd;
+      color: #1976d2;
+    }
+    #status.error {
+      background: #ffebee;
+      color: #c62828;
+    }
+    button {
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #1565c0;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    #report {
+      background: white;
+      padding: 16px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+    }
+    #report:empty {
+      display: none;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">
+    <div id="channel-ref"></div>
+    <button id="check-btn">Check this channel</button>
+  </div>
+  <div id="report"></div>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
