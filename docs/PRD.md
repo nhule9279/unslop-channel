@@ -100,7 +100,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
 
-**Output.** A one-page report in Markdown, JSON or self-contained HTML: result (**No flags**, **Needs fixing** or **Not enough data**) with the counts of high-risk and low-risk findings ("Needs fixing · 1 high risk, 2 low risk") and the count of rules flagged, a "Fix first:" line naming the most serious finding, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not enough data**, never "No flags". Each finding that fired is **High risk** or **Low risk** (#107); low risk still needs fixing.
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: result (**No flags**, **Needs fixing** or **Not enough data**) with the counts of high-risk and low-risk findings ("Needs fixing · 1 high risk, 2 low risk") and the count of rules flagged, a "Fix first:" line naming the most serious finding, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not enough data**, never "No flags"; so does a result with nothing fired when fewer than two transcripts were read (#123). Each finding that fired is **High risk** or **Low risk** (#107); low risk still needs fixing.
 
 ### 6.2 Video gate
 

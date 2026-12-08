@@ -194,6 +194,7 @@ Flags, config names and file names (`--transcripts`, `maxDistance`, `pitch.yaml`
 | `channel.limit.noThumbnails` | Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none. | Chưa so thumbnail: đọc được chưa tới 5 thumbnail. Thumbnail được đọc lúc tải dữ liệu kênh, nên snapshot lưu từ phiên bản cũ không có. |
 | `channel.summary.notEnough` | Not enough data: {n} video(s) found, at least {min} needed. This is not a "{noFlags}" result. | Chưa đủ dữ liệu: tìm thấy {n} video, cần ít nhất {min}. Đây không phải là kết quả "{noFlags}". |
 | `channel.summary.partial` | This channel could not be checked fully because part of the reads did not complete. Nothing was flagged in what was read, but that is not a "{noFlags}" result. Run again later. | Kênh này chưa kiểm tra được trọn vẹn vì một phần dữ liệu chưa đọc được. Phần đã đọc không có gì báo lỗi, nhưng đó không phải là kết quả "{noFlags}". Hãy chạy lại sau. |
+| `channel.summary.noScripts` | Script repetition could not be measured: fewer than two transcripts were read. Nothing was flagged on the other rules, but without the scripts that is not a "{noFlags}" result. Supply transcripts (--transcripts) or run the CLI with the browser read to measure it. | Chưa đo được kịch bản lặp lại: đọc được ít hơn hai transcript. Các quy tắc còn lại không báo lỗi, nhưng thiếu kịch bản thì đó không phải là kết quả "{noFlags}". Hãy cung cấp transcript (--transcripts) hoặc chạy CLI có đọc qua trình duyệt để đo. |
 | `channel.summary.noResult` | Not enough data for a result. See the limits below. | Chưa đủ dữ liệu để có kết quả. Xem phần Giới hạn bên dưới. |
 | `channel.summary.pass` | None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here. | Không quy tắc nào trong số đã đo báo lỗi. Đó không phải là lời hứa về kiếm tiền: kết quả này chỉ nói về những gì đã kiểm tra ở đây. |
 | `channel.summary.oneNote` | One note to read: {title}. | Có một ghi chú nên đọc: {title}. |
@@ -213,6 +214,7 @@ Flags, config names and file names (`--transcripts`, `maxDistance`, `pitch.yaml`
 | `report.limits` | Limits | Giới hạn |
 | `report.footer` | unslop-channel {version}. Not affiliated with YouTube. | unslop-channel {version}. Không liên kết với YouTube. |
 | `html.notMeasuredPartial` | {notEnoughData}: part of the check could not be read | {notEnoughData}: một phần dữ liệu cần kiểm tra chưa đọc được |
+| `html.notMeasuredScripts` | {notEnoughData}: no transcripts to compare | {notEnoughData}: không có transcript để so sánh |
 | `html.notMeasuredFew` | {notEnoughData}: too few videos to judge | {notEnoughData}: quá ít video để đánh giá |
 | `html.noFlagsOn` | {noFlags} on {n} measured rules | {noFlags} ở {n} quy tắc đã đo |
 | `html.myChannel` | My channel | Kênh của tôi |

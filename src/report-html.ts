@@ -44,7 +44,8 @@ function today(): string {
 }
 
 function notMeasured(r: ChannelReport, t: T): string {
-  return t(r.partial ? "html.notMeasuredPartial" : "html.notMeasuredFew", { notEnoughData: t("verdict.notEnoughData") });
+  const key = r.overall.notEnough === "no-scripts" ? "html.notMeasuredScripts" : r.partial ? "html.notMeasuredPartial" : "html.notMeasuredFew";
+  return t(key, { notEnoughData: t("verdict.notEnoughData") });
 }
 
 /** One line under the verdict when part of the reads did not complete (#44). Never hidden. */

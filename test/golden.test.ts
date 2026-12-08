@@ -16,10 +16,10 @@ function load(group: string): Case[] {
 }
 
 /** Runs one case and returns the verdict plus the ids of everything that raised a flag. */
-function run(c: Case): { verdict: string; flagged: string[] } {
+function run(c: Case): { verdict: string; flagged: string[]; scriptsRead?: boolean } {
   if (c.kind === "channel") {
     const r = auditChannel(c.snapshot!);
-    return { verdict: r.overall.verdict, flagged: r.signals.filter((s) => s.level === "review" || s.level === "fail").map((s) => s.id) };
+    return { verdict: r.overall.verdict, scriptsRead: r.transcriptsAnalyzed >= 2, flagged: r.signals.filter((s) => s.level === "review" || s.level === "fail").map((s) => s.id) };
   }
   const r = buildGateReport("cut", c.id, gateCut(c.manifest!, DEFAULT_CONFIG));
   return { verdict: r.verdict, flagged: r.checks.filter((x) => x.status === "warn" || x.status === "block").map((x) => x.id) };
@@ -30,7 +30,8 @@ for (const c of load("allowed")) {
   test(`golden allowed: ${c.id} raises no flags`, () => {
     const r = run(c);
     assert.deepEqual(r.flagged, [], c.officialExample);
-    assert.equal(r.verdict, "No flags");
+    // With fewer than two transcripts read, the strongest signal is unmeasured, so a clean case reads Not enough data (#123).
+    assert.equal(r.verdict, r.scriptsRead === false ? "Not enough data" : "No flags");
   });
 }
 

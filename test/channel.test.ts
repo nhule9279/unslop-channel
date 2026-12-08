@@ -154,7 +154,8 @@ test("a channel with no videos, or fewer than five, gets no verdict", () => {
     assert.match(r.overall.summary, /Not enough data/);
     assert.match(r.limits[0]!, /Not enough data/);
   }
-  assert.equal(auditChannel({ channel: { id: "x", title: "Small" }, source: "file", videos: plain(5) }).overall.level, "pass");
+  // Five videos are enough; what is missing then is only the transcripts (#123).
+  assert.equal(auditChannel({ channel: { id: "x", title: "Small" }, source: "file", videos: plain(5) }).overall.notEnough, "no-scripts");
 });
 
 test("one weak signal alone is a note and does not set the result; two weak signals together do", () => {
@@ -163,7 +164,8 @@ test("one weak signal alone is a note and does not set the result; two weak sign
   const t = alone.signals.find((s) => s.id === "title-templating")!;
   assert.equal(t.level, "info");
   assert.match(t.summary, /On its own this is a note/);
-  assert.equal(alone.overall.level, "pass");
+  assert.equal(alone.summary.rulesFlagged, 0);
+  assert.equal(alone.overall.notEnough, "no-scripts");
   assert.match(alone.overall.summary, /One note to read: title templating/);
   // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Needs fixing, with low risk only.
   const both = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled.map((v) => ({ ...v, thumbnailHash: "00ff00ff00ff00ff" })) });
