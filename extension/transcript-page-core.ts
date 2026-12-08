@@ -31,9 +31,14 @@ export interface PageDeps {
   rows(): PanelRow[];
   /** The text of a message the player shows instead of the video (age or sign-in gate, bot check), if any. */
   gate(): string | undefined;
+  /** The page's own data lists caption tracks or a transcript, whether or not the button is drawn. */
+  listsTranscript(): boolean;
   sleep(ms: number): Promise<void>;
   now(): number;
 }
+
+/** A page that has a transcript the browser did not draw: not read, never "no captions". */
+export const NOT_DRAWN = "the video page was not drawn in a background tab, so its transcript button did not show";
 
 export type TranscriptAnswer = { rows: PanelRow[] } | { reason: string };
 
@@ -72,6 +77,9 @@ export async function answerTranscript(
     const gate = deps.gate()?.replace(/\s+/g, " ").trim();
     if (gate && /not a bot|unusual traffic/i.test(gate)) return { reason: "YouTube asked for a verification on the video page" };
     if (gate) return { reason: "the video page showed a message instead of the video" };
+    // Only a page whose own data lists no captions is a video without captions. Firefox does not
+    // build a hidden page's description, so there the button never shows even when the video has one.
+    if (deps.listsTranscript()) return { reason: NOT_DRAWN };
     return { reason: NO_BUTTON };
   }
   // Wait for the lines, and for their count to stop growing.

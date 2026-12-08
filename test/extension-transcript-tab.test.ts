@@ -29,6 +29,7 @@ function page(over: Partial<PageDeps> & { readyAfter?: number; rowsAfter?: numbe
     },
     rows: () => (clock >= (over.rowsAfter ?? 0) ? ROWS : []),
     gate: () => undefined,
+    listsTranscript: () => false,
     sleep: async (ms) => {
       clock += ms;
     },
@@ -66,6 +67,13 @@ test("content script: a gate on the video page is never 'no captions'; a bot che
   const bot = page({ press: async () => false, gate: () => "Sign in to confirm you're not a bot" });
   const stop = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", bot.deps);
   assert.ok(stop && "reason" in stop && /verification/.test(stop.reason), JSON.stringify(stop));
+});
+
+test("content script: a page whose own data lists captions but shows no button (a hidden tab in Firefox) is never 'no captions'", async () => {
+  const listed = page({ press: async () => false, listsTranscript: () => true });
+  const a = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", listed.deps);
+  assert.ok(a && "reason" in a && a.reason !== NO_BUTTON, JSON.stringify(a));
+  assert.doesNotMatch((a as { reason: string }).reason, /consent|verification/i, "one undrawn page does not stop the others");
 });
 
 test("content script: no answer for another sender, another message or a page that is not a video", async () => {
