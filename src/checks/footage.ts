@@ -3,6 +3,8 @@ import { isHash } from "../phash.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
 
+import { tr } from "../i18n.ts";
+
 export const VISUAL_REUSE_ID = "visual-reuse";
 
 /** A hash as two 32-bit halves, so that many comparisons stay fast. */
@@ -95,15 +97,16 @@ export function reuseShares(videos: string[][], maxDistance: number): number[] {
  */
 export function checkFootage(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.visualReuse;
+  const { t } = tr(config);
   const base = {
     id: VISUAL_REUSE_ID,
-    title: "Reused footage",
-    policyArea: "Reused Content; Generic or Repetitive Content",
+    title: t("footage.title"),
+    policyArea: t("policy.reusedRepetitive"),
     kind: "measured" as const,
   };
   const usable = videos.filter((v) => v.frames && v.frames.hashes.filter(isHash).length >= 10);
   if (usable.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: `Needs preview frames of at least 5 videos; read ${usable.length}.`, evidence: [], metrics: { videosWithFrames: usable.length } };
+    return { ...base, level: "skipped", strength: null, summary: t("footage.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
   }
   const bodies = usable.map((v) => withoutEdges(v.frames!, cfg.edgeSeconds));
   const shares = reuseShares(bodies, cfg.maxDistance);
@@ -117,16 +120,16 @@ export function checkFootage(videos: Video[], config: Config): CheckResult {
   const level = levelFromStrength(strength);
   const order = shares.map((x, i) => [x, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const evidence: Evidence[] =
-    level === "pass" ? [] : order.slice(0, 5).filter(([x]) => x >= cfg.reviewShare).map(([x, i]) => ({ ref: usable[i]!.id, label: usable[i]!.title, detail: `${Math.round(x * 100)}% of its frames also appear in another video` }));
+    level === "pass" ? [] : order.slice(0, 5).filter(([x]) => x >= cfg.reviewShare).map(([x, i]) => ({ ref: usable[i]!.id, label: usable[i]!.title, detail: t("footage.detail", { pct: Math.round(x * 100) }) }));
   return {
     ...base,
     level,
     strength,
     summary:
       (level === "pass"
-        ? `On average ${Math.round(mean * 100)}% of a video's frames also appear in another video of the channel, below the threshold.`
-        : `On average ${Math.round(mean * 100)}% of a video's frames also appear in another video of the channel, and ${heavy} of ${usable.length} videos are more than half shared footage.`),
-    fix: level === "pass" ? undefined : "Build each video from footage or pictures made or chosen for it. Where the same clips must return, change what is said over them and say why they are shown again. Start with the videos listed as evidence.",
+        ? t("footage.below", { pct: Math.round(mean * 100) })
+        : t("footage.flagged", { pct: Math.round(mean * 100), k: heavy, n: usable.length })),
+    fix: level === "pass" ? undefined : t("footage.fix"),
     evidence,
     metrics: { videosWithFrames: usable.length, framesCompared: frames, meanReusedShare: round(mean), videosMostlyReused: heavy, meanStillShare: round(meanStill), maxDistance: cfg.maxDistance },
   };

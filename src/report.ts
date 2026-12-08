@@ -4,7 +4,7 @@ import { CALIBRATION_LABEL } from "./config.ts";
 import { renderChannelHtml } from "./report-html.ts";
 import { answeredBy, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
 import { verdictOf } from "./types.ts";
-import { LANGS, translator } from "./i18n.ts";
+import { LANGS, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 
 /** Colours a result cell by its verdict word, in whichever language the table was written. */
 const CELL_CLASS = new Map(LANGS.flatMap((l) => {
@@ -12,8 +12,16 @@ const CELL_CLASS = new Map(LANGS.flatMap((l) => {
   return [[t("verdict.noFlags"), "pass"], [t("verdict.fixFirst"), "warn"], [t("verdict.stop"), "block"]] as [string, string][];
 }));
 
+const VERDICT_KEY: Record<string, MsgKey> = { "No flags": "verdict.noFlags", "Fix first": "verdict.fixFirst", Stop: "verdict.stop", Info: "verdict.info", "Not measured": "verdict.notMeasured", "Not checked": "verdict.notChecked" };
+/** A verdict value (always English in the data) in the reader's language. */
+export const verdictText = (v: string, t: Translator["t"] = translator().t) => (VERDICT_KEY[v] ? t(VERDICT_KEY[v]!) : v);
 const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
+const levelText = (level: string, t: Translator["t"]) => verdictText(verdictOf(level as never), t);
 const KIND_LABEL: Record<string, string> = { measured: "measured", "hard-rule": "hard rule", judgment: "judgment" };
+const KIND_KEY: Record<string, MsgKey> = { measured: "kind.measured", "hard-rule": "kind.hardRule", judgment: "kind.judgment" };
+const kindText = (kind: string, t: Translator["t"]) => (KIND_KEY[kind] ? t(KIND_KEY[kind]!) : kind);
+const CALIBRATION_KEY: Record<string, MsgKey> = { backed: "calib.backed", early: "calib.early", "policy-rule": "calib.policyRule", "not-yet": "calib.notYet", "being-calibrated": "calib.beingCalibrated" };
+export const calibrationText = (label: string, t: Translator["t"] = translator().t) => (CALIBRATION_KEY[label] ? t(CALIBRATION_KEY[label]!) : label);
 
 const videoLink = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://youtu.be/${ref}` : null);
 
@@ -22,11 +30,11 @@ function evidenceLine(e: Evidence): string {
   return `${link ? `[${e.label}](${link})` : e.label}${e.detail ? ` (${e.detail})` : ""}`;
 }
 
-function fixesMd(fixes: Fix[]): string[] {
-  if (!fixes.length) return ["Nothing needs fixing in what was measured."];
+function fixesMd(fixes: Fix[], t: Translator["t"] = translator().t): string[] {
+  if (!fixes.length) return [t("report.nothingToFix")];
   const out: string[] = [];
   for (const f of fixes) {
-    out.push(`${f.rank}. **${f.title}** (${LEVEL_LABEL[f.level]}, ${KIND_LABEL[f.kind]}): ${f.fix}`);
+    out.push(`${f.rank}. **${f.title}** (${levelText(f.level, t)}, ${kindText(f.kind, t)}): ${f.fix}`);
     for (const e of f.evidence) out.push(`   - ${evidenceLine(e)}`);
   }
   return out;
@@ -39,30 +47,31 @@ function judgmentsMd(items: JudgmentItem[]): string[] {
   return out;
 }
 
-export function channelReportMarkdown(r: ChannelReport): string {
+export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   const lines = [
-    `# Unslop channel check: ${r.channel.title}`,
+    `# ${t("report.channelHeading", { title: r.channel.title })}`,
     "",
-    `**${r.overall.verdict}** · ${r.summary.rulesMeasured ? `${r.summary.rulesFlagged} of ${r.summary.rulesMeasured} measured rules flagged · ` : ""}${r.videosAnalyzed} videos, ${r.transcriptsAnalyzed} transcripts · data: ${r.dataSource}`,
-    ...(r.partial ? ["", `> **Partial check:** YouTube blocked or lost part of the reads (${r.partialReasons!.join(" ")}) Run again later for a full check.`] : []),
+    `**${verdictText(r.overall.verdict, t)}** · ${r.summary.rulesMeasured ? `${t("report.rulesFlagged", { k: r.summary.rulesFlagged, n: r.summary.rulesMeasured })} · ` : ""}${t("report.counts", { videos: r.videosAnalyzed, transcripts: r.transcriptsAnalyzed, source: r.dataSource })}`,
+    ...(r.partial ? ["", `> **${t("report.partialLabel")}** ${t("report.partialText", { reasons: r.partialReasons!.join(" ") })}`] : []),
     "",
     r.overall.summary,
     "",
-    "## Fix these first",
+    `## ${t("report.fixFirst")}`,
     "",
-    ...fixesMd(r.topFixes),
+    ...fixesMd(r.topFixes, t),
     "",
-    "## Every rule, with what was found",
+    `## ${t("report.everyRule")}`,
     "",
-    "| Rule | Result | Calibration | What was found |",
+    `| ${t("report.col.rule")} | ${t("report.col.result")} | ${t("report.col.calibration")} | ${t("report.col.found")} |`,
     "|---|---|---|---|",
-    ...r.signals.map((s) => `| ${s.title} | ${LEVEL_LABEL[s.level]} | ${s.calibration ? CALIBRATION_LABEL[s.calibration] : "-"} | ${s.summary} |`),
+    ...r.signals.map((s) => `| ${s.title} | ${levelText(s.level, t)} | ${s.calibration ? calibrationText(s.calibration, t) : "-"} | ${s.summary} |`),
     "",
-    "## Limits",
+    `## ${t("report.limits")}`,
     "",
     ...r.limits.map((l) => `- ${l}`),
     "",
-    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+    `<sub>${t("report.footer", { version: r.version })}</sub>`,
   ];
   return lines.join("\n") + "\n";
 }

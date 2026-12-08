@@ -2,6 +2,8 @@ import type { Config } from "../config.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { round } from "../text.ts";
 
+import { tr, type MsgKey } from "../i18n.ts";
+
 export const SENSITIVE_PERSONA_ID = "sensitive-persona";
 
 export const SENSITIVE_TOPICS: Record<string, RegExp> = {
@@ -27,14 +29,15 @@ export function sensitiveTopicsIn(text: string): string[] {
  * the presenter is a real, credentialed person is a judgment item.
  */
 export function checkPersona(videos: Video[], config: Config): CheckResult {
+  const { t } = tr(config);
   const base = {
     id: SENSITIVE_PERSONA_ID,
-    title: "Expert persona on sensitive topics",
-    policyArea: "AI Personas Related to Sensitive Topics",
+    title: t("persona.title"),
+    policyArea: t("policy.sensitivePersona"),
     kind: "hard-rule" as const,
   };
   if (config.channel.hostIsCredentialedHuman) {
-    return { ...base, level: "info", strength: null, summary: "Skipped: the channel config says a real, credentialed person hosts this channel.", evidence: [], metrics: {} };
+    return { ...base, level: "info", strength: null, summary: t("persona.skippedHost"), evidence: [], metrics: {} };
   }
   const evidence: Evidence[] = [];
   let hits = 0;
@@ -46,7 +49,7 @@ export function checkPersona(videos: Video[], config: Config): CheckResult {
     const claim = text.match(EXPERT_CLAIM);
     if (topics.length && claim) {
       hits++;
-      if (evidence.length < 5) evidence.push({ ref: v.id, label: v.title, detail: `${topics.join(", ")} topic with the wording "${claim[0].trim()}"` });
+      if (evidence.length < 5) evidence.push({ ref: v.id, label: v.title, detail: t("persona.detail", { topics: topics.map((k) => t(`persona.topic.${k}` as MsgKey)).join(", "), wording: claim[0].trim() }) });
     }
   }
   const share = videos.length ? hits / videos.length : 0;
@@ -57,9 +60,9 @@ export function checkPersona(videos: Video[], config: Config): CheckResult {
     strength: level === "pass" ? 100 : level === "review" ? 50 : 20,
     summary:
       hits === 0
-        ? "No video pairs a sensitive topic with a claim of professional authority."
-        : `${hits} video(s) pair a health, legal, financial or political topic with a claim of professional authority.`,
-    fix: hits === 0 ? undefined : "Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
+        ? t("persona.none")
+        : t("persona.hits", { n: hits }),
+    fix: hits === 0 ? undefined : t("persona.fix"),
     evidence,
     metrics: { videosOnSensitiveTopics: sensitive, videosWithExpertClaim: hits, share: round(share) },
   };

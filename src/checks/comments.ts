@@ -9,6 +9,10 @@ export const VIEWER_COMPLAINTS_ID = "viewer-complaints";
  * These are viewers' words, not proof: a comment that says "AI voice" does not make
  * the voice AI, and an AI voice is not against any policy by itself.
  */
+import { tr, type MsgKey } from "../i18n.ts";
+
+const KIND_KEY: Record<string, MsgKey> = { "made by AI": "comments.kind.ai", "reuploaded or copied": "comments.kind.reupload", "the same every time": "comments.kind.same", "misleading title": "comments.kind.misleading" };
+
 export const COMPLAINTS: Record<string, RegExp> = {
   "made by AI": /\b(ai[- ]?(voice|voiceover|generated|slop|narrat\w+|script|videos?|content|garbage|made|art|images?|channel)|(made|written|generated|narrated|voiced|created) (by|with|using) (an? )?ai|chat ?gpt|text[- ]to[- ]speech|tts voice|robot(ic)? voice)\b/i,
   "reuploaded or copied": /\b(re-?upload(ed|s|ing)?|stolen (video|content|footage|from)|stole (this|the|it)|rip(ped)?[- ]?off|copied (from|this|the)|plagiari[sz]\w+|same (footage|clips?) (again|as)|credit the (original|creator|owner))\b/i,
@@ -27,18 +31,19 @@ export function complaintsIn(comment: string): string[] {
  */
 export function checkComments(videos: Video[], config: Config): CheckResult {
   const cfg = config.thresholds.viewerComplaints;
+  const { t } = tr(config);
   const base = {
     id: VIEWER_COMPLAINTS_ID,
-    title: "Viewer complaints",
-    policyArea: "Several (what viewers say, not a policy test)",
+    title: t("comments.title"),
+    policyArea: t("policy.viewers"),
     kind: "measured" as const,
   };
   const read = videos.filter((v) => (v.comments?.length ?? 0) >= 5);
   if (read.length < 5) {
     const off = videos.filter((v) => v.commentsOff).length;
     const pagesRead = videos.filter((v) => v.commentsOff || v.comments !== undefined).length;
-    const why = off ? ` Comments are turned off on ${off} of ${pagesRead} videos read.` : "";
-    return { ...base, level: "skipped", strength: null, summary: `Needs at least 5 videos with 5 or more public comments; read ${read.length}.${why}`, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
+    const why = off ? " " + t("comments.off", { k: off, n: pagesRead }) : "";
+    return { ...base, level: "skipped", strength: null, summary: t("comments.needs", { n: read.length }) + why, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
   }
   const byKind: Record<string, number> = {};
   const evidence: Evidence[] = [];
@@ -54,7 +59,7 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
       if (!kinds.length) continue;
       here++;
       for (const k of kinds) byKind[k] = (byKind[k] ?? 0) + 1;
-      if (quotes.length < 2) quotes.push({ ref: v.id, label: v.title, detail: `a viewer wrote: "${c.replace(/\s+/g, " ").slice(0, 140)}"` });
+      if (quotes.length < 2) quotes.push({ ref: v.id, label: v.title, detail: t("comments.quote", { text: c.replace(/\s+/g, " ").slice(0, 140) }) });
     }
     complaints += here;
     if (here >= cfg.minPerVideo) {
@@ -67,13 +72,13 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
   const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
   const level = levelFromStrength(strength);
   const kinds = Object.entries(byKind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const what = kinds.length ? ` Most common: ${kinds.slice(0, 2).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "";
+  const what = kinds.length ? " " + t("comments.mostCommon", { list: kinds.slice(0, 2).map(([k, n]) => `${KIND_KEY[k] ? t(KIND_KEY[k]!) : k} (${n})`).join(", ") }) : "";
   return {
     ...base,
     level,
     strength,
-    summary: `${flagged} of ${read.length} videos have ${cfg.minPerVideo} or more viewer comments that complain, out of ${total} comments read.${what} These are viewers' words, not proof.`,
-    fix: level === "pass" ? undefined : "Read the quoted comments and decide whether viewers have a point. Where they do, fix the cause: a source for the claim, a title the video keeps, footage of your own. Do not delete or hide the comments.",
+    summary: t("comments.summary", { k: flagged, n: read.length, min: cfg.minPerVideo, total }) + what + " " + t("comments.notProof"),
+    fix: level === "pass" ? undefined : t("comments.fix"),
     evidence: level === "pass" ? [] : evidence,
     metrics: { videosWithComments: read.length, commentsRead: total, complaintComments: complaints, videosWithComplaints: flagged, complaintVideoShare: round(share), ...Object.fromEntries(kinds.map(([k, n]) => [`complaints: ${k}`, n])) },
   };

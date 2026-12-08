@@ -1,4 +1,5 @@
 import type { CheckResult, Video } from "./types.ts";
+import { translator, type Lang } from "./i18n.ts";
 
 /** What kind of channel this is, as far as sources are concerned. */
 export type Genre = "factual" | "story" | "music";
@@ -45,12 +46,13 @@ const majority = (votes: (Genre | undefined)[]): { genre: Genre; n: number; of: 
 };
 
 /** The genre of a channel from its sampled videos. Pure: the same videos and setting always give the same answer. */
-export function detectGenre(videos: Video[], setting?: Genre): GenreResult {
-  if (setting) return { genre: setting, by: "setting", reason: "set with --genre or channel.genre in the config" };
+export function detectGenre(videos: Video[], setting?: Genre, lang: Lang = "en"): GenreResult {
+  const { t } = translator(lang);
+  if (setting) return { genre: setting, by: "setting", reason: t("genre.bySetting") };
   const byCategory = majority(videos.map((v) => (v.category ? CATEGORY_GENRE[v.category] : undefined)));
   if (byCategory) {
     const names = [...new Set(videos.filter((v) => v.category && CATEGORY_GENRE[v.category] === byCategory.genre).map((v) => v.category!))];
-    return { genre: byCategory.genre, by: "category", reason: `YouTube category ${names.join(" or ")} on ${byCategory.n} of ${byCategory.of} sampled videos` };
+    return { genre: byCategory.genre, by: "category", reason: t("genre.byCategory", { names: names.join(t("common.or")), k: byCategory.n, n: byCategory.of }) };
   }
   const words = new Map<string, number>();
   const textVotes = videos.map((v) => {
@@ -66,9 +68,9 @@ export function detectGenre(videos: Video[], setting?: Genre): GenreResult {
   const byText = majority(textVotes);
   if (byText) {
     const top = [...words.entries()].filter(([k]) => k.startsWith(`${byText.genre}:`)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => `"${k.split(":")[1]}"`);
-    return { genre: byText.genre, by: "text", reason: `words like ${top.join(" and ")} in ${byText.n} of ${byText.of} sampled videos` };
+    return { genre: byText.genre, by: "text", reason: t("genre.byText", { words: top.join(t("common.and")), k: byText.n, n: byText.of }) };
   }
-  return { genre: "unknown", by: "none", reason: "neither the YouTube categories nor the words in the videos point to one genre" };
+  return { genre: "unknown", by: "none", reason: t("genre.none") };
 }
 
 /** A line in a description that credits outside footage or pictures. */
@@ -79,9 +81,9 @@ const CREDIT = /(\bcredits?\s*[:：]|\bcourtesy of\b|\blicen[sc]ed (from|under)\
  * for credits, unless at least half of the sampled descriptions already carry a credit line.
  * The level and strength of the signal do not change.
  */
-export function creditHint(signal: CheckResult, videos: Video[], genre: GenreResult["genre"]): CheckResult {
+export function creditHint(signal: CheckResult, videos: Video[], genre: GenreResult["genre"], lang: Lang = "en"): CheckResult {
   if (!signal.fix || (genre !== "factual" && genre !== "unknown")) return signal;
   const credited = videos.filter((v) => CREDIT.test(v.description ?? "")).length;
   if (videos.length && credited >= videos.length / 2) return signal;
-  return { ...signal, fix: `${signal.fix} Credit outside footage in the description (source and license).` };
+  return { ...signal, fix: `${signal.fix} ${translator(lang).t("genre.creditHint")}` };
 }

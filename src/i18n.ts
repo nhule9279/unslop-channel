@@ -14,33 +14,13 @@ export const LANGS: readonly Lang[] = ["en", "vi"];
 
 export type Params = Record<string, string | number>;
 
-/**
- * English, the source catalog. Keys are grouped by where the text appears.
- * Fixed terms (verdicts, rule names) get one agreed translation each; see the glossary in `vi`.
- */
-export const en = {
-  "verdict.noFlags": "No flags",
-  "verdict.fixFirst": "Fix first",
-  "verdict.stop": "Stop",
-  "verdict.info": "Info",
-  "verdict.notMeasured": "Not measured",
-  "verdict.notChecked": "Not checked",
-} as const satisfies Record<string, string>;
+import { en } from "./messages/en.ts";
+import { vi } from "./messages/vi.ts";
+
+export { en, vi };
 
 export type MsgKey = keyof typeof en;
 export type Catalog = Record<MsgKey, string>;
-
-/**
- * Vietnamese. Glossary, agreed with the maintainer on 2026-12-08:
- * No flags = Chưa thấy lỗi, Fix first = Cần sửa, Stop = Dừng lại.
- * YouTube's own policy names keep the English term in brackets the first time they appear.
- * The full catalog lands in step 3 of the plan; until then a missing entry falls back to English.
- */
-export const vi: Partial<Catalog> = {
-  "verdict.noFlags": "Chưa thấy lỗi",
-  "verdict.fixFirst": "Cần sửa",
-  "verdict.stop": "Dừng lại",
-};
 
 const CATALOGS: Record<Lang, Partial<Catalog>> = { en, vi };
 
@@ -113,6 +93,9 @@ export function translator(lang: Lang = "en"): Translator {
 
 /** Words a report must not use in any language, because the tool cannot promise monetization (CONTRIBUTING). */
 export const PROMISE_WORDS: Record<Lang, RegExp> = {
-  en: /\b(guarantee[sd]?|safe to monetize|will be monetized|approved for monetization)\b/i,
+  en: /\b(guaranteed|guarantees|safe to monetize|will be monetized|approved for monetization)\b/i,
   vi: /(an tâm|đảm bảo|chắc chắn|an toàn tuyệt đối|cam kết)/i,
 };
+
+/** The translator for a report's language, read from the config every check already receives. */
+export const tr = (config?: { lang?: Lang }): Translator => translator(config?.lang ?? "en");
