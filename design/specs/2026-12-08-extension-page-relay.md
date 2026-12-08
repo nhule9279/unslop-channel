@@ -2,7 +2,7 @@
 
 Issue: #116. Found in the live run for #29.
 
-Status: proposed, waiting for the maintainer's approval in the project chat.
+Status: approved by the maintainer on 2026-12-08 in the project chat.
 
 PRD: R6 (browser extension). No signal, threshold or scoring change, so no calibration gate.
 
