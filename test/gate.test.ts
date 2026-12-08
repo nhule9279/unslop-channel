@@ -89,10 +89,10 @@ test("false positive guard: stock phrases match whole words only", () => {
   assert.equal(status(c, "script.stock-phrases"), "pass");
 });
 
-test("script: a reused outline is caught against earlier scripts", () => {
+test("script: a reused outline is caught against earlier scripts, at Low risk until calibration backs the rule", () => {
   const t = (p: string) => `Welcome back. Today we count down the facts about ${p} that will amaze you. First, ${p} is one of the most fascinating objects in the sky and people have studied it for hundreds of years. Second, a day on ${p} is very different from a day here, which surprises most people who hear it. Third, many missions went to ${p} and each one revealed something new.`;
   const c = gateScript({ markdown: `## A\n\n${t("Saturn")}\n`, sources, previous: [{ ref: "mars", label: "mars", text: t("Mars") }] }, DEFAULT_CONFIG);
-  assert.equal(status(c, "script.repetition"), "block");
+  assert.equal(status(c, "script.repetition"), "warn");
 });
 
 test("cut: stylized animation with licensed archive material passes; missing fields only warn", () => {

@@ -67,14 +67,15 @@ test("locked captions are read through the browser, spread over the history, and
   assert.ok(report.limits.some((l) => /6 of them captions read from YouTube/.test(l)));
 });
 
-test("a reused outline in fetched captions is Low risk, never High risk; the same text from the owner's files can be High risk", async () => {
+test("a reused outline in fetched captions is Low risk, never High risk; from the owner's files too, until calibration backs the rule", async () => {
   const snap = await attachFetchedTranscripts(snapshot(12, { captions: "locked" }), noPages, { ...base, openBrowser: reader((id) => ({ text: templated(Number(id.slice(3))) })) });
   const fetched = auditChannel(snap).signals.find((s) => s.id === "script-repetition")!;
   assert.equal(fetched.level, "review");
   assert.ok(auditChannelInternal(snap).strengths["script-repetition"]! > 40);
   assert.match(fetched.summary, /shown as Low risk, not High risk/);
   const own = auditChannel({ ...snap, videos: snap.videos.map((v) => ({ ...v, transcriptSource: v.transcript ? ("file" as const) : undefined })) }).signals.find((s) => s.id === "script-repetition")!;
-  assert.equal(own.level, "fail");
+  assert.equal(own.level, "review");
+  assert.match(own.summary, /not backed by calibration yet/);
 });
 
 test("when nothing can be read the script check says not measured, with the reason, and is never No flags", async () => {

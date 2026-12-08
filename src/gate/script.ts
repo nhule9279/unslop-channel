@@ -185,7 +185,8 @@ export function gateScript(input: ScriptInput, config: Config): GateCheck[] {
       id: "script.repetition",
       title: t("script.repetition.title"),
       kind: "measured",
-      status: sim >= cfg.fail ? "block" : sim >= cfg.review ? "warn" : "pass",
+      // Low risk at most: script repetition is not backed by calibration yet (CALIBRATION in config.ts), and only calibrated rules can be High risk.
+      status: sim >= cfg.review ? "warn" : "pass",
       message: sim >= cfg.review ? t("script.repetition.hit", { pct: Math.round(sim * 100), other }) : t("script.repetition.ok", { pct: Math.round(sim * 100) }),
       fix: sim >= cfg.review ? t("script.repetition.fix") : undefined,
       evidence: sim >= cfg.review ? [{ ref: other, label: other, detail: t("script.repetition.detail", { pct: Math.round(sim * 100) }) }] : [],
