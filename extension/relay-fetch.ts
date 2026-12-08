@@ -8,7 +8,8 @@ import { Refused, type PageResponse } from "../src/ingest/pages.ts";
 import type { ExtensionApi } from "./browser.ts";
 import { RELAY_TYPE, type RelayAnswer } from "./page-relay-core.ts";
 
-export const NO_YOUTUBE_TAB = "Open any youtube.com page in this window so the extension can read the channel's history.";
+export const NO_YOUTUBE_TAB = "Open any youtube.com page so the extension can read the channel's history and comments.";
+export const TAB_REQUEST_FAILED = "The YouTube tab could not send the request (network error).";
 export const RELOAD_YOUTUBE_TAB = "Reload the YouTube tab once, then check again.";
 
 function isAnswer(x: unknown): x is RelayAnswer {
@@ -28,6 +29,7 @@ export async function relayFetch(api: ExtensionApi, url: string, body: string): 
     }
     if (!isAnswer(answer)) continue;
     const { status, text } = answer;
+    if (status === 0) throw new Refused(TAB_REQUEST_FAILED);
     return { ok: status >= 200 && status < 300, status, text: async () => text };
   }
   throw new Refused(RELOAD_YOUTUBE_TAB);

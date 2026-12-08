@@ -5,8 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { answerRelay, isRelayUrl, RELAY_TYPE } from "../extension/page-relay-core.ts";
-import { NO_YOUTUBE_TAB, RELOAD_YOUTUBE_TAB, relayFetch } from "../extension/relay-fetch.ts";
-import { Refused } from "../src/ingest/pages.ts";
+import { NO_YOUTUBE_TAB, RELOAD_YOUTUBE_TAB, TAB_REQUEST_FAILED, relayFetch } from "../extension/relay-fetch.ts";
+import { continuation, Refused } from "../src/ingest/pages.ts";
 import type { ExtensionApi } from "../extension/browser.ts";
 
 const BROWSE = "https://www.youtube.com/youtubei/v1/browse?key=k&prettyPrint=false";
@@ -108,7 +108,7 @@ test("spec 4: no youtube.com tab gives a Refused with the open-a-tab wording, ne
     throw new Error("never");
   });
   await assert.rejects(relayFetch(api, BROWSE, "{}"), (err: unknown) => err instanceof Refused && err.message === NO_YOUTUBE_TAB);
-  assert.equal(NO_YOUTUBE_TAB, "Open any youtube.com page in this window so the extension can read the channel's history.");
+  assert.equal(NO_YOUTUBE_TAB, "Open any youtube.com page so the extension can read the channel's history and comments.");
 });
 
 test("spec 4: a youtube.com tab without the relay gives a Refused asking for a reload", async () => {
@@ -122,4 +122,23 @@ test("spec 4: a youtube.com tab without the relay gives a Refused asking for a r
 test("spec 4: an empty answer from the tab counts as no relay", async () => {
   const { api } = tabsApi([{ id: 3, active: true }], async () => undefined);
   await assert.rejects(relayFetch(api, BROWSE, "{}"), (err: unknown) => err instanceof Refused && err.message === RELOAD_YOUTUBE_TAB);
+});
+
+test("spec 2: a network error in the tab comes back as a status-0 answer, and the panel reports it as not read", async () => {
+  const answer = await answerRelay({ type: RELAY_TYPE, url: BROWSE, body: "{}" }, { id: "ext-id" }, "ext-id", async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  assert.deepStrictEqual(answer, { status: 0, text: "" });
+  const { api } = tabsApi([{ id: 1, active: true }], async () => answer);
+  await assert.rejects(relayFetch(api, BROWSE, "{}"), (err: unknown) => err instanceof Refused && err.message === TAB_REQUEST_FAILED);
+});
+
+test("spec 4: a Refused thrown by the fetcher reaches the ingest code unchanged, not as an HTTP status", async () => {
+  const fetcher = async () => {
+    throw new Refused(NO_YOUTUBE_TAB);
+  };
+  await assert.rejects(
+    continuation(fetcher, { apiKey: "k", clientVersion: "1" }, "browse", "token"),
+    (err: unknown) => err instanceof Refused && err.message === NO_YOUTUBE_TAB,
+  );
 });

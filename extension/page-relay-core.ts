@@ -38,11 +38,15 @@ export async function answerRelay(
   const { type, url, body } = message as { type?: unknown; url?: unknown; body?: unknown };
   if (type !== RELAY_TYPE || sender?.id !== runtimeId) return undefined;
   if (typeof url !== "string" || typeof body !== "string" || !isRelayUrl(url)) return undefined;
-  const res = await fetchFn(url, {
-    method: "POST",
-    credentials: "omit",
-    headers: { "content-type": "application/json" },
-    body,
-  });
-  return { status: res.status, text: await res.text() };
+  try {
+    const res = await fetchFn(url, {
+      method: "POST",
+      credentials: "omit",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+    return { status: res.status, text: await res.text() };
+  } catch {
+    return { status: 0, text: "" }; // Network error in the tab; the panel reports it as not read.
+  }
 }
