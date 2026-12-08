@@ -4,7 +4,7 @@ Issue: #127. Follows #123 (PR 126) and the relay in #116 (PR 120).
 
 Status: draft for the maintainer's approval. The maintainer chose this route on 2026-12-08 in the project chat ("Yes, write the spec").
 
-PRD: R3 (transcripts and repeated scripts) and R6 (browser extension). The script-repetition signal, its thresholds and its scoring do not change, so there is no calibration gate. The R6 rule "no cookies sent" needs one exception, stated below, and the PRD changes with this spec.
+PRD: R3 (transcripts and repeated scripts) and R6 (browser extension). The script-repetition signal, its thresholds and its scoring do not change, so there is no calibration gate. The R6 rule "no cookies sent" needs one exception, stated below. The PRD is edited in the docs step after the code merges.
 
 ## Why
 
@@ -19,7 +19,7 @@ For the sampled videos only (about 12, the same sample as `fetch.transcriptSampl
 1. `extension/transcript-tab.ts` (panel side):
    - Opens `https://www.youtube.com/watch?v=<id>&hl=en` with `tabs.create({ url, active: false })`. The tab never takes focus.
    - Mutes the tab right away with `tabs.update(id, { muted: true })`, which needs no permission.
-   - Waits for the tab to finish loading, then checks that the tab's URL is still a `www.youtube.com/watch` page. A consent or verification redirect (for example `consent.youtube.com`) stops the transcript reads, as a refusal does.
+   - Waits for the tab to finish loading, then checks that the tab's URL is still a `www.youtube.com/watch` page. A consent or verification redirect (for example `consent.youtube.com`, outside `host_permissions`, where the URL may read as missing) stops the transcript reads, as a refusal does. A missing or non-matching URL always counts as a stop, never as a page to read.
    - Sends `{ type: "unslop-transcript" }` with `tabs.sendMessage` and waits at most 20 s for the answer.
    - Closes the tab with `tabs.remove` in a `finally` block, so the tab is closed even when the read fails or the check is stopped.
 2. `extension/page-relay.ts` (content script, already declared for `https://www.youtube.com/*`) answers `unslop-transcript` only when the sender is this extension and the tab's own page is a watch page. It:
@@ -79,6 +79,8 @@ Unit tests, written first:
 
 - The content script reads segments from a fixture transcript panel (fictional text) and answers `{ reason }` when there is no button.
 - `transcript-tab.ts` closes the tab when the message times out, when the read fails and when the run guard turns stale.
+- No reply, a failed message and a timeout are each counted as not read, never as "no captions".
+- A tab whose URL is missing, or is a consent or verification page, stops the remaining reads and is counted as not read.
 - Pacing: one tab at a time.
 - A consent page stops the remaining reads.
 - More than half not read gives `incomplete`.
