@@ -8,7 +8,7 @@ import { activeTabUrl, extensionApi, openOptionsPage } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
-import { cacheStorageKey, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
+import { cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
 
 // Called by the unpacked-extension test from this extension page.
@@ -23,14 +23,10 @@ Object.assign(globalThis, { unslopPanel });
 
 const cacheMemory = new Map<string, string>();
 
-function persistCache(kind: string, id: string, text: string): void {
-  void extensionApi().storage.local.set({ [cacheStorageKey(kind, id)]: text }).catch(() => {
-    // A cache that cannot be written only makes the next run slower.
-  });
-}
+const cacheWrites = cacheWriter(extensionApi);
 
 configurePlatform({
-  cache: memoryCache(cacheMemory, persistCache),
+  cache: memoryCache(cacheMemory, cacheWrites.persist),
   loadWebpWasm,
 });
 
@@ -112,7 +108,7 @@ function boot(): void {
 
   clearBtn.addEventListener("click", () => {
     if (!confirm("Clear the saved API key, report and cache from this browser?")) return;
-    void clearExtensionData(extensionApi(), cacheMemory)
+    void clearExtensionData(extensionApi(), cacheMemory, cacheWrites.settled)
       .then(() => {
         clearReportView();
         setStatus("Cleared the key, report and cache stored by this extension.", "");
