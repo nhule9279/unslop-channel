@@ -50,7 +50,7 @@ export interface Config {
     /**
      * Held pictures (#71). minHoldSeconds: a picture shown this long counts as held. videoShare: a video is slideshow-like when held
      * pictures fill this share of it and it has at least max(3, minDistinctPer10Min per 10 minutes) different ones. reviewShare: share of
-     * sampled videos that are slideshow-like for a flag (Fix first at most, weak basis). scored: false keeps the signal at Info
+     * sampled videos that are slideshow-like for a flag (Low risk at most, weak basis). scored: false keeps the signal at Info
      * ("being calibrated"); the 0.3.0 matched-pairs run did not show held pictures separating channels well enough to score them.
      */
     stillFrames: { minHoldSeconds: number; videoShare: number; minDistinctPer10Min: number; reviewShare: number; scored: boolean };
@@ -66,11 +66,11 @@ export interface Config {
     /**
      * Same outline as the channel's recent videos (#90). Each sentence's first skeletonTokens tokens after masking names, numbers
      * and subject words; review: share of the draft's sentences in the same order as one recent video; minVideos: how many recent
-     * videos must reach it. scored: false keeps it at Fix first until calibration backs it; failShare is the share of recent videos for Stop then.
+     * videos must reach it. scored: false keeps it at Low risk until calibration backs it; failShare is the share of recent videos for High risk then.
      */
     outline: { skeletonTokens: number; review: number; minVideos: number; recentVideos: number; failShare: number; scored: boolean; maxWordsPerSentence: number };
     verbatim: { runWords: number; warnShare: number; blockShare: number };
-    /** The draft against competing videos (#90 item 2). Stop on word-for-word copying only once calibrated. */
+    /** The draft against competing videos (#90 item 2). High risk on word-for-word copying only once calibrated. */
     competitorCopy: { scored: boolean; max: number; maxAgeYears: number; minSeconds: number; maxQuotedShare: number };
   };
   script: {

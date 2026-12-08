@@ -54,7 +54,7 @@ function show(sc) {
     // Each copy copies, draws and says things in its own language; an older result without them uses the one card.
     const card = (sc.cards && sc.cards[lang]) || sc.card;
     const w = (sc.words && sc.words[lang]) || ${JSON.stringify(viewWords("en"))};
-    const fill = (s) => s.replace("{path}", sc.reportPath);
+    const fill = (s) => s.replace("{path}", () => sc.reportPath);
     const byId = (id) => document.getElementById(p + id);
     const say = (t) => { const el = byId("toast"); if (el) el.textContent = t; };
     if (!byId("open")) continue;

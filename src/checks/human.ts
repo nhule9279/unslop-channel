@@ -75,7 +75,7 @@ export function citesSources(description: string, ctx: SourceContext = { ownDoma
 /**
  * Positive signs that people do the work and stand behind it: cited sources,
  * public corrections, an About page. A bonus for every genre. Only for a channel that
- * explains real events (factual) do few sources become a Fix first, and the report
+ * explains real events (factual) do few sources become a Low risk finding, and the report
  * shows that as a note that never changes the result: YouTube's policies do not require sources.
  */
 export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, genre?: GenreResult): CheckResult {

@@ -455,7 +455,7 @@ async function draftThumbnail(id: string, images: ImageFetcher = defaultImageFet
   }
 }
 
-/** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Fix first at most. */
+/** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Low risk at most. */
 export function compareWithChannel(page: Pick<WatchPage, "id" | "title">, published: Video[], config: Config, thumbHash?: string): GateCheck[] {
   const out: GateCheck[] = [];
   const { t } = tr(config);

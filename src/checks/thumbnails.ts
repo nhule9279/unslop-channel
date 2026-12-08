@@ -23,7 +23,7 @@ export function largestThumbnailGroup(hashes: string[], maxDistance: number): nu
 
 /**
  * Thumbnails that share one layout, measured on a perceptual hash of each picture.
- * Like title templating this is a flag, never a Stop: YouTube publishes no example
+ * Like title templating this is a flag, never High risk: YouTube publishes no example
  * about thumbnail layouts, and a consistent look is normal branding. It is cleared
  * when the scripts behind the videos are shown to differ.
  */
@@ -42,7 +42,7 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
   }
   const group = largestThumbnailGroup(hashed.map((v) => v.thumbnailHash!), cfg.maxDistance);
   const share = group.length >= 3 ? group.length / hashed.length : 0;
-  // Never below "Fix first": the strength stops at 41 even when every thumbnail matches.
+  // Low risk at most: the strength stops at 41 even when every thumbnail matches.
   const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
   const level = levelFromStrength(strength);
   const cleared = scriptRepetitionLevel === "pass";

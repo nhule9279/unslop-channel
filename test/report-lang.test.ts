@@ -88,7 +88,7 @@ test("--lang vi on the CLI gives the Vietnamese report, and the default stays En
   assert.equal(md("--lang", "en"), enMd);
   const viMd = md("--lang", "vi");
   assert.notEqual(viMd, enMd);
-  assert.match(viMd, new RegExp(vi["verdict.stop"]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(viMd, new RegExp(vi["verdict.needsFixing"]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   const json = (...args: string[]) => JSON.parse(spawnSync(process.execPath, [cli, "check", "--from", from, "--format", "json", ...args], { encoding: "utf8" }).stdout);
   assert.equal(json("--lang", "vi").overall.level, json().overall.level);
 });

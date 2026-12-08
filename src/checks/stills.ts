@@ -63,7 +63,7 @@ const median = (xs: number[]) => {
 /**
  * Videos made mostly of different still pictures held one after another, a slideshow under narration.
  * Reported as Info until calibration supports scoring it (thresholds.stillFrames.scored). When scored, a flag only,
- * never a Stop: YouTube allows still pictures, and the numbers are not calibrated on outcomes.
+ * never High risk: YouTube allows still pictures, and the numbers are not calibrated on outcomes.
  * Music channels are left out, and Shorts have too few frames to count.
  */
 export function checkStills(videos: Video[], config: Config, genre?: string): CheckResult {
@@ -98,7 +98,7 @@ export function checkStills(videos: Video[], config: Config, genre?: string): Ch
       metrics,
     };
   }
-  // Never below "Fix first": the strength stops at 41 however many videos are slideshows.
+  // Low risk at most: the strength stops at 41 however many videos are slideshows.
   const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
   const level = levelFromStrength(strength);
   const evidence: Evidence[] =

@@ -67,7 +67,7 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
     }
   }
   const share = flagged / read.length;
-  // Never below "Fix first": comments cannot fail a channel.
+  // Low risk at most: comments cannot fail a channel.
   const strength = Math.max(strengthFromRatio(share, cfg.reviewShare, 1), 41);
   const level = levelFromStrength(strength);
   const kinds = Object.entries(byKind).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
