@@ -1,4 +1,5 @@
 import { historyHeadline } from "./gate/history.ts";
+import { translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 import { REPORT_CSS } from "./report-html.ts";
 import type { DraftHistory, DraftMetrics, DraftReport, Fix, JudgmentItem, Mark } from "./types.ts";
 
@@ -8,6 +9,8 @@ import type { DraftHistory, DraftMetrics, DraftReport, Fix, JudgmentItem, Mark }
  * rerun the result sheet (before and after) comes first. No network request, no score.
  */
 
+type T = Translator["t"];
+const EN: T = translator().t;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const videoUrl = (ref: string, at?: number) => (/^[\w-]{11}$/.test(ref) ? `https://www.youtube.com/watch?v=${ref}${at ? `&t=${Math.floor(at)}s` : ""}` : null);
 const LEVEL: Record<string, string> = { pass: "p", warn: "f", block: "s", skipped: "i" };
@@ -21,37 +24,76 @@ export function clock(seconds: number, estimated = false): string {
   return `${estimated ? "~" : ""}${h ? `${h}:` : ""}${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+/** A verdict value (English in the data) in the reader's language. */
+const VERDICT_KEY: Record<string, MsgKey> = { "No flags": "verdict.noFlags", "Fix first": "verdict.fixFirst", Stop: "verdict.stop", Info: "verdict.info", "Not measured": "verdict.notMeasured", "Not checked": "verdict.notChecked" };
+export const verdictWord = (v: string, t: T = EN) => (VERDICT_KEY[v] ? t(VERDICT_KEY[v]!) : v);
+
+/** "Stop: 2 rules stop this draft" without its "Stop: ", in the reader's language. */
+export const withoutStop = (headline: string, t: T = EN) => {
+  const prefix = `${t("verdict.stop")}: `;
+  return headline.startsWith(prefix) ? headline.slice(prefix.length) : headline;
+};
+
 /** The plain headline, built from the verdict and the fixes. Never a promise. */
-export function draftHeadlineText(r: DraftReport): string {
-  if (r.history) return historyHeadline(r.history);
-  if (r.result === "skipped") return "Nothing could be checked from what was given";
+export function draftHeadlineText(r: DraftReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
+  if (r.history) return historyHeadline(r.history, lang);
+  if (r.result === "skipped") return t("draft.head.nothing");
   const first = r.topFixes[0];
   if (r.result === "block") {
     const n = r.checks.filter((c) => c.status === "block").length;
-    return `Stop: ${n === 1 ? "1 rule stops" : `${n} rules stop`} this draft`;
+    return `${t("verdict.stop")}: ${t("draft.head.stop", { n })}`;
   }
   if (r.result === "warn") {
     const shared = new Set((r.marks ?? []).filter((m) => m.kind === "shared").map((m) => m.seg)).size;
-    if (first?.signalId === "script.repetition" && shared) return `${plural(shared, "passage")} to rewrite`;
+    if (first?.signalId === "script.repetition" && shared) return t("draft.head.rewrite", { n: shared });
     const n = r.checks.filter((c) => c.fix && (c.status === "warn" || c.status === "block")).length;
-    return `${plural(n, "thing")} to fix first`;
+    return t("draft.head.fix", { n });
   }
-  return r.segments ? "No flags in this script" : "No flags in what was checked";
+  return t(r.segments ? "draft.head.noFlagsScript" : "draft.head.noFlagsChecked", { noFlags: t("verdict.noFlags") });
 }
 
 /** Who answered a reviewer question, as the report labels it. */
-export function answeredBy(j: JudgmentItem): string {
-  if (!j.verdict) return "Not answered";
+export function answeredBy(j: JudgmentItem, t: T = EN): string {
+  if (!j.verdict) return t("judg.notAnswered");
   const a = j.verdict.assessor?.trim();
-  if (!a) return "Reviewer";
-  return /agent/i.test(a) ? "Agent's judgment" : `Reviewer (${a})`;
+  if (!a) return t("judg.reviewer");
+  return /agent/i.test(a) ? t("judg.agent") : t("judg.reviewerNamed", { who: a });
 }
 
+/** A reviewer's answer as the report shows it: Yes, No or Unsure. */
+export const answerWord = (verdict: string, t: T = EN) => t(verdict === "pass" ? "judg.yes" : verdict === "fail" ? "judg.no" : "judg.unsure");
+
+const AD_LEVEL_KEY: Record<string, MsgKey> = { "Likely full ads": "ads.level.full", "May be limited": "ads.level.mayLimited", "Likely limited": "ads.level.limited", "Not checked": "verdict.notChecked" };
+const AD_WHERE_KEY: Record<string, MsgKey> = { title: "ads.where.title", description: "ads.where.description", opening: "ads.where.opening", script: "ads.where.script" };
+const AD_CATEGORY_KEY: Record<string, MsgKey> = {
+  "strong profanity": "ads.cat.strongProfanity",
+  profanity: "ads.cat.profanity",
+  "occasional profanity": "ads.cat.occasionalProfanity",
+  violence: "ads.cat.violence",
+  "adult content": "ads.cat.adult",
+  "shocking content": "ads.cat.shocking",
+  "harmful acts": "ads.cat.harmful",
+  "hateful content": "ads.cat.hateful",
+  "recreational drugs": "ads.cat.drugs",
+  firearms: "ads.cat.firearms",
+  "controversial issues": "ads.cat.controversial",
+  "sensitive events": "ads.cat.sensitive",
+  "enabling dishonest behaviour": "ads.cat.dishonest",
+  tobacco: "ads.cat.tobacco",
+};
+/** Ad level, place and category (English in the data) in the reader's language. */
+export const adLevelText = (v: string, t: T = EN) => (AD_LEVEL_KEY[v] ? t(AD_LEVEL_KEY[v]!) : v);
+export const adWhereText = (v: string, t: T = EN) => (AD_WHERE_KEY[v] ? t(AD_WHERE_KEY[v]!) : v);
+export const adCategoryText = (v: string, t: T = EN) => (AD_CATEGORY_KEY[v] ? t(AD_CATEGORY_KEY[v]!) : v);
+
+/** " at 01:12" after a matched video, or nothing. */
+const atText = (t: T, at?: number, estimated?: boolean) => (at !== undefined ? ` ${t("draft.at", { time: clock(at, estimated) })}` : "");
+
 /** The text of a segment with its marks as spans. Overlapping marks nest by splitting at every boundary. */
-function markedText(text: string, marks: Mark[]): string {
+function markedText(text: string, marks: Mark[], t: T): string {
   if (!marks.length) return esc(text);
   const cuts = [...new Set([0, text.length, ...marks.flatMap((m) => [m.from, m.to])])].filter((x) => x >= 0 && x <= text.length).sort((a, b) => a - b);
   let out = "";
@@ -66,68 +108,71 @@ function markedText(text: string, marks: Mark[]): string {
     }
     const cls = [...new Set(on.map((m) => ({ shared: "sh", figure: "fig", stock: "stk", opening: "op" })[m.kind]))].join(" ");
     const sh = on.find((m) => m.kind === "shared");
-    const title = sh ? `Also in "${sh.label}"${sh.at !== undefined ? ` at ${clock(sh.at, sh.atEstimated)}` : ""}` : on.some((m) => m.kind === "figure") ? "A figure or date with no source in the table" : on.some((m) => m.kind === "stock") ? "A stock phrase" : "An opening unlike the channel's earlier ones";
+    const title = sh ? `${t("dh.mark.shared", { label: String(sh.label) })}${atText(t, sh.at, sh.atEstimated)}` : on.some((m) => m.kind === "figure") ? t("dh.mark.figure") : on.some((m) => m.kind === "stock") ? t("dh.mark.stock") : t("dh.mark.opening");
     out += `<span class="${cls}" title="${esc(title)}">${piece}</span>`;
   }
   return out;
 }
 
-function fixWhere(f: Fix): string {
+function fixWhere(f: Fix, t: T): string {
   if (!f.where) return "";
   const m = f.where.match;
-  const at = m?.at !== undefined ? ` at ${clock(m.at, m.estimated)}` : "";
+  const at = atText(t, m?.at, m?.estimated);
   const url = m ? videoUrl(m.ref, m.at) : null;
-  const match = m ? ` · matches ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">"${esc(m.label)}"${esc(at)}</a>` : `"${esc(m.label)}"${esc(at)}`}` : "";
+  const match = m ? ` · ${t("draft.matches")} ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">"${esc(m.label)}"${esc(at)}</a>` : `"${esc(m.label)}"${esc(at)}`}` : "";
   return `<a class="time" href="#s${f.where.seg}">${esc(clock(f.where.at, f.where.estimated))}</a>${match}`;
 }
 
 /** Fixes as a Markdown task list with times, for "Copy fix list". */
-export function fixListMarkdown(r: DraftReport): string {
+export function fixListMarkdown(r: DraftReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   return r.topFixes
     .map((f) => {
-      const t = f.where ? `${clock(f.where.at, f.where.estimated)} ` : "";
-      const m = f.where?.match ? ` (matches "${f.where.match.label}"${f.where.match.at !== undefined ? ` at ${clock(f.where.match.at, f.where.match.estimated)}` : ""})` : "";
-      return `- [ ] ${t}${f.title}${m}: ${f.fix}`;
+      const time = f.where ? `${clock(f.where.at, f.where.estimated)} ` : "";
+      const m = f.where?.match ? ` (${t("draft.matches")} "${f.where.match.label}"${atText(t, f.where.match.at, f.where.match.estimated)})` : "";
+      return `- [ ] ${time}${f.title}${m}: ${f.fix}`;
     })
     .join("\n");
 }
 
-const METRIC_LABEL: Record<keyof DraftMetrics, string> = {
-  sharedShare: "Phrasing shared with earlier scripts",
-  titleSameTemplate: "Titles on the same template",
-  thumbnailsAlike: "Thumbnails alike",
-  figuresSourced: "Figures with a source",
+const METRIC_KEY: Record<keyof DraftMetrics, MsgKey | ""> = {
+  sharedShare: "metric.sharedShare",
+  titleSameTemplate: "metric.titleSameTemplate",
+  thumbnailsAlike: "metric.thumbnailsAlike",
+  figuresSourced: "metric.figuresSourced",
   figuresTotal: "",
-  stockPhrases: "Stock phrases",
+  stockPhrases: "metric.stockPhrases",
 };
 
 /** The before and after pairs a rerun shows, as label, before, after. Only metrics that changed. */
-export function changedMetrics(h: DraftHistory): [string, string, string][] {
+export function changedMetrics(h: DraftHistory, t: T = EN): [string, string, string][] {
   const out: [string, string, string][] = [];
+  const label = (k: keyof DraftMetrics) => (METRIC_KEY[k] ? t(METRIC_KEY[k] as MsgKey) : "");
   for (const k of Object.keys(h.after) as (keyof DraftMetrics)[]) {
     if (k === "figuresTotal" || (k === "figuresSourced" && !("figuresSourced" in h.before))) continue;
     const b = h.before[k];
     const a = h.after[k];
-    if (k === "sharedShare") out.push([METRIC_LABEL[k], pct(b ?? 0), pct(a ?? 0)]);
-    else if (k === "figuresSourced") out.push([METRIC_LABEL[k], `${b ?? 0}/${h.before.figuresTotal ?? 0}`, `${a ?? 0}/${h.after.figuresTotal ?? 0}`]);
-    else out.push([METRIC_LABEL[k], String(b ?? 0), String(a ?? 0)]);
+    if (k === "sharedShare") out.push([label(k), pct(b ?? 0), pct(a ?? 0)]);
+    else if (k === "figuresSourced") out.push([label(k), `${b ?? 0}/${h.before.figuresTotal ?? 0}`, `${a ?? 0}/${h.after.figuresTotal ?? 0}`]);
+    else out.push([label(k), String(b ?? 0), String(a ?? 0)]);
   }
   return out;
 }
 
 const dateOf = (iso: string) => iso.slice(0, 10);
 
-function sheetHtml(r: DraftReport, h: DraftHistory): string {
-  const metrics = changedMetrics(h);
+function sheetHtml(r: DraftReport, h: DraftHistory, lang: Lang): string {
+  const { t } = translator(lang);
+  const metrics = changedMetrics(h, t);
   const item = (f: { title: string; at?: number; estimated?: boolean }, cls: string) => `<li class="${cls}">${f.at !== undefined ? `<span class="time">${esc(clock(f.at, f.estimated))}</span> ` : ""}${esc(f.title)}</li>`;
   const left = h.open.length + h.new.length;
-  return `<section class="sheet" aria-label="Since the first check">
-<div class="sheethead"><div class="ch">Check ${h.run} · first checked <span class="nw">${esc(dateOf(h.firstRun))}</span> · last <span class="nw">${esc(dateOf(h.lastRun))}</span></div>
-<h1>${esc(historyHeadline(h))}</h1>
-<p>${h.fixed.length ? `${plural(h.fixed.length, "fix", "fixes")} from last time ${h.fixed.length === 1 ? "is" : "are"} gone. ` : ""}${left ? `${plural(left, "fix", "fixes")} still to do.` : "None of the rules checked fires now."} The first check said ${esc(h.firstVerdict)}; this one says ${esc(r.verdict)}.</p>
-<div class="stamp"><b>${esc(r.verdict.toUpperCase())}</b><span>Only the rules checked here · not a guarantee from YouTube</span></div></div>
+  return `<section class="sheet" aria-label="${t("dh.sheet.aria")}">
+<div class="sheethead"><div class="ch">${t("dh.sheet.check", { n: h.run })} · ${t("dh.sheet.first")} <span class="nw">${esc(dateOf(h.firstRun))}</span> · ${t("dh.sheet.last")} <span class="nw">${esc(dateOf(h.lastRun))}</span></div>
+<h1>${esc(historyHeadline(h, lang))}</h1>
+<p>${h.fixed.length ? `${t("dh.sheet.gone", { n: h.fixed.length })} ` : ""}${left ? t("dh.sheet.toDo", { n: left }) : t("dh.sheet.noneFires")} ${t("dh.sheet.firstSaid", { first: esc(verdictWord(h.firstVerdict, t)), now: esc(verdictWord(r.verdict, t)) })}</p>
+<div class="stamp"><b>${esc(verdictWord(r.verdict, t).toUpperCase())}</b><span>${t("dh.sheet.stamp")}</span></div></div>
 ${metrics.length ? `<div class="ba">${metrics.map(([l, b, a]) => `<div><span>${esc(l)}</span><p><s>${esc(b)}</s> → <b>${esc(a)}</b></p></div>`).join("")}</div>` : ""}
-${h.fixed.length || h.open.length || h.new.length ? `<div class="lists">${h.fixed.length ? `<div><h3>Fixed since last time</h3><ul class="done">${h.fixed.map((f) => item(f, "x")).join("")}</ul></div>` : ""}${h.open.length ? `<div><h3>Still open</h3><ul>${h.open.map((f) => item(f, "o")).join("")}</ul></div>` : ""}${h.new.length ? `<div><h3>New this time</h3><ul>${h.new.map((f) => item(f, "n")).join("")}</ul></div>` : ""}</div>` : ""}
+${h.fixed.length || h.open.length || h.new.length ? `<div class="lists">${h.fixed.length ? `<div><h3>${t("dh.sheet.fixed")}</h3><ul class="done">${h.fixed.map((f) => item(f, "x")).join("")}</ul></div>` : ""}${h.open.length ? `<div><h3>${t("dh.sheet.open")}</h3><ul>${h.open.map((f) => item(f, "o")).join("")}</ul></div>` : ""}${h.new.length ? `<div><h3>${t("dh.sheet.new")}</h3><ul>${h.new.map((f) => item(f, "n")).join("")}</ul></div>` : ""}</div>` : ""}
 </section>`;
 }
 
@@ -172,83 +217,88 @@ const DRAFT_CSS = `
 @media print{#copyfix,#print{display:none}.side{position:static;max-height:none}}
 `;
 
-function sideHtml(r: DraftReport): string {
+function sideHtml(r: DraftReport, t: T): string {
   const out: string[] = [];
-  if (r.strengths?.length) out.push(`<div class="card yours"><h3>What is yours</h3><ul>${r.strengths.map((s) => `<li>${esc(s.text)}</li>`).join("")}</ul></div>`);
+  if (r.strengths?.length) out.push(`<div class="card yours"><h3>${t("dh.yours")}</h3><ul>${r.strengths.map((s) => `<li>${esc(s.text)}</li>`).join("")}</ul></div>`);
   for (const f of r.topFixes)
-    out.push(`<div class="card fixc ${LEVEL[f.level === "fail" ? "block" : "warn"]}"><h3>${f.where ? `${fixWhere(f)} · ` : ""}${esc(f.title)}</h3><p>${esc(f.fix)}</p>${f.evidence.length && !f.where?.match ? `<ul>${f.evidence.map((e) => `<li>${videoUrl(e.ref) ? `<a href="${esc(videoUrl(e.ref)!)}" target="_blank" rel="noopener">${esc(e.label)}</a>` : esc(e.label)}${e.detail ? ` <small>(${esc(e.detail)})</small>` : ""}</li>`).join("")}</ul>` : ""}</div>`);
+    out.push(`<div class="card fixc ${LEVEL[f.level === "fail" ? "block" : "warn"]}"><h3>${f.where ? `${fixWhere(f, t)} · ` : ""}${esc(f.title)}</h3><p>${esc(f.fix)}</p>${f.evidence.length && !f.where?.match ? `<ul>${f.evidence.map((e) => `<li>${videoUrl(e.ref) ? `<a href="${esc(videoUrl(e.ref)!)}" target="_blank" rel="noopener">${esc(e.label)}</a>` : esc(e.label)}${e.detail ? ` <small>(${esc(e.detail)})</small>` : ""}</li>`).join("")}</ul>` : ""}</div>`);
   const notes: string[] = [];
   const shared = (r.marks ?? []).filter((m) => m.kind === "shared");
   if (shared.length && !r.topFixes.some((f) => f.signalId === "script.repetition"))
-    notes.push(`${plural(shared.length, "passage")} also in earlier scripts, under the repetition rule's limit: ${shared.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.label ?? "")}"`).join(", ")}.`);
+    notes.push(t("dh.note.shared", { n: shared.length, list: shared.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.label ?? "")}"`).join(", ") }));
   const figs = (r.marks ?? []).filter((m) => m.kind === "figure");
   const figValues = [...new Set(figs.map((m) => (m.text ?? "").replace(/,/g, "").replace(/%$/, "")))];
-  if (figs.length) notes.push(`${plural(figValues.length, "figure or date", "figures or dates")} with no source in the table: ${esc(figValues.slice(0, 5).join(" · "))}. Not required.`);
+  if (figs.length) notes.push(t("dh.note.figures", { n: figValues.length, list: esc(figValues.slice(0, 5).join(" · ")) }));
   const stock = (r.marks ?? []).filter((m) => m.kind === "stock");
-  if (stock.length) notes.push(`${plural(stock.length, "stock phrase")}: ${stock.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.text ?? "")}"`).join(", ")}. A note only.`);
+  if (stock.length) notes.push(t("dh.note.stock", { n: stock.length, list: stock.slice(0, 3).map((m) => `<a class="time" href="#s${m.seg}">${esc(clock(r.segments![m.seg]!.start, r.segments![m.seg]!.estimated))}</a> "${esc(m.text ?? "")}"`).join(", ") }));
   // The fixed notes (voice, presenter, footage, disclosure, sources) are folded: they are the same for every draft that states nothing.
-  const fixed = r.notes.length ? `<details class="more"><summary>${plural(r.notes.length, "thing")} the tool could not tell</summary><ul>${r.notes.map((n) => `<li>${esc(n.text)}</li>`).join("")}</ul></details>` : "";
-  if (notes.length || fixed) out.push(`<div class="card notes"><h3>Notes <small>(they never change the result)</small></h3>${notes.length ? `<ul>${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}${fixed}</div>`);
-  if (r.topFixes.length) out.push(`<p><button class="btn" id="copyfix" type="button" style="width:100%">Copy fix list</button> <span class="toast" id="fixtoast" role="status"></span></p>`);
-  if (!r.topFixes.length && !r.strengths?.length && !notes.length) out.push(`<div class="card"><p>Nothing to add beside the script.</p></div>`);
+  const fixed = r.notes.length ? `<details class="more"><summary>${t("dh.note.couldNotTell", { n: r.notes.length })}</summary><ul>${r.notes.map((n) => `<li>${esc(n.text)}</li>`).join("")}</ul></details>` : "";
+  if (notes.length || fixed) out.push(`<div class="card notes"><h3>${t("dh.notes")} <small>${t("dh.notesNever")}</small></h3>${notes.length ? `<ul>${notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}${fixed}</div>`);
+  if (r.topFixes.length) out.push(`<p><button class="btn" id="copyfix" type="button" style="width:100%">${t("dh.copyFix")}</button> <span class="toast" id="fixtoast" role="status"></span></p>`);
+  if (!r.topFixes.length && !r.strengths?.length && !notes.length) out.push(`<div class="card"><p>${t("dh.nothingBeside")}</p></div>`);
   return out.join("\n");
 }
 
-function questionsHtml(r: DraftReport): string {
+function questionsHtml(r: DraftReport, t: T): string {
   return `<div class="qs">${r.judgments
     .map((j) => {
       const v = j.verdict;
-      const tag = v ? `<em class="${v.verdict === "pass" ? "p" : "f"}">${v.verdict === "pass" ? "Yes" : v.verdict === "fail" ? "No" : "Unsure"}</em>` : `<em>Not answered</em>`;
-      return `<div class="q"><h3>${esc(j.title)}${tag}</h3>${v ? `<p><small>${esc(answeredBy(j))}</small>${esc(v.note)}</p>` : `<p>${esc(j.question)}</p>`}</div>`;
+      const tag = v ? `<em class="${v.verdict === "pass" ? "p" : "f"}">${answerWord(v.verdict, t)}</em>` : `<em>${t("judg.notAnswered")}</em>`;
+      return `<div class="q"><h3>${esc(j.title)}${tag}</h3>${v ? `<p><small>${esc(answeredBy(j, t))}</small>${esc(v.note)}</p>` : `<p>${esc(j.question)}</p>`}</div>`;
     })
     .join("")}</div>`;
 }
 
-export function renderDraftHtml(r: DraftReport, options: { date?: string } = {}): string {
+const STAGE_KEY: Record<string, MsgKey> = { pitch: "stage.pitch", script: "stage.script", cut: "stage.cut" };
+
+export function renderDraftHtml(r: DraftReport, options: { date?: string; lang?: Lang } = {}): string {
+  const lang = options.lang ?? "en";
+  const { t } = translator(lang);
   const date = options.date ?? new Date().toISOString().slice(0, 10);
   const title = r.inputs.title?.value ?? r.draft;
   const m = r.measures;
-  const compared = [m?.compared ? `${plural(m.compared, "earlier script")} of the channel` : "", ...r.checks.filter((c) => (c.id === "pitch.title-template" || c.id === "cut.thumbnail") && c.status !== "skipped").map((c) => `${c.metrics?.compared} newest ${c.id === "cut.thumbnail" ? "thumbnails" : "titles"}`)].filter(Boolean);
+  const compared = [m?.compared ? t("dh.comparedScripts", { n: m.compared }) : "", ...r.checks.filter((c) => (c.id === "pitch.title-template" || c.id === "cut.thumbnail") && c.status !== "skipped").map((c) => t(c.id === "cut.thumbnail" ? "dh.comparedThumbnails" : "dh.comparedTitles", { n: String(c.metrics?.compared) }))].filter(Boolean);
   const bar =
     m && m.sharedShare !== null
-      ? `<div class="bar"><b>${pct(1 - m.sharedShare)}</b> of the phrasing is new to the channel<div class="track" role="img" aria-label="${pct(1 - m.sharedShare)} new, ${pct(m.sharedShare)} shared"><span class="new" style="width:${(1 - m.sharedShare) * 100}%"></span><span class="old" style="width:${m.sharedShare * 100}%"></span></div><small>${m.sharedShare ? `${pct(m.sharedShare)} shared${m.sharedWith ? `, most with "${esc(m.sharedWith.label)}"` : ""}` : "No passage of 12 words or more is shared"}</small></div>`
+      ? `<div class="bar">${t("dh.bar.new", { pct: `<b>${pct(1 - m.sharedShare)}</b>` })}<div class="track" role="img" aria-label="${t("dh.bar.aria", { new: pct(1 - m.sharedShare), shared: pct(m.sharedShare) })}"><span class="new" style="width:${(1 - m.sharedShare) * 100}%"></span><span class="old" style="width:${m.sharedShare * 100}%"></span></div><small>${m.sharedShare ? (m.sharedWith ? t("dh.bar.sharedWith", { pct: pct(m.sharedShare), label: esc(m.sharedWith.label) }) : t("dh.bar.shared", { pct: pct(m.sharedShare) })) : t("dh.bar.none")}</small></div>`
       : "";
   const segs = r.segments ?? [];
   const script = segs.length
-    ? segs.map((s, i) => `<div class="seg" id="s${i}"><span class="t">${esc(clock(s.start, s.estimated))}</span><p>${markedText(s.text, (r.marks ?? []).filter((x) => x.seg === i))}</p></div>`).join("\n")
-    : `<div class="card"><p>No script was read: ${esc(r.stages.find((s) => s.stage === "script")?.reason ?? "none was given")}.</p></div>`;
-  const stages = r.stages.map((s) => `<tr><td>${esc(s.stage[0]!.toUpperCase() + s.stage.slice(1))}</td><td><span class="tag ${s.verdict === "Stop" ? "s" : s.verdict === "Fix first" ? "f" : s.verdict === "No flags" ? "p" : "i"}">${esc(s.verdict)}</span></td><td>${esc(s.reason ?? "")}</td></tr>`).join("");
-  const checks = r.checks.map((c) => `<tr><td>${esc(c.title)}</td><td><span class="tag ${LEVEL[c.status] ?? "i"}">${esc(c.verdict ?? c.status)}</span></td><td>${esc(c.message)}</td></tr>`).join("");
+    ? segs.map((s, i) => `<div class="seg" id="s${i}"><span class="t">${esc(clock(s.start, s.estimated))}</span><p>${markedText(s.text, (r.marks ?? []).filter((x) => x.seg === i), t)}</p></div>`).join("\n")
+    : `<div class="card"><p>${t("dh.noScript", { reason: esc(r.stages.find((s) => s.stage === "script")?.reason ?? t("dh.noneGiven")) })}</p></div>`;
+  const stages = r.stages.map((s) => `<tr><td>${esc(STAGE_KEY[s.stage] ? t(STAGE_KEY[s.stage]!) : s.stage)}</td><td><span class="tag ${s.verdict === "Stop" ? "s" : s.verdict === "Fix first" ? "f" : s.verdict === "No flags" ? "p" : "i"}">${esc(verdictWord(s.verdict, t))}</span></td><td>${esc(s.reason ?? "")}</td></tr>`).join("");
+  const checks = r.checks.map((c) => `<tr><td>${esc(c.title)}</td><td><span class="tag ${LEVEL[c.status] ?? "i"}">${esc(c.verdict ? verdictWord(c.verdict, t) : c.status)}</span></td><td>${esc(c.message)}</td></tr>`).join("");
   const anyEstimated = segs.some((s) => s.estimated);
-  const limits = [...r.limits, ...(anyEstimated ? ["Times marked ~ are estimated at 150 words a minute from the word count; captions give real times."] : []), "Marks show where measured findings sit. The tool writes no rewrite of its own and does not guess whether text was written by a model."];
-  const data = JSON.stringify({ fixes: fixListMarkdown(r) }).replace(/</g, "\\u003c");
+  const limits = [...r.limits, ...(anyEstimated ? [t("dh.limit.estimated")] : []), t("dh.limit.marks")];
+  const data = JSON.stringify({ fixes: fixListMarkdown(r, lang) }).replace(/</g, "\\u003c");
+  const q = JSON.stringify;
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unslop draft check: ${esc(title)}</title>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t("dh.pageTitle", { title: esc(title) })}</title>
 <style>
 ${REPORT_CSS}${DRAFT_CSS}</style></head>
 <body data-v="${BODY[r.result]}">
 <div class="dwrap">
-${r.history ? sheetHtml(r, r.history) : ""}
-<header class="dhead"><div><div class="ch">${r.inputs.link ? "Unlisted draft" : "Draft"} · ${esc(title)} · checked <span class="nw">${esc(date)}</span>${compared.length ? ` · compared with ${esc(compared.join(", "))}` : ""}</div>
-<h1><span class="chip ${LEVEL[r.result]}" style="font-size:15px;vertical-align:middle">${esc(r.verdict)}</span><br>${esc(draftHeadlineText(r.history ? { ...r, history: undefined } : r).replace(/^Stop: /, ""))}</h1></div>${bar}</header>
-${segs.length ? `<div class="legend" aria-label="Legend"><span><i class="lg-op"></i>Opening new to the channel</span><span><i class="lg-sh"></i>Also in an earlier script</span><span><i class="lg-fig"></i>Figure or date with no source (a note)</span><span><i class="lg-stk"></i>Stock phrase (a note)</span></div>` : ""}
-<div class="dgrid"><main aria-label="The script">${script}</main><aside class="side" aria-label="Beside the script">${sideHtml(r)}</aside></div>
-${r.ads ? `<section class="band"><h2>Ads on this video</h2><p class="lead">Separate from the result above: it never changes the verdict or the fixes.</p><div class="card"><p><b>${esc(r.ads.level)}</b>${r.ads.reason ? ` (${esc(r.ads.reason)})` : ""}</p>${r.ads.lines.length ? `<ul>${r.ads.lines.map((l) => `<li>${esc(l.where)}, ${esc(l.category)}: "${esc(l.text)}"</li>`).join("")}</ul>` : ""}<p class="note">${esc(r.ads.note)}</p></div></section>` : ""}
-<section class="band"><h2>${r.judgments.length} questions for a reviewer</h2><p class="lead">They never change the result. Through an agent, the agent answers them; in a terminal run they are left for someone who did not make this video.</p>${questionsHtml(r)}</section>
-<section class="band"><details><summary>Every check, and its limits</summary>
-<div class="tbl"><table><thead><tr><th>Stage</th><th>Result</th><th></th></tr></thead><tbody>${stages}</tbody></table></div>
-<div class="tbl"><table><thead><tr><th>Check</th><th>Result</th><th>What was found</th></tr></thead><tbody>${checks}</tbody></table></div>
+${r.history ? sheetHtml(r, r.history, lang) : ""}
+<header class="dhead"><div><div class="ch">${r.inputs.link ? t("dh.unlisted") : t("dh.draft")} · ${esc(title)} · ${t("dh.checked")} <span class="nw">${esc(date)}</span>${compared.length ? ` · ${t("dh.comparedWith", { list: esc(compared.join(", ")) })}` : ""}</div>
+<h1><span class="chip ${LEVEL[r.result]}" style="font-size:15px;vertical-align:middle">${esc(verdictWord(r.verdict, t))}</span><br>${esc(withoutStop(draftHeadlineText(r.history ? { ...r, history: undefined } : r, lang), t))}</h1></div>${bar}</header>
+${segs.length ? `<div class="legend" aria-label="${t("dh.legend")}"><span><i class="lg-op"></i>${t("dh.legend.opening")}</span><span><i class="lg-sh"></i>${t("dh.legend.shared")}</span><span><i class="lg-fig"></i>${t("dh.legend.figure")}</span><span><i class="lg-stk"></i>${t("dh.legend.stock")}</span></div>` : ""}
+<div class="dgrid"><main aria-label="${t("dh.aria.script")}">${script}</main><aside class="side" aria-label="${t("dh.aria.beside")}">${sideHtml(r, t)}</aside></div>
+${r.ads ? `<section class="band"><h2>${t("ads.heading")}</h2><p class="lead">${t("ads.lead")}</p><div class="card"><p><b>${esc(adLevelText(r.ads.level, t))}</b>${r.ads.reason ? ` (${esc(r.ads.reason)})` : ""}</p>${r.ads.lines.length ? `<ul>${r.ads.lines.map((l) => `<li>${esc(adWhereText(l.where, t))}, ${esc(adCategoryText(l.category, t))}: "${esc(l.text)}"</li>`).join("")}</ul>` : ""}<p class="note">${esc(r.ads.note)}</p></div></section>` : ""}
+<section class="band"><h2>${t("dh.questions", { n: r.judgments.length })}</h2><p class="lead">${t("dh.questionsLead")}</p>${questionsHtml(r, t)}</section>
+<section class="band"><details><summary>${t("dh.everyCheck")}</summary>
+<div class="tbl"><table><thead><tr><th>${t("dh.col.stage")}</th><th>${t("report.col.result")}</th><th></th></tr></thead><tbody>${stages}</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>${t("dh.col.check")}</th><th>${t("report.col.result")}</th><th>${t("report.col.found")}</th></tr></thead><tbody>${checks}</tbody></table></div>
 <ul>${limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
-<p><button class="btn ghost" id="print" type="button">Print or save as PDF</button></p></section>
+<p><button class="btn ghost" id="print" type="button">${t("dh.print")}</button></p></section>
 </div>
-<footer><div class="dwrap">unslop-channel ${esc(r.version)} · Not affiliated with YouTube · Made on this computer, nothing uploaded.</div></footer>
+<footer><div class="dwrap">${t("html.footer", { version: esc(r.version) })}</div></footer>
 <script type="application/json" id="data">${data}</script>
 <script>
 {
 const D=JSON.parse(document.getElementById("data").textContent);
 const $=id=>document.getElementById(id);
-if($("copyfix"))$("copyfix").addEventListener("click",()=>{const el=$("fixtoast");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(D.fixes).then(()=>{el.textContent="Copied."},()=>{el.textContent="Copy was blocked. Select the text by hand."});else el.textContent="Copy is not available here."});
+if($("copyfix"))$("copyfix").addEventListener("click",()=>{const el=$("fixtoast");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(D.fixes).then(()=>{el.textContent=${q(t("html.js.copied"))}},()=>{el.textContent=${q(t("html.js.copyBlocked"))}});else el.textContent=${q(t("html.js.copyUnavailable"))}});
 $("print").addEventListener("click",()=>window.print());
 }
 </script>
@@ -257,22 +307,24 @@ $("print").addEventListener("click",()=>window.print());
 }
 
 /** The compact draft view shown inline in an agent (MCP Apps): header, what is yours, fixes with times, and on a rerun the before and after. */
-export function renderDraftFragment(r: DraftReport): string {
+export function renderDraftFragment(r: DraftReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   const h = r.history;
-  const ba = h ? changedMetrics(h) : [];
+  const ba = h ? changedMetrics(h, t) : [];
   const fixes = r.topFixes.length
-    ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${f.where ? `${esc(clock(f.where.at, f.where.estimated))} · ` : ""}${esc(f.title)}</b>${f.where?.match ? ` <small>matches "${esc(f.where.match.label)}"${f.where.match.at !== undefined ? ` at ${esc(clock(f.where.match.at, f.where.match.estimated))}` : ""}</small>` : ""}<p>${esc(f.fix)}</p></li>`).join("")}</ol>`
-    : `<p class="mcalm">Nothing needs fixing in what was checked. That is not a guarantee of monetization.</p>`;
-  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.inputs.title?.value ?? r.draft)}${h ? `<small>Check ${h.run} · first checked ${esc(dateOf(h.firstRun))}</small>` : ""}</div><h1>${esc(draftHeadlineText(r))}</h1><div class="count"><span>${esc(r.verdict)} · ${r.measures && r.measures.sharedShare !== null ? `${pct(1 - r.measures.sharedShare)} of the phrasing new to the channel` : "measured rules only"}</span></div></div>
-<div class="rules">${ba.map(([l, b, a]) => `<div class="row"><div class="lab">${esc(l)}</div><span class="chip p"><s>${esc(b)}</s> → ${esc(a)}</span><span></span></div>`).join("")}${(r.strengths ?? []).map((s) => `<div class="row"><div class="lab">${esc(s.text)}</div><span class="chip p">Yours</span><span></span></div>`).join("")}</div></div>
-<div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">Open full report</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">Copy fix list</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
-<p class="note">Runs on your computer. Not YouTube data. Not affiliated with YouTube.</p></div>`;
+    ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${f.where ? `${esc(clock(f.where.at, f.where.estimated))} · ` : ""}${esc(f.title)}</b>${f.where?.match ? ` <small>${t("draft.matches")} "${esc(f.where.match.label)}"${esc(atText(t, f.where.match.at, f.where.match.estimated))}</small>` : ""}<p>${esc(f.fix)}</p></li>`).join("")}</ol>`
+    : `<p class="mcalm">${t("dh.frag.nothing")} ${t("html.notGuarantee")}</p>`;
+  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.inputs.title?.value ?? r.draft)}${h ? `<small>${t("dh.sheet.check", { n: h.run })} · ${t("dh.sheet.first")} ${esc(dateOf(h.firstRun))}</small>` : ""}</div><h1>${esc(draftHeadlineText(r, lang))}</h1><div class="count"><span>${esc(verdictWord(r.verdict, t))} · ${r.measures && r.measures.sharedShare !== null ? t("dh.frag.new", { pct: pct(1 - r.measures.sharedShare) }) : t("dh.frag.measuredOnly")}</span></div></div>
+<div class="rules">${ba.map(([l, b, a]) => `<div class="row"><div class="lab">${esc(l)}</div><span class="chip p"><s>${esc(b)}</s> → ${esc(a)}</span><span></span></div>`).join("")}${(r.strengths ?? []).map((s) => `<div class="row"><div class="lab">${esc(s.text)}</div><span class="chip p">${t("dh.frag.yours")}</span><span></span></div>`).join("")}</div></div>
+<div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">${t("html.openFull")}</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">${t("dh.copyFix")}</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
+<p class="note">${t("html.fragmentNote")}</p></div>`;
 }
 
 /** One terminal line on a rerun: "Since check 1: phrasing shared with earlier scripts 41% → 3%; 2 of 2 fixes done." */
-export function historyLine(h: DraftHistory): string {
-  const metrics = changedMetrics(h).map(([l, b, a]) => `${l.toLowerCase()} ${b} → ${a}`);
+export function historyLine(h: DraftHistory, lang: Lang = "en"): string {
+  const { t } = translator(lang);
+  const metrics = changedMetrics(h, t).map(([l, b, a]) => `${l.toLowerCase()} ${b} → ${a}`);
   const all = h.fixed.length + h.open.length + h.new.length;
-  const fixes = all ? `${h.fixed.length} of ${all} fix${all === 1 ? "" : "es"} done` : "no fixes before or now";
-  return `Since check 1 (${dateOf(h.firstRun)}): ${[...metrics, fixes].join("; ")}. This is check ${h.run}.`;
+  const fixes = all ? t("history.done", { done: h.fixed.length, all }) : t("history.noFixes");
+  return t("history.line", { date: dateOf(h.firstRun), list: [...metrics, fixes].join("; "), run: h.run });
 }
