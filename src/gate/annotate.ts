@@ -5,6 +5,7 @@ import { maskedTokenSpans, maskedTokens, words } from "../text.ts";
 import { figureSourcedIn } from "./script.ts";
 import type { Mark, ScriptMeasures, Segment, Strength } from "../types.ts";
 import type { SourceRow } from "./sources.ts";
+import { translator, type Lang } from "../i18n.ts";
 
 /**
  * Where the draft check's findings sit in the script (#92). Pure: no I/O, no model.
@@ -252,16 +253,17 @@ export function annotate(segments: Segment[], opts: AnnotateOptions): Annotation
 }
 
 /** What is the creator's own in this draft, measured: only the items that are true are returned. */
-export function strengthsOf(a: Annotation, checks: { id: string; status: string; metrics?: Record<string, number | string | boolean> }[]): Strength[] {
+export function strengthsOf(a: Annotation, checks: { id: string; status: string; metrics?: Record<string, number | string | boolean> }[], lang: Lang = "en"): Strength[] {
+  const { t } = translator(lang);
   const out: Strength[] = [];
   if (a.sharedShare !== null && a.compared) {
     const pct = Math.round((1 - a.sharedShare) * 100);
-    if (pct >= 90) out.push({ id: "new-phrasing", text: `${pct}% of the script's words are in no passage of ${a.compared === 1 ? "the earlier script" : `the ${a.compared} earlier scripts`}` });
+    if (pct >= 90) out.push({ id: "new-phrasing", text: t("strength.phrasing", { pct, n: a.compared }) });
   }
-  if (a.newOpening) out.push({ id: "new-opening", text: `The opening shares no phrasing with any of ${a.compared === 1 ? "the earlier script's opening" : `the ${a.compared} earlier openings`}` });
+  if (a.newOpening) out.push({ id: "new-opening", text: t("strength.opening", { n: a.compared }) });
   const title = checks.find((c) => c.id === "pitch.title-template");
-  if (title?.status === "pass") out.push({ id: "own-title", text: `The title is not on the template of the channel's ${title.metrics?.compared ?? "newest"} newest titles` });
+  if (title?.status === "pass") out.push({ id: "own-title", text: t("strength.title", { n: String(title.metrics?.compared ?? t("strength.newest")) }) });
   const thumb = checks.find((c) => c.id === "cut.thumbnail");
-  if (thumb?.status === "pass") out.push({ id: "own-thumbnail", text: `The thumbnail looks like none of the channel's ${thumb.metrics?.compared ?? "newest"} newest thumbnails` });
+  if (thumb?.status === "pass") out.push({ id: "own-thumbnail", text: t("strength.thumbnail", { n: String(thumb.metrics?.compared ?? t("strength.newest")) }) });
   return out;
 }

@@ -2,7 +2,7 @@ import type { ChannelReport, DraftReport, Evidence, Fix, GateReport, JudgmentIte
 
 import { CALIBRATION_LABEL } from "./config.ts";
 import { renderChannelHtml } from "./report-html.ts";
-import { answeredBy, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
+import { adCategoryText, adLevelText, adWhereText, answeredBy, answerWord, changedMetrics, clock, draftHeadlineText, renderDraftHtml, withoutStop } from "./report-draft-html.ts";
 import { verdictOf } from "./types.ts";
 import { LANGS, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 
@@ -15,9 +15,7 @@ const CELL_CLASS = new Map(LANGS.flatMap((l) => {
 const VERDICT_KEY: Record<string, MsgKey> = { "No flags": "verdict.noFlags", "Fix first": "verdict.fixFirst", Stop: "verdict.stop", Info: "verdict.info", "Not measured": "verdict.notMeasured", "Not checked": "verdict.notChecked" };
 /** A verdict value (always English in the data) in the reader's language. */
 export const verdictText = (v: string, t: Translator["t"] = translator().t) => (VERDICT_KEY[v] ? t(VERDICT_KEY[v]!) : v);
-const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
 const levelText = (level: string, t: Translator["t"]) => verdictText(verdictOf(level as never), t);
-const KIND_LABEL: Record<string, string> = { measured: "measured", "hard-rule": "hard rule", judgment: "judgment" };
 const KIND_KEY: Record<string, MsgKey> = { measured: "kind.measured", "hard-rule": "kind.hardRule", judgment: "kind.judgment" };
 const kindText = (kind: string, t: Translator["t"]) => (KIND_KEY[kind] ? t(KIND_KEY[kind]!) : kind);
 const CALIBRATION_KEY: Record<string, MsgKey> = { backed: "calib.backed", early: "calib.early", "policy-rule": "calib.policyRule", "not-yet": "calib.notYet", "being-calibrated": "calib.beingCalibrated" };
@@ -40,10 +38,10 @@ function fixesMd(fixes: Fix[], t: Translator["t"] = translator().t): string[] {
   return out;
 }
 
-function judgmentsMd(items: JudgmentItem[]): string[] {
-  const out = ["| Question | Verdict | Note |", "|---|---|---|"];
+function judgmentsMd(items: JudgmentItem[], t: Translator["t"] = translator().t): string[] {
+  const out = [`| ${t("dmd.col.question")} | ${t("gate.col.verdict")} | ${t("dmd.col.note")} |`, "|---|---|---|"];
   for (const j of items)
-    out.push(`| ${j.title}${j.trigger ? " (flagged by the engine)" : ""} | ${j.verdict ? (j.verdict.verdict === "pass" ? "No flags" : "Fix first") : "not answered"} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
+    out.push(`| ${j.title}${j.trigger ? ` ${t("gate.flaggedByEngine")}` : ""} | ${j.verdict ? t(j.verdict.verdict === "pass" ? "verdict.noFlags" : "verdict.fixFirst") : t("gate.notAnswered")} | ${j.verdict ? `${j.verdict.note}${j.verdict.assessor ? ` (${j.verdict.assessor})` : ""}` : j.question} |`);
   return out;
 }
 
@@ -76,47 +74,48 @@ export function channelReportMarkdown(r: ChannelReport, lang: Lang = "en"): stri
   return lines.join("\n") + "\n";
 }
 
-export function gateReportMarkdown(r: GateReport): string {
+export function gateReportMarkdown(r: GateReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   const lines = [
-    `# Unslop video gate: ${r.stage} stage, ${r.draft}`,
+    `# ${t("gate.heading", { stage: r.stage, draft: r.draft })}`,
     "",
-    `**${r.verdict}**${r.result === "pass" ? " · none of the rules checked at this stage fired" : ""}`,
+    `**${verdictText(r.verdict, t)}**${r.result === "pass" ? ` · ${t("gate.noneFired")}` : ""}`,
     "",
-    "## Fix these first",
+    `## ${t("report.fixFirst")}`,
     "",
-    ...fixesMd(r.topFixes),
+    ...fixesMd(r.topFixes, t),
     "",
-    "## Checks",
+    `## ${t("gate.checks")}`,
     "",
-    "| Check | Result | Type | What was found |",
+    `| ${t("dh.col.check")} | ${t("report.col.result")} | ${t("gate.col.type")} | ${t("report.col.found")} |`,
     "|---|---|---|---|",
-    ...r.checks.map((c) => `| ${c.title} | ${LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${c.message} |`),
+    ...r.checks.map((c) => `| ${c.title} | ${levelText(c.status, t)} | ${kindText(c.kind, t)} | ${c.message} |`),
     "",
-    "## Judgment items (for a reviewer who did not make this draft)",
+    `## ${t("gate.judgments")}`,
     "",
-    ...judgmentsMd(r.judgments),
+    ...judgmentsMd(r.judgments, t),
     "",
-    "## Limits",
+    `## ${t("report.limits")}`,
     "",
     ...r.limits.map((l) => `- ${l}`),
     "",
-    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+    `<sub>${t("report.footer", { version: r.version })}</sub>`,
   ];
   return lines.join("\n") + "\n";
 }
 
-const STAGE_NAME: Record<string, string> = { pitch: "Idea", script: "Script", cut: "Cut" };
-const TITLE_FROM: Record<string, string> = { flag: "from --title", pitch: "from the pitch", script: "from the script; change with --title", "file name": "from the file name; change with --title", "video page": "from the video page" };
+const STAGE_NAME_KEY: Record<string, MsgKey> = { pitch: "stage.idea", script: "stage.script", cut: "stage.cut" };
+const TITLE_FROM_KEY: Record<string, MsgKey> = { flag: "titleFrom.flag", pitch: "titleFrom.pitch", script: "titleFrom.script", "file name": "titleFrom.fileName", "video page": "titleFrom.videoPage" };
 
 /** Ad suitability on this one video (#90 item 4): its own section, never part of the verdict. */
-function adsMd(ads: DraftReport["ads"]): string[] {
+function adsMd(ads: DraftReport["ads"], t: Translator["t"]): string[] {
   if (!ads) return [];
   return [
-    "## Ads on this video (separate from the result above)",
+    `## ${t("ads.headingMd")}`,
     "",
-    `Ads on this video: **${ads.level}**${ads.reason ? ` (${ads.reason})` : ""}.`,
+    `${t("ads.heading")}: **${adLevelText(ads.level, t)}**${ads.reason ? ` (${ads.reason})` : ""}.`,
     "",
-    ...ads.lines.map((l) => `- ${l.where}, ${l.category}: "${l.text}"`),
+    ...ads.lines.map((l) => `- ${adWhereText(l.where, t)}, ${adCategoryText(l.category, t)}: "${l.text}"`),
     ...(ads.lines.length ? [""] : []),
     ads.note,
     "",
@@ -124,7 +123,7 @@ function adsMd(ads: DraftReport["ads"]): string[] {
 }
 
 /** The first line of a draft check: which check ran and why. */
-export const draftHeadline = (r: DraftReport) => `Draft check: ${r.detected.reason}`;
+export const draftHeadline = (r: DraftReport, lang: Lang = "en") => translator(lang).t("draft.headline", { reason: r.detected.reason });
 
 /** At most n words of a passage, for quoting a shared passage without reprinting the script. */
 const firstWords = (text: string, n: number) => {
@@ -132,80 +131,83 @@ const firstWords = (text: string, n: number) => {
   return w.length > n ? `${w.slice(0, n).join(" ")}…` : w.join(" ");
 };
 
-export function draftReportMarkdown(r: DraftReport): string {
+export function draftReportMarkdown(r: DraftReport, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
   const h = r.history;
   const segs = r.segments ?? [];
   const marks = r.marks ?? [];
   const at = (seg: number) => clock(segs[seg]!.start, segs[seg]!.estimated);
+  const atMatch = (x?: number, estimated?: boolean) => (x !== undefined ? ` ${t("draft.at", { time: clock(x, estimated) })}` : "");
   const fixLines: string[] = r.topFixes.length
     ? r.topFixes.flatMap((f) => {
         const where = f.where ? `${clock(f.where.at, f.where.estimated)} · ` : "";
         const m = f.where?.match;
-        const match = m ? ` Matches ${videoLink(m.ref) ? `[${m.label}](${videoLink(m.ref)})` : `"${m.label}"`}${m.at !== undefined ? ` at ${clock(m.at, m.estimated)}` : ""}.` : "";
-        return [`${f.rank}. **${where}${f.title}** (${LEVEL_LABEL[f.level]}, ${KIND_LABEL[f.kind]}): ${f.fix}${match}`, ...(m ? [] : f.evidence.map((e) => `   - ${evidenceLine(e)}`))];
+        const match = m ? ` ${t("dmd.matches", { video: videoLink(m.ref) ? `[${m.label}](${videoLink(m.ref)})` : `"${m.label}"`, at: atMatch(m.at, m.estimated) })}` : "";
+        return [`${f.rank}. **${where}${f.title}** (${levelText(f.level, t)}, ${kindText(f.kind, t)}): ${f.fix}${match}`, ...(m ? [] : f.evidence.map((e) => `   - ${evidenceLine(e)}`))];
       })
-    : ["Nothing needs fixing in what was checked."];
+    : [t("dh.frag.nothing")];
   const shared = marks.filter((m) => m.kind === "shared");
   const notes: string[] = [];
   const figs = marks.filter((m) => m.kind === "figure");
   const figValues = [...new Set(figs.map((m) => (m.text ?? "").replace(/,/g, "").replace(/%$/, "")))];
-  if (figs.length) notes.push(`${figValues.length} figure(s) or date(s) with no source in the table: ${figValues.slice(0, 5).join(", ")}. Not required.`);
+  if (figs.length) notes.push(t("dmd.figures", { n: figValues.length, list: figValues.slice(0, 5).join(", ") }));
   const stock = marks.filter((m) => m.kind === "stock");
-  if (stock.length) notes.push(`${stock.length} stock phrase(s): ${stock.slice(0, 3).map((m) => `${at(m.seg)} "${m.text}"`).join(", ")}.`);
+  if (stock.length) notes.push(t("dmd.stock", { n: stock.length, list: stock.slice(0, 3).map((m) => `${at(m.seg)} "${m.text}"`).join(", ") }));
   notes.push(...r.notes.map((n) => n.text));
+  const when = (f: { at?: number; estimated?: boolean }) => (f.at !== undefined ? `${clock(f.at, f.estimated)} ` : "");
   const sheet = h
     ? [
-        `## Since check 1: ${draftHeadlineText(r)}`,
+        `## ${t("dmd.since", { headline: draftHeadlineText(r, lang) })}`,
         "",
-        `Check ${h.run}, first checked ${h.firstRun.slice(0, 10)}. The first check said ${h.firstVerdict}; this one says ${r.verdict}.`,
+        t("dmd.sinceLine", { run: h.run, date: h.firstRun.slice(0, 10), first: verdictText(h.firstVerdict, t), now: verdictText(r.verdict, t) }),
         "",
-        ...changedMetrics(h).map(([l, b, a]) => `- ${l}: ~~${b}~~ → **${a}**`),
-        ...h.fixed.map((f) => `- [x] ~~${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title}~~ (fixed)`),
-        ...h.open.map((f) => `- [ ] ${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title} (still open)`),
-        ...h.new.map((f) => `- [ ] ${f.at !== undefined ? `${clock(f.at, f.estimated)} ` : ""}${f.title} (new)`),
+        ...changedMetrics(h, t).map(([l, b, a]) => `- ${l}: ~~${b}~~ → **${a}**`),
+        ...h.fixed.map((f) => `- [x] ~~${when(f)}${f.title}~~ (${t("dmd.fixed")})`),
+        ...h.open.map((f) => `- [ ] ${when(f)}${f.title} (${t("dmd.open")})`),
+        ...h.new.map((f) => `- [ ] ${when(f)}${f.title} (${t("dmd.new")})`),
         "",
       ]
     : [];
   const m = r.measures;
   const lines = [
-    `# Unslop draft check: ${r.inputs.title?.value ?? r.draft}`,
+    `# ${t("dh.pageTitle", { title: r.inputs.title?.value ?? r.draft })}`,
     "",
-    `${draftHeadline(r)}.${r.inputs.title ? ` Title: "${r.inputs.title.value}" (${TITLE_FROM[r.inputs.title.from]}).` : ""}`,
+    `${draftHeadline(r, lang)}.${r.inputs.title ? ` ${t("dmd.title", { title: r.inputs.title.value, from: TITLE_FROM_KEY[r.inputs.title.from] ? t(TITLE_FROM_KEY[r.inputs.title.from]!) : r.inputs.title.from })}` : ""}`,
     "",
-    `**${r.verdict}** · ${draftHeadlineText({ ...r, history: undefined }).replace(/^Stop: /, "")}${r.result === "pass" ? " · none of the rules checked fired" : r.result === "skipped" ? " · nothing could be checked from what was given" : ""}`,
-    ...(m && m.sharedShare !== null ? ["", `${Math.round((1 - m.sharedShare) * 100)}% of the phrasing is new to the channel (compared with ${m.compared} earlier script${m.compared === 1 ? "" : "s"})${m.sharedShare && m.sharedWith ? `; ${Math.round(m.sharedShare * 100)}% is shared, most with "${m.sharedWith.label}"` : ""}.`] : []),
+    `**${verdictText(r.verdict, t)}** · ${withoutStop(draftHeadlineText({ ...r, history: undefined }, lang), t)}${r.result === "pass" ? ` · ${t("dmd.noneFired")}` : r.result === "skipped" ? ` · ${t("dmd.nothingChecked")}` : ""}`,
+    ...(m && m.sharedShare !== null ? ["", `${t("dmd.phrasing", { pct: Math.round((1 - m.sharedShare) * 100), n: m.compared })}${m.sharedShare && m.sharedWith ? `; ${t("dmd.sharedMost", { pct: Math.round(m.sharedShare * 100), label: m.sharedWith.label })}` : ""}.`] : []),
     "",
     ...sheet,
-    ...r.stages.map((s) => `- ${STAGE_NAME[s.stage]}: ${s.verdict === "Not checked" ? `Not checked yet (${s.reason})` : s.verdict}`),
+    ...r.stages.map((s) => `- ${t(STAGE_NAME_KEY[s.stage]!)}: ${s.verdict === "Not checked" ? t("dmd.notCheckedYet", { reason: String(s.reason) }) : verdictText(s.verdict, t)}`),
     "",
-    "## Fix these first",
+    `## ${t("report.fixFirst")}`,
     "",
     ...fixLines,
     "",
-    ...(shared.length ? ["## Shared with earlier scripts", "", ...shared.map((x) => `- ${at(x.seg)}: "${firstWords(segs[x.seg]!.text.slice(x.from, x.to), 20)}" also in ${x.label ? `"${x.label}"` : "an earlier script"}${x.at !== undefined ? ` at ${clock(x.at, x.atEstimated)}` : ""}`), ""] : []),
-    ...(r.strengths?.length ? ["## What is yours", "", ...r.strengths.map((s) => `- ${s.text}`), ""] : []),
-    ...(notes.length ? ["## Notes (they never change the result)", "", ...notes.map((n) => `- ${n}`), ""] : []),
-    "## Checks",
+    ...(shared.length ? [`## ${t("dmd.sharedHeading")}`, "", ...shared.map((x) => `- ${at(x.seg)}: "${firstWords(segs[x.seg]!.text.slice(x.from, x.to), 20)}" ${t("dmd.alsoIn", { where: x.label ? `"${x.label}"` : t("dmd.anEarlier") })}${atMatch(x.at, x.atEstimated)}`), ""] : []),
+    ...(r.strengths?.length ? [`## ${t("dh.yours")}`, "", ...r.strengths.map((s) => `- ${s.text}`), ""] : []),
+    ...(notes.length ? [`## ${t("dh.notes")} ${t("dh.notesNever")}`, "", ...notes.map((n) => `- ${n}`), ""] : []),
+    `## ${t("gate.checks")}`,
     "",
-    "| Check | Result | Type | What was found |",
+    `| ${t("dh.col.check")} | ${t("report.col.result")} | ${t("gate.col.type")} | ${t("report.col.found")} |`,
     "|---|---|---|---|",
-    ...r.checks.map((c) => `| ${c.title} | ${c.verdict ?? LEVEL_LABEL[c.status]} | ${KIND_LABEL[c.kind]} | ${cell(c.message)} |`),
+    ...r.checks.map((c) => `| ${c.title} | ${c.verdict ? verdictText(c.verdict, t) : levelText(c.status, t)} | ${kindText(c.kind, t)} | ${cell(c.message)} |`),
     "",
-    ...adsMd(r.ads),
-    `## ${r.judgments.length} questions for a reviewer (they never change the result)`,
+    ...adsMd(r.ads, t),
+    `## ${t("dmd.questions", { n: r.judgments.length })}`,
     "",
-    "| Question | Answer | Note |",
+    `| ${t("dmd.col.question")} | ${t("dmd.col.answer")} | ${t("dmd.col.note")} |`,
     "|---|---|---|",
-    ...r.judgments.map((j) => `| ${cell(j.title)} | ${j.verdict ? `${j.verdict.verdict === "pass" ? "Yes" : j.verdict.verdict === "fail" ? "No" : "Unsure"} (${answeredBy(j)})` : "Not answered"} | ${cell(j.verdict ? j.verdict.note : j.question)} |`),
+    ...r.judgments.map((j) => `| ${cell(j.title)} | ${j.verdict ? `${answerWord(j.verdict.verdict, t)} (${answeredBy(j, t)})` : t("judg.notAnswered")} | ${cell(j.verdict ? j.verdict.note : j.question)} |`),
     "",
-    "## Limits",
+    `## ${t("report.limits")}`,
     "",
     ...r.limits.map((l) => `- ${l}`),
     // Only when this page shows a time: fixes, shared passages and stock phrases carry one.
-    ...(segs.some((s) => s.estimated) && (r.topFixes.some((f) => f.where) || shared.length || stock.length) ? ["- Times marked ~ are estimated at 150 words a minute from the word count."] : []),
+    ...(segs.some((s) => s.estimated) && (r.topFixes.some((f) => f.where) || shared.length || stock.length) ? [`- ${t("dmd.estimated")}`] : []),
     "",
-    `<sub>unslop-channel ${r.version}. Not affiliated with YouTube.</sub>`,
+    `<sub>${t("report.footer", { version: r.version })}</sub>`,
   ];
   // Sections left empty must not leave a double blank line behind.
   return (lines.join("\n") + "\n").replace(/\n{3,}/g, "\n\n");
@@ -221,7 +223,7 @@ function inline(s: string): string {
 }
 
 /** Render the Markdown subset the reports use (headings, lists, tables) as one self-contained HTML page. */
-export function markdownToHtml(md: string, title: string): string {
+export function markdownToHtml(md: string, title: string, lang: Lang = "en"): string {
   const out: string[] = [];
   let list: "ol" | "ul" | null = null;
   let table = false;
@@ -262,7 +264,7 @@ export function markdownToHtml(md: string, title: string): string {
   }
   close();
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a;background:#fff}
 h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:.25rem}
@@ -276,14 +278,14 @@ ${out.join("\n")}
 `;
 }
 
-export function render(report: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html"): string {
+export function render(report: ChannelReport | GateReport | DraftReport, format: "json" | "md" | "html", lang: Lang = "en"): string {
   if (format === "json") return JSON.stringify(report, null, 2) + "\n";
   if (report.type === "video-draft") {
-    const md = draftReportMarkdown(report);
-    return format === "md" ? md : renderDraftHtml(report);
+    const md = draftReportMarkdown(report, lang);
+    return format === "md" ? md : renderDraftHtml(report, { lang });
   }
-  const md = report.type === "channel-check" ? channelReportMarkdown(report) : gateReportMarkdown(report);
+  const md = report.type === "channel-check" ? channelReportMarkdown(report, lang) : gateReportMarkdown(report, lang);
   if (format === "md") return md;
-  if (report.type === "channel-check") return renderChannelHtml(report);
-  return markdownToHtml(md, `Unslop video gate: ${report.draft}`);
+  if (report.type === "channel-check") return renderChannelHtml(report, { lang });
+  return markdownToHtml(md, translator(lang).t("gate.pageTitle", { draft: report.draft }), lang);
 }

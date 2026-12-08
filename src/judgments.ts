@@ -1,4 +1,5 @@
 import type { JudgmentItem, JudgmentVerdict } from "./types.ts";
+import { translator, type Lang } from "./i18n.ts";
 
 /**
  * Judgment items are questions code cannot answer. The engine lists them, the
@@ -51,74 +52,81 @@ export const CHANNEL_JUDGMENTS: Omit<JudgmentItem, "trigger" | "verdict">[] = [
   },
 ];
 
-export const GATE_JUDGMENTS: Record<string, Omit<JudgmentItem, "trigger" | "verdict">[]> = {
-  pitch: [
-    {
-      id: "pitch-advantage-concrete",
-      title: "Is the advantage concrete?",
-      policyArea: "Educational or creative value",
-      question: "Open the competitor links. Is the named advantage (new angle, stronger content, better craft, or newer information) real and specific, or just a claim that this one will be better?",
-    },
-    {
-      id: "pitch-swap-test",
-      title: "Swap test",
-      policyArea: "Generic or Repetitive Content",
-      question: "If this video were posted on another channel in the same niche, would anyone notice? If not, it fails.",
-    },
-    {
-      id: "pitch-no-deception",
-      title: "Not a fabricated event, and not someone else's work retold",
-      policyArea: "Unsatisfying or Off-putting Content; Reused content",
-      question: "Does the idea stage a fake real-world event as if it happened (a celebrity death, a disaster)? Does it rest mainly on someone else's story, film or clips without commentary or a storyline of your own?",
-    },
-  ],
-  script: [
-    {
-      id: "script-facts-match-sources",
-      title: "Do the facts match the sources?",
-      policyArea: "Educational or creative value",
-      question: "For every number, year, name and conclusion in the script: is it in the source table, and does the script claim more than the source does? Open the sources you can. Mark the rest \"could not open\" instead of assuming they are right.",
-    },
-    {
-      id: "script-promise-payoff",
-      title: "Does the video deliver what it promises?",
-      policyArea: "Unsatisfying or Off-putting Content",
-      question: "Is the main question stated in the opening, and does the ending answer that same question?",
-    },
-    {
-      id: "script-rewritten",
-      title: "Is the research rewritten?",
-      policyArea: "Reused content",
-      question: "Is the script built from the sources in the writer's own structure and words, rather than a source read back with light edits?",
-    },
-    {
-      id: "script-packaging-delivers",
-      title: "Does the video deliver what the title and thumbnail promise?",
-      policyArea: "Spam policy (malicious clickbait)",
-      question: "Is every person, event and promise in the planned title and thumbnail actually in the script?",
-    },
-  ],
-  cut: [
-    {
-      id: "cut-picture-matches-narration",
-      title: "Does the picture say what the narration says?",
-      policyArea: "Educational or creative value",
-      question: "Sample at least one frame per second. Do on-screen numbers, labels and charts appear in the source table, and does each image show what the narration is saying at that moment?",
-    },
-    {
-      id: "cut-no-real-likeness",
-      title: "No generated likeness of a real person",
-      policyArea: "Disclosing use of GenAI content",
-      question: "Look at the frames again: did a generated face or voice of a real person slip in?",
-    },
-    {
-      id: "cut-own-voice-and-look",
-      title: "Does it look and sound like this channel?",
-      policyArea: "Generic or Repetitive Content",
-      question: "Does the narration use the channel's own directed voice and the visuals its own style, or default stock choices any channel could have?",
-    },
-  ],
-};
+/** The gate judgment items in the given language. Policy area names stay in English: they are the names YouTube publishes. */
+export function gateJudgments(lang: Lang = "en"): Record<string, Omit<JudgmentItem, "trigger" | "verdict">[]> {
+  const { t } = translator(lang);
+  return {
+    pitch: [
+      {
+        id: "pitch-advantage-concrete",
+        title: t("judgment.pitch-advantage-concrete.title"),
+        policyArea: "Educational or creative value",
+        question: t("judgment.pitch-advantage-concrete.question"),
+      },
+      {
+        id: "pitch-swap-test",
+        title: t("judgment.pitch-swap-test.title"),
+        policyArea: "Generic or Repetitive Content",
+        question: t("judgment.pitch-swap-test.question"),
+      },
+      {
+        id: "pitch-no-deception",
+        title: t("judgment.pitch-no-deception.title"),
+        policyArea: "Unsatisfying or Off-putting Content; Reused content",
+        question: t("judgment.pitch-no-deception.question"),
+      },
+    ],
+    script: [
+      {
+        id: "script-facts-match-sources",
+        title: t("judgment.script-facts-match-sources.title"),
+        policyArea: "Educational or creative value",
+        question: t("judgment.script-facts-match-sources.question"),
+      },
+      {
+        id: "script-promise-payoff",
+        title: t("judgment.script-promise-payoff.title"),
+        policyArea: "Unsatisfying or Off-putting Content",
+        question: t("judgment.script-promise-payoff.question"),
+      },
+      {
+        id: "script-rewritten",
+        title: t("judgment.script-rewritten.title"),
+        policyArea: "Reused content",
+        question: t("judgment.script-rewritten.question"),
+      },
+      {
+        id: "script-packaging-delivers",
+        title: t("judgment.script-packaging-delivers.title"),
+        policyArea: "Spam policy (malicious clickbait)",
+        question: t("judgment.script-packaging-delivers.question"),
+      },
+    ],
+    cut: [
+      {
+        id: "cut-picture-matches-narration",
+        title: t("judgment.cut-picture-matches-narration.title"),
+        policyArea: "Educational or creative value",
+        question: t("judgment.cut-picture-matches-narration.question"),
+      },
+      {
+        id: "cut-no-real-likeness",
+        title: t("judgment.cut-no-real-likeness.title"),
+        policyArea: "Disclosing use of GenAI content",
+        question: t("judgment.cut-no-real-likeness.question"),
+      },
+      {
+        id: "cut-own-voice-and-look",
+        title: t("judgment.cut-own-voice-and-look.title"),
+        policyArea: "Generic or Repetitive Content",
+        question: t("judgment.cut-own-voice-and-look.question"),
+      },
+    ],
+  };
+}
+
+/** English gate judgment items, kept for callers of the library. */
+export const GATE_JUDGMENTS = gateJudgments("en");
 
 export function attachVerdicts(items: Omit<JudgmentItem, "verdict">[], verdicts: JudgmentVerdict[] = [], validRefs?: Set<string>): JudgmentItem[] {
   const known = new Set(items.map((i) => i.id));

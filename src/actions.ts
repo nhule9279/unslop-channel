@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { auditChannel } from "./channel.ts";
 import { compareScripts, type Doc, type Pair } from "./checks/scripts.ts";
 import { resolveConfig, type Config } from "./config.ts";
+import { tr, translator, type Lang } from "./i18n.ts";
 import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
 import { parseHistory, withHistory } from "./gate/history.ts";
@@ -166,13 +167,14 @@ export interface Detected {
  * it is unlisted is a draft; a public video link, a handle, a channel ID or a channel URL is a channel.
  * A video page that cannot be read stops the run: nothing else is tried.
  */
-export async function detectTarget(target: string, force?: "draft" | "channel", pages: Fetcher = defaultPages()): Promise<Detected> {
-  if (force === "channel") return { check: "channel", reason: "--channel was given" };
-  if (existsSync(target)) return { check: "draft", reason: `${target} is ${statSync(target).isDirectory() ? "a folder" : "a file"}` };
+export async function detectTarget(target: string, force?: "draft" | "channel", pages: Fetcher = defaultPages(), lang: Lang = "en"): Promise<Detected> {
+  const { t } = translator(lang);
+  if (force === "channel") return { check: "channel", reason: t("detect.channelFlag") };
+  if (existsSync(target)) return { check: "draft", reason: t(statSync(target).isDirectory() ? "detect.folder" : "detect.file", { target }) };
   const video = target.match(VIDEO_LINK)?.[1];
   if (!video) {
     if (force === "draft") throw new Error(`Not found: ${target}. A draft is a local folder, a script file or a link to an unlisted video.`);
-    return { check: "channel", reason: `${target} is a channel` };
+    return { check: "channel", reason: t("detect.channel", { target }) };
   }
   let page: WatchPage | undefined;
   try {
@@ -181,9 +183,9 @@ export async function detectTarget(target: string, force?: "draft" | "channel", 
     throw new Error(`The video ${target} is not readable: ${e instanceof Error ? e.message : String(e)} Nothing else was tried.`);
   }
   if (!page) throw new Error(`The video ${target} is not readable: it is private, removed or needs a sign-in. Nothing else was tried.`);
-  if (force === "draft") return { check: "draft", reason: "--draft was given", page };
-  if (page.unlisted) return { check: "draft", reason: `${target} is an unlisted video`, page };
-  return { check: "channel", reason: `${target} is a public video, so its channel is checked`, page };
+  if (force === "draft") return { check: "draft", reason: t("detect.draftFlag"), page };
+  if (page.unlisted) return { check: "draft", reason: t("detect.unlisted", { target }), page };
+  return { check: "channel", reason: t("detect.public", { target }), page };
 }
 
 export interface DraftCheckInput extends DraftFileOptions {
@@ -235,7 +237,7 @@ export async function draftCheck(input: DraftCheckInput): Promise<DraftReport> {
 
 async function draftReport(input: DraftCheckInput, local: boolean, config: Config, verdicts: JudgmentVerdict[], declared: Declarations): Promise<DraftReport> {
   if (local) {
-    const files = loadDraftFiles(input.target, { ...input, declared });
+    const files = loadDraftFiles(input.target, { ...input, declared, lang: config.lang });
     // The draft's channel: --channel <handle>, else channel.handle in the config. Never asked (#90).
     const channel = input.channelRef ?? config.channel.handle;
     let ownChannel: string | undefined;
@@ -292,13 +294,16 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
       browserFailed = e instanceof Error ? e.message : String(e);
     }
   }
+  const { t } = tr(config);
   const noScript = refused
-    ? `YouTube refused the captions read (${refused})`
+    ? t("link.captions.refused", { why: refused })
     : !page.captionTracks.length
-      ? "the video has no captions yet; YouTube adds automatic captions some time after upload"
+      ? t("link.captions.none")
       : config.fetch.browser && !reads.noBrowser
-        ? `the video's captions could not be read${browserFailed ? ` (${browserFailed})` : ""}`
-        : "YouTube serves this video's captions only to a browser, and the browser route is off (--no-browser)";
+        ? browserFailed
+          ? t("link.captions.failedWhy", { why: browserFailed })
+          : t("link.captions.failed")
+        : t("link.captions.noBrowser");
   const extra: GateCheck[] = [];
   let ctx: ChannelContext | undefined;
   if (page.channelId && !refused) {
@@ -308,9 +313,9 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
   const vs = input.vs ?? [];
   return {
     name: page.title ?? page.id,
-    reason: `${input.target} is an unlisted video`,
+    reason: t("detect.unlisted", { target: input.target }),
     link: `https://youtu.be/${page.id}`,
-    script: captions ? { name: `captions of ${page.id}`, text: captions, captions: true, ...(cues?.length ? { cues } : {}) } : undefined,
+    script: captions ? { name: t("link.captionsOf", { id: page.id }), text: captions, captions: true, ...(cues?.length ? { cues } : {}) } : undefined,
     ...(captions ? {} : { noScriptReason: noScript }),
     title: input.title,
     ...(page.title ? { knownTitle: { value: page.title, from: "video page" as const } } : {}),
@@ -356,6 +361,7 @@ async function channelContext(channel: string, input: DraftCheckInput, config: C
  */
 async function competitorsFor(input: DraftCheckInput, config: Config, draft: DraftInput, ownChannelId?: string, ownVideoId?: string): Promise<{ competitors?: Competitor[]; competitorLimits: string[] }> {
   const limits: string[] = [];
+  const { t } = tr(config);
   if (!draft.script) return { competitorLimits: limits };
   const pages = input.fetcher ?? defaultPages();
   const reads = input.channel ?? {};
@@ -364,30 +370,30 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
   const linked = [...new Set(given.map((l) => l.match(VIDEO_LINK)?.[1]).filter((x): x is string => !!x))];
   let hits: Pick<SearchHit, "id" | "title">[] = linked.map((id) => ({ id, title: id }));
   // Competing videos the user named are the comparison: no search. Links that are not YouTube videos cannot be read.
-  if (given.length > linked.length) limits.push(`${given.length - linked.length} competing link(s) are not YouTube video links, so they were not compared with the script.`);
+  if (given.length > linked.length) limits.push(t("vs.notYouTube", { n: given.length - linked.length }));
   if (!hits.length && given.length) return { competitorLimits: limits };
   if (!hits.length) {
     if (!config.fetch.search || input.noSearch) {
-      limits.push("Competing videos were not searched (--no-search or fetch.search: false). Pass --vs <link> to compare the script with videos you chose.");
+      limits.push(t("vs.searchOff"));
       return { competitorLimits: limits };
     }
     const title = !draft.title?.trim() && draft.knownTitle ? draft.knownTitle.value : inferTitle(draft.script, draft.name, draft.title, draft.pitch?.workingTitle).value;
     const key = reads.apiKey ?? process.env.YOUTUBE_API_KEY;
     const opts = { max: cc.max, excludeChannelId: ownChannelId, minSeconds: cc.minSeconds, maxAgeYears: cc.maxAgeYears };
     try {
-      reads.onProgress?.("Searching YouTube for competing videos");
+      reads.onProgress?.(t("vs.searching"));
       hits = (key ? await searchApi(pages, key, title, opts) : await searchPage(pages, title, opts)).filter((h) => h.id !== ownVideoId);
     } catch (e) {
       // A refusal or a network failure: say so and go on without competitors. Never retried.
       const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
-      limits.push(`The search for competing videos ${e instanceof Refused ? "was refused" : "failed"} (${why}) Competitor copying was not checked, and nothing was retried.`);
+      limits.push(t(e instanceof Refused ? "vs.searchRefused" : "vs.searchFailed", { why }));
       return { competitorLimits: limits };
     }
     if (!hits.length) {
-      limits.push(`A YouTube search for "${title}" found no long videos from other channels in the last ${cc.maxAgeYears} years, so competitor copying was not checked.`);
+      limits.push(t("vs.noneFound", { title, years: cc.maxAgeYears }));
       return { competitorLimits: limits };
     }
-    limits.push(`Competing videos were found by searching YouTube for "${title}" from this machine${key ? " with the Data API" : " on the public search page"}: ${hits.map((h) => `"${h.title}"`).join(", ")}. --no-search turns this off.`);
+    limits.push(t(key ? "vs.foundApi" : "vs.foundPage", { title, list: hits.map((h) => `"${h.title}"`).join(", ") }));
   }
   const snapshot: ChannelSnapshot = { channel: { id: "competitors", title: "competing videos", url: "" }, source: "public-pages", videos: hits.map((h) => ({ id: h.id, title: h.title })) };
   let read = snapshot;
@@ -404,15 +410,15 @@ async function competitorsFor(input: DraftCheckInput, config: Config, draft: Dra
     });
   } catch (e) {
     const why = e instanceof Error ? e.message.replace(/\.?$/, ".") : String(e);
-    limits.push(`Transcripts of competing videos ${e instanceof Refused ? "were refused" : "could not be read"} (${why}) Nothing was retried.`);
+    limits.push(t(e instanceof Refused ? "vs.transcriptsRefused" : "vs.transcriptsFailed", { why }));
   }
-  const competitors: Competitor[] = read.videos.map((v) => ({ ref: v.id, label: v.title, ...(v.transcript?.trim() ? { text: v.transcript } : { unreadable: "no readable transcript" }) }));
+  const competitors: Competitor[] = read.videos.map((v) => ({ ref: v.id, label: v.title, ...(v.transcript?.trim() ? { text: v.transcript } : { unreadable: t("vs.unreadable") }) }));
   const missing = competitors.filter((c) => !c.text);
-  if (missing.length) limits.push(`Not checked for copying, no readable transcript: ${missing.map((c) => `"${c.label}"`).join(", ")}.`);
+  if (missing.length) limits.push(t("vs.missing", { list: missing.map((c) => `"${c.label}"`).join(", ") }));
   // A silent block looks like videos without captions. Say so when reads were lost, or when none came back at all.
-  if (read.incomplete?.length) limits.push(`Competitor transcripts were only partly read (${read.incomplete.join(" ")}) YouTube may be limiting reads from this machine; run again later.`);
+  if (read.incomplete?.length) limits.push(t("vs.partial", { why: read.incomplete.join(" ") }));
   else if (competitors.length >= 2 && missing.length === competitors.length)
-    limits.push(`None of the ${competitors.length} competing videos gave a transcript. Either they have no captions, or YouTube is limiting reads from this machine; run again later before trusting "no copying found".`);
+    limits.push(t("vs.noneRead", { n: competitors.length }));
   return { competitors, competitorLimits: limits };
 }
 
@@ -428,17 +434,18 @@ async function draftThumbnail(id: string, images: ImageFetcher = defaultImageFet
 /** The linked draft against the channel's newest videos: shared title template, look-alike thumbnail. Fix first at most. */
 export function compareWithChannel(page: Pick<WatchPage, "id" | "title">, published: Video[], config: Config, thumbHash?: string): GateCheck[] {
   const out: GateCheck[] = [];
-  const t = config.thresholds.titleTemplate;
+  const { t } = tr(config);
+  const tpl = config.thresholds.titleTemplate;
   if (page.title && published.length >= 4) {
-    const same = published.filter((v) => isTemplatePair(page.title!, v.title, t));
+    const same = published.filter((v) => isTemplatePair(page.title!, v.title, tpl));
     const flag = same.length >= 2;
     out.push({
       id: "pitch.title-template",
-      title: "Title is not the channel's template",
+      title: t("link.titleTemplate.title"),
       kind: "measured",
       status: flag ? "warn" : "pass",
-      message: flag ? `The title follows the same template as ${same.length} of the channel's ${published.length} newest videos.` : `The title does not share a template with the channel's ${published.length} newest videos.`,
-      fix: flag ? "Write a title for what this video argues or shows, not the series template with a new noun." : undefined,
+      message: flag ? t("link.titleTemplate.hit", { n: same.length, total: published.length }) : t("link.titleTemplate.ok", { total: published.length }),
+      fix: flag ? t("link.titleTemplate.fix") : undefined,
       evidence: same.slice(0, 3).map((v) => ({ ref: v.id, label: v.title })),
       metrics: { sameTemplate: same.length, compared: published.length },
     });
@@ -450,11 +457,11 @@ export function compareWithChannel(page: Pick<WatchPage, "id" | "title">, publis
     const flag = alike.length / hashes.length >= cfg.reviewShare;
     out.push({
       id: "cut.thumbnail",
-      title: "Thumbnail is not a copy of the channel's layout",
+      title: t("link.thumbnail.title"),
       kind: "measured",
       status: flag ? "warn" : "pass",
-      message: flag ? `The thumbnail looks like ${alike.length} of the channel's ${hashes.length} newest thumbnails.` : `The thumbnail looks like ${alike.length} of the channel's ${hashes.length} newest thumbnails.`,
-      fix: flag ? "Make the thumbnail show what is new in this video, not the same layout with new text." : undefined,
+      message: t("link.thumbnail.message", { n: alike.length, total: hashes.length }),
+      fix: flag ? t("link.thumbnail.fix") : undefined,
       evidence: alike.slice(0, 3).map((v) => ({ ref: v.id, label: v.title })),
       metrics: { alike: alike.length, compared: hashes.length },
     });

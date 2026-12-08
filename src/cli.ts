@@ -7,7 +7,7 @@ import { autoHtml, openFile, reportPath } from "./cli-output.ts";
 import { parseArgs } from "node:util";
 import { channelCheck, compare, detectTarget, draftCheck, gate, readChannel, reportThumbnails } from "./actions.ts";
 import { loadConfig } from "./config-file.ts";
-import { findExplanations } from "./explain.ts";
+import { explanationMarkdown, findExplanations } from "./explain.ts";
 import { validateDeclarations } from "./gate/draft.ts";
 import { historyLine } from "./report-draft-html.ts";
 import { STAGES } from "./gate/index.ts";
@@ -284,7 +284,7 @@ async function main(argv: string[]): Promise<number> {
     if (format === "json") emit(JSON.stringify(picked, null, 2) + "\n", values.out);
     else
       emit(
-        picked.map((e) => `## ${e.title} (${e.id})\n\nType: ${e.kind}\nPolicy area: ${e.policyArea}\n\n${e.how}\n\nThresholds: ${JSON.stringify(e.thresholds)}\n\nKnown false positives: ${e.knownFalsePositives}\n\nBasis in published policy: ${e.basis}\n`).join("\n"),
+        picked.map((e) => explanationMarkdown(e)).join("\n"),
         values.out,
       );
     return 0;

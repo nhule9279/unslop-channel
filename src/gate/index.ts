@@ -4,7 +4,8 @@ import { parse as parseYaml } from "yaml";
 import type { Config } from "../config.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import { readTextDir } from "../ingest/files.ts";
-import { GATE_JUDGMENTS, attachVerdicts } from "../judgments.ts";
+import { translator, type Lang } from "../i18n.ts";
+import { gateJudgments, attachVerdicts } from "../judgments.ts";
 import { verdictOf } from "../types.ts";
 import type { Fix, GateCheck, GateReport, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
@@ -18,8 +19,9 @@ export const STAGES: Stage[] = ["pitch", "script", "cut"];
 const ORDER: Record<GateStatus, number> = { block: 0, warn: 1, info: 2, pass: 3, skipped: 4 };
 
 /** Assemble a gate report from finished checks. Pure. */
-export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[], verdicts: JudgmentVerdict[] = []): GateReport {
-  const judgments = attachVerdicts(GATE_JUDGMENTS[stage]!, verdicts);
+export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[], verdicts: JudgmentVerdict[] = [], lang: Lang = "en"): GateReport {
+  const { t } = translator(lang);
+  const judgments = attachVerdicts(gateJudgments(lang)[stage]!, verdicts);
   let result: GateReport["result"] = checks.some((c) => c.status === "block") ? "block" : checks.some((c) => c.status === "warn") ? "warn" : "pass";
   // A reviewer's judgment can turn a pass into a warning, never into a block: only code-checked rules block.
   if (result === "pass" && judgments.some((j) => j.verdict && j.verdict.verdict !== "pass")) result = "warn";
@@ -33,8 +35,8 @@ export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[]
       .map((j) => ({ signalId: j.id, title: j.title, kind: "judgment" as const, level: j.verdict!.verdict, fix: j.verdict!.note, evidence: j.verdict!.evidence ?? [] })),
   ].sort((a, b) => (a.level === b.level ? 0 : a.level === "fail" ? -1 : 1));
   const pending = judgments.filter((j) => !j.verdict).length;
-  const limits = ["\"No flags\" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that."];
-  if (pending) limits.push(`${pending} judgment item(s) still need a reviewer who did not make this draft.`);
+  const limits = [t("gate.limit.noFlags", { noFlags: t("verdict.noFlags") })];
+  if (pending) limits.push(t("gate.limit.pending", { n: pending }));
   return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: verdictOf(result), checks: checks.map((c) => ({ ...c, verdict: verdictOf(c.status) })), judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
 }
 
@@ -79,5 +81,5 @@ export function runGate(stage: Stage, dir: string, opts: GateOptions = {}): Gate
     checks = gateScript(input, config);
   } else if (stage === "cut") checks = gateCut(readData<CutManifest>(need(["manifest.yaml", "manifest.yml", "manifest.json"])), config);
   else throw new Error(`Unknown stage "${String(stage)}". Use pitch, script or cut.`);
-  return buildGateReport(stage, basename(dir) || dir, checks, opts.verdicts);
+  return buildGateReport(stage, basename(dir) || dir, checks, opts.verdicts, config.lang);
 }
