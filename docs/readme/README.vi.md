@@ -6,7 +6,7 @@
 
 **Phát hiện những gì có thể khiến kênh YouTube faceless hoặc có hỗ trợ AI bị tước quyền kiếm tiền, trước khi bạn xuất bản.**
 
-[![Hai báo cáo HTML của Unslop cho các kênh hư cấu, đặt cạnh nhau: bên trái, Stop: sửa script repetition trước, 4 trong 5 rule đo được bị đánh dấu, kèm bản sửa đầu tiên và các video đứng sau nó; bên phải, No flags trên 5 rule đo được, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng rule và calibration đứng sau nó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
+[![Hai báo cáo HTML của Unslop cho các kênh hư cấu, đặt cạnh nhau: bên trái, Needs fixing · 3 high risk, 1 low risk, Fix first: script repetition, 4 trong 5 rule đo được bị đánh dấu, kèm bản sửa đầu tiên và các video đứng sau nó; bên phải, No flags trên 5 rule đo được, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng rule và calibration đứng sau nó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
 
 Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên camera sử dụng AI cho kịch bản, hình ảnh hoặc giọng nói. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối kiếm tiền hóa các kênh có video giống nhau, dựa vào công thức lặp đi lặp lại, hoặc tái sử dụng nội dung mà không thêm giá trị gì. Unslop kiểm tra kênh của bạn và từng bản nháp video dựa trên các chính sách đã công bố đó, và cho bạn biết ba điều cần sửa trước, kèm bằng chứng.
 
@@ -21,7 +21,7 @@ Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên 
 npx unslop-channel check @yourchannel
 ```
 
-Báo cáo có bản tiếng Việt: thêm `--lang vi` (hoặc ghi `lang: vi` trong `unslop.config.yaml`, hoặc truyền `lang` cho các tool MCP). Chỉ lời văn thay đổi, kết quả giữ nguyên. Kết luận được viết là **Chưa thấy lỗi**, **Cần sửa** hoặc **Dừng lại**. Báo cáo HTML chứa cả hai ngôn ngữ, có nút chuyển EN | VI ở đầu trang; `--lang` chọn ngôn ngữ hiện ra trước.
+Báo cáo có bản tiếng Việt: thêm `--lang vi` (hoặc ghi `lang: vi` trong `unslop.config.yaml`, hoặc truyền `lang` cho các tool MCP). Chỉ lời văn thay đổi, kết quả giữ nguyên. Kết luận được viết là **Chưa thấy lỗi**, **Cần sửa** hoặc **Chưa đủ dữ liệu**, và mỗi phát hiện ghi **Rủi ro cao** hoặc **Rủi ro thấp**. Báo cáo HTML chứa cả hai ngôn ngữ, có nút chuyển EN | VI ở đầu trang; `--lang` chọn ngôn ngữ hiện ra trước.
 
 ```bash
 npx unslop-channel check @yourchannel --lang vi
@@ -34,17 +34,19 @@ Một báo cáo một trang. Báo cáo này dành cho một kênh hư cấu tái
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+Needs fixing · 3 high risk, 1 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+
+Fix first: Script repetition
 
 ## Fix these first
 
-1. Script repetition (Stop, measured): 12 of 12 scripts read like another one with
+1. Script repetition (High risk, measured): 12 of 12 scripts read like another one with
    the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (Stop, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
-3. Mass-production patterns (Stop, measured): Space uploads out ...
+2. Title templating (High risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
+3. Mass-production patterns (High risk, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
 
@@ -100,7 +102,7 @@ Transcript không cần thiết lập gì. Các file của bạn luôn được 
 
 Bạn có thể dán `@handle`, channel ID (`UC...`), bất kỳ URL kênh nào, hoặc link đến một trong các video của kênh.
 
-Kết quả dẫn đầu với số đếm ("9 of 12 recent titles share one template") và verdict: **No flags**, **Fix first** hoặc **Stop**. Không có điểm số: trên 59 cặp kênh bị tước quyền kiếm tiền và kênh còn kiếm tiền, ghép theo độ phổ biến, một con số 0-100 không phân biệt được hai nhóm, nên báo cáo dẫn đầu bằng những gì tìm thấy và những gì cần sửa. Kết quả do cờ nghiêm trọng nhất quyết định, không phải trung bình, bởi vì một lĩnh vực chính sách là đủ để mất quyền kiếm tiền. Mỗi rule nói calibration đứng sau nó đến đâu: **Backed by calibration** (mass-production hiện nay), **Early signal** (thumbnail giống nhau), **Policy rule** (expert persona), **Not calibrated yet** (các rule còn lại), hoặc **Being calibrated** (still frame, chỉ được báo cáo). Một signal yếu đứng một mình (tiêu đề, thumbnail, cảnh quay tái sử dụng, khiếu nại người xem) được hiển thị dưới dạng ghi chú và không đặt kết quả: nó chỉ được tính khi script cũng lặp lại, hoặc khi hai signal yếu được đánh dấu cùng nhau. Kênh có ít hơn 5 video nhận "Not measured", không bao giờ "No flags".
+Kết quả dẫn đầu với số đếm ("9 of 12 recent titles share one template") và kết luận: **No flags**, **Needs fixing** hoặc **Not enough data** (tiếng Việt: Chưa thấy lỗi, Cần sửa, Chưa đủ dữ liệu). Mỗi rule bị đánh dấu là **High risk** hoặc **Low risk** (Rủi ro cao, Rủi ro thấp), và dòng đầu đếm chúng ("Needs fixing · 1 high risk, 2 low risk"). Rủi ro thấp vẫn cần sửa: nó cho biết bằng chứng và calibration đứng sau phát hiện đến đâu, không có nghĩa là có thể bỏ qua. Chỉ rule do code kiểm tra và đã calibration mới có thể là rủi ro cao. Không có điểm số: trên 59 cặp kênh bị tước quyền kiếm tiền và kênh còn kiếm tiền, ghép theo độ phổ biến, một con số 0-100 không phân biệt được hai nhóm, nên báo cáo dẫn đầu bằng những gì tìm thấy và những gì cần sửa. Kết quả do cờ nghiêm trọng nhất quyết định, không phải trung bình, bởi vì một lĩnh vực chính sách là đủ để mất quyền kiếm tiền. Mỗi rule nói calibration đứng sau nó đến đâu: **Backed by calibration** (mass-production hiện nay), **Early signal** (thumbnail giống nhau), **Policy rule** (expert persona), **Not calibrated yet** (các rule còn lại), hoặc **Being calibrated** (still frame, chỉ được báo cáo). Một signal yếu đứng một mình (tiêu đề, thumbnail, cảnh quay tái sử dụng, khiếu nại người xem) được hiển thị dưới dạng ghi chú và không đặt kết quả: nó chỉ được tính khi script cũng lặp lại, hoặc khi hai signal yếu được đánh dấu cùng nhau. Kênh có ít hơn 5 video nhận "Not measured", không bao giờ "No flags".
 
 YouTube nói rằng các nhà đánh giá của họ có thể tập trung vào các video mới nhất và được xem nhiều nhất của kênh, nên đó là mẫu mà Unslop lấy. Xem [docs/policy-map.md](../policy-map.md) để biết cách mỗi kiểm tra ánh xạ đến chính sách đã công bố, và những gì chưa được biết.
 
@@ -121,7 +123,7 @@ npx unslop-channel check cut    drafts/my-video   # nó có phải của bạn, 
 | `script` | Sự kiện không có bảng nguồn, nghiên cứu là một trang bách khoa toàn thư, kịch bản đọc nguyên văn từ nguồn, nó đóng vai bác sĩ hoặc luật sư, hoặc nó là kịch bản trước đó với chủ đề được thay đổi |
 | `cut` | Phần lớn thời lượng là cảnh quay bên ngoài không có lời tường thuật, bình luận hoặc chỉnh sửa của riêng bạn, tài liệu bên ngoài không có giấy phép, hình ảnh hoặc giọng nói của người thật được tạo ra mà không có sự cho phép, hoặc nội dung tổng hợp chân thực không được tiết lộ |
 
-Mỗi giai đoạn trả về **No flags**, **Fix first** hoặc **Stop**, và với `--exit-code` lệnh thoát với code 0, 1 hoặc 2, vì vậy nó cũng hoạt động trong CI. Không có cờ đó, một lần chạy hoàn thành luôn thoát 0, và 3 có nghĩa là chính lần chạy đó thất bại. Không có "pass": "No flags" có nghĩa là không có rule nào được kiểm tra kích hoạt, không phải là bảo đảm. Sửa một pitch mất vài phút; sửa video đã render mất một lần render.
+Kết quả là **No flags**, **Needs fixing** hoặc **Not enough data**, mỗi phát hiện ghi **High risk** hoặc **Low risk**. Với `--exit-code` lệnh thoát với 0 khi No flags hoặc Not enough data, 1 khi cần sửa và chỉ có rủi ro thấp, 2 khi có phát hiện rủi ro cao, vì vậy nó cũng hoạt động trong CI. Không có cờ đó, một lần chạy hoàn thành luôn thoát 0, và 3 có nghĩa là chính lần chạy đó thất bại. Không có "pass": "No flags" có nghĩa là không có rule nào được kiểm tra kích hoạt, không phải là bảo đảm. Sửa một pitch mất vài phút; sửa video đã render mất một lần render.
 
 ## Tại sao bạn có thể tin tưởng kết quả
 
@@ -131,7 +133,7 @@ Mỗi giai đoạn trả về **No flags**, **Fix first** hoặc **Stop**, và v
 
 - Kênh nơi hầu hết các tiêu đề bắt đầu bằng "Tại sao" pass. Một khung chỉ được tạo bằng các từ chức năng không phải là template; một câu hỏi mỗi video là những gì chính sách cho phép.
 - Tiêu đề lặp lại một mình chỉ là một cờ. Chúng chỉ được tính chống lại bạn khi các script đằng sau chúng cũng lặp lại, và chúng được xóa khi các script khác nhau.
-- Thumbnail giống nhau cũng chỉ là một cờ, không bao giờ là Stop, và chúng được xóa theo cách tương tự. Cùng một font chữ, màu sắc và logo trên một hình ảnh khác nhau mỗi lần là branding và pass: chỉ những thumbnail gần như cùng một hình ảnh mới được nhóm lại.
+- Thumbnail giống nhau cũng chỉ là một cờ, không bao giờ là High risk, và chúng được xóa theo cách tương tự. Cùng một font chữ, màu sắc và logo trên một hình ảnh khác nhau mỗi lần là branding và pass: chỉ những thumbnail gần như cùng một hình ảnh mới được nhóm lại.
 - Intro và outro chung được bỏ qua.
 - Độ dài video đồng đều được báo cáo và không bao giờ được tính điểm.
 - Ký mọi tiêu đề với tên kênh của bạn là branding, không phải template.
