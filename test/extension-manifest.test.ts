@@ -30,7 +30,7 @@ test("manifest has exactly the required permissions", () => {
   );
 
   // Verify no tabs, history, cookies, or other sensitive permissions
-  const forbidden = ["tabs", "history", "cookies", "webRequest", "webNavigation", "privacy"];
+  const forbidden = ["tabs", "history", "cookies", "webRequest", "webNavigation", "privacy", "declarativeNetRequest", "declarativeNetRequestWithHostAccess", "scripting"];
   for (const perm of forbidden) {
     assert.ok(
       !manifest.permissions.includes(perm),
@@ -82,4 +82,9 @@ test("manifest version matches package.json", () => {
   const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf-8"));
   const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
   assert.strictEqual(manifest.version, pkg.version, "manifest version must match package.json version");
+});
+
+test("spec 5: the youtube.com relay is the only content script, on www.youtube.com only", () => {
+  const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf-8"));
+  assert.deepStrictEqual(manifest.content_scripts, [{ matches: ["https://www.youtube.com/*"], js: ["page-relay.js"], run_at: "document_idle" }]);
 });

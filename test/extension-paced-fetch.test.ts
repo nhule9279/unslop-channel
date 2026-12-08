@@ -86,3 +86,37 @@ test("paced-fetch runs one request at a time", async () => {
     global.fetch = originalFetch;
   }
 });
+
+test("spec 3: youtubei POSTs go through the youtube.com tab; GETs and other POSTs go to fetch; pacing covers both", async () => {
+  const { routedFetch } = await import("../extension/paced-fetch.ts");
+  const direct: string[] = [];
+  const relayed: string[] = [];
+  const times: number[] = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url: string | URL) => {
+    direct.push(String(url));
+    times.push(Date.now());
+    return new Response("ok");
+  };
+  const relay = async (url: string) => {
+    relayed.push(url);
+    times.push(Date.now());
+    return { ok: true, status: 200, text: async () => "{}" };
+  };
+  try {
+    const browse = "https://www.youtube.com/youtubei/v1/browse?key=k";
+    await Promise.all([
+      routedFetch(browse, { method: "POST", body: "{}" }, relay),
+      routedFetch("https://www.youtube.com/@x/videos", undefined, relay),
+      routedFetch(browse, undefined, relay),
+      routedFetch("https://www.googleapis.com/youtube/v3/x", { method: "POST", body: "{}" }, relay),
+    ]);
+    assert.deepStrictEqual(relayed, [browse]);
+    assert.equal(direct.length, 3);
+    for (let i = 1; i < times.length; i++) {
+      assert.ok((times[i] ?? 0) - (times[i - 1] ?? 0) >= 490, "relayed and direct requests share one pace");
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
