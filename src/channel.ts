@@ -24,7 +24,8 @@ export const HIGH_RISK_LABELS: ReadonlySet<CalibrationLabel> = new Set<Calibrati
 
 /**
  * Only calibrated rules checked by code can be High risk (PRD principle 1, #107). A rule whose calibration label does
- * not allow it stays flagged and still needs fixing, but at Low risk. Its internal strength is kept as measured, so the
+ * not allow it stays flagged and still needs fixing, but at Low risk. A rule with no calibration entry is treated the
+ * same way (today only human-signals, which never reaches High risk): a new rule cannot be High risk until it is labelled. Its internal strength is kept as measured, so the
  * calibration runs can still show whether the rule separates channels.
  */
 export function capUncalibrated(s: CheckResult, t: ReturnType<typeof tr>["t"]): CheckResult {
