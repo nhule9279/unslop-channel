@@ -135,6 +135,7 @@ export const vi: Catalog = {
   "channel.scriptsTried": "Trong các video đã thử, {none} video không có phụ đề và {failed} video không đọc được. Như vậy không có nghĩa là phần kịch bản \"{noFlags}\".",
   "channel.passTranscripts": "Thêm transcript bằng --transcripts để đo phần này.",
   "channel.promises": "{k} trong {n} tiêu đề gần đây hứa rất mạnh, ví dụ \"{example}\": hãy xem từng video có đưa ra bằng chứng cho lời hứa đó không.",
+  "channel.uncalibratedCap": "Hiện là {low}, không phải {high}: quy tắc này chưa được hiệu chỉnh. Vẫn cần sửa.",
   "channel.noteOnly": "Đứng một mình thì đây chỉ là ghi chú: không làm thay đổi kết quả.",
   "channel.limit.alignment": "Báo cáo này cho biết kênh khớp đến đâu với các chính sách kiếm tiền mà YouTube đã công bố. Đây không phải dự đoán, và chỉ YouTube mới quyết định việc kiếm tiền.",
   "channel.limit.mostSerious": "Kết quả tính theo dấu hiệu nặng nhất, không lấy trung bình: chỉ cần vướng một mục chính sách là đủ để mất kiếm tiền. Một dấu hiệu yếu đứng một mình (tiêu đề, thumbnail, cảnh quay dùng chung, hình tĩnh, người xem phàn nàn) chỉ hiện dưới dạng ghi chú và không quyết định kết quả.",

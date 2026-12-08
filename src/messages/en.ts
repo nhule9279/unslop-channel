@@ -130,6 +130,7 @@ export const en = {
   "channel.scriptsTried": "{none} of the videos tried have no captions and {failed} could not be read. This is not a \"{noFlags}\" for scripts.",
   "channel.passTranscripts": "Pass transcripts with --transcripts to measure it.",
   "channel.promises": "{k} of {n} recent titles make a strong promise, for example \"{example}\": check that each video shows evidence for it.",
+  "channel.uncalibratedCap": "Shown as {low}, not {high}: this rule is not backed by calibration yet. It still needs fixing.",
   "channel.noteOnly": "On its own this is a note: it does not change the result.",
   "channel.limit.alignment": "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
   "channel.limit.mostSerious": "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, still frames, viewer complaints) is shown as a note and does not set the result.",

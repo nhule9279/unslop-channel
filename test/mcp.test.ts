@@ -51,7 +51,7 @@ test("audit_channel returns a summary, the report path and an inline view for ho
   assert.match(readFileSync(r.structuredContent.reportPath, "utf8"), /Share your result/);
   assert.match(r.content[1]!.text, /Full HTML report/);
   assert.ok(r.structuredContent.reportPath.endsWith(`-${(r.structuredContent.card as unknown as { date: string }).date}.html`));
-  assert.match(r.structuredContent.html, /Fix first: Script repetition/);
+  assert.match(r.structuredContent.html, /Fix first: Mass-production patterns/);
   assert.doesNotMatch(r.structuredContent.html, /\/100|<script/i);
 
   const view = await client.readResource({ uri: "ui://unslop/report.html" });
@@ -143,8 +143,8 @@ test("lang on the MCP tools gives the words in that language and the same result
   // The inline view: each language copy copies, draws and speaks in its own language, whatever lang was asked.
   type View = { structuredContent: { cards: Record<string, { fixes: string[] }>; words: Record<string, { copied: string }>; html: string } };
   const view = ((await client.callTool({ name: "audit_channel", arguments: { snapshotPath } })) as View).structuredContent;
-  assert.match(view.cards.en!.fixes[0]!, /Script repetition/);
-  assert.match(view.cards.vi!.fixes[0]!, /Kịch bản lặp lại/);
+  assert.match(view.cards.en!.fixes[0]!, /Mass-production patterns/);
+  assert.match(view.cards.vi!.fixes[0]!, /Dấu hiệu sản xuất hàng loạt/);
   assert.equal(view.words.vi!.copied, "Đã sao chép.");
   assert.match(view.html, /id="vi-copyfix"/);
   const draftView = ((await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/slop-draft"), fresh: true } })) as View).structuredContent;

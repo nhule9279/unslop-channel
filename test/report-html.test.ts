@@ -72,7 +72,7 @@ test("the share card and post text make no prediction and always disclaim YouTub
     for (const t of [headline(r), verdictLine(r), postText(r, { name: true, read: true, fixing: true }), postText(r, { name: false, read: false, fixing: false })]) assert.doesNotMatch(t, SHARE_CARD_BANNED);
     assert.match(postText(r, { name: false, read: false, fixing: false }), /^My channel: .*\nChecked with Unslop.*Not YouTube data, not affiliated with YouTube/);
   }
-  assert.equal(headline(auditChannel(snap("templated-channel.json"))), "Needs fixing · 3 high risk, 1 low risk");
+  assert.equal(headline(auditChannel(snap("templated-channel.json"))), "Needs fixing · 1 high risk, 3 low risk");
 });
 
 test("a terminal run without --format or --out writes and opens HTML; pipes and explicit formats do not", () => {

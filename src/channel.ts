@@ -12,12 +12,26 @@ import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
 import { sampleVideos } from "./sample.ts";
 import { countSeverity, resultOf, severityOf, verdictOf } from "./types.ts";
-import type { ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
+import type { CalibrationLabel, ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
 import { VERSION } from "./version.ts";
 import { tr, withLang } from "./i18n.ts";
 
 /** Signals with weak support in published policy. Alone, one of them is a note and never sets the result. */
 export const WEAK_BASIS = new Set(["title-templating", "thumbnail-similarity", "visual-reuse", "still-frames", "viewer-complaints"]);
+
+/** Calibration labels that allow High risk: backed by the last calibration run, or a hard rule taken from the policy text. */
+export const HIGH_RISK_LABELS: ReadonlySet<CalibrationLabel> = new Set<CalibrationLabel>(["backed", "policy-rule"]);
+
+/**
+ * Only calibrated rules checked by code can be High risk (PRD principle 1, #107). A rule whose calibration label does
+ * not allow it stays flagged and still needs fixing, but at Low risk. Its internal strength is kept as measured, so the
+ * calibration runs can still show whether the rule separates channels.
+ */
+export function capUncalibrated(s: CheckResult, t: ReturnType<typeof tr>["t"]): CheckResult {
+  const label = CALIBRATION[s.id]?.label;
+  if (s.level !== "fail" || (label && HIGH_RISK_LABELS.has(label))) return s;
+  return { ...s, level: "review", summary: `${s.summary} ${t("channel.uncalibratedCap", { low: t("severity.low"), high: t("severity.high") })}` };
+}
 
 const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
@@ -89,7 +103,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const thumbnails = checkThumbnails(recent, config, scripts.level === "skipped" ? undefined : scripts.level);
   const genre = detectGenre(recent, config.channel.genre, config.lang);
   const footage = creditHint(checkFootage(recent, config), recent, genre.genre, config.lang);
-  const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => ({ ...s, verdict: verdictOf(s.level), ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
+  const signals: CheckResult[] = [titles, thumbnails, footage, checkStills(recent, config, genre.genre), scripts, checkProduction(recent, config), checkPersona(recent, config), checkComments(recent, config), checkHumanSignals(scoped, config, genre)].map((s) => capUncalibrated(s, t)).map((s) => ({ ...s, verdict: verdictOf(s.level), ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), ...(CALIBRATION[s.id] ? { calibration: CALIBRATION[s.id]!.label } : {}) }));
 
   // A hint in the title finding, never a result: code cannot tell whether a video keeps its promise.
   const promises = recent.filter((v) => STRONG_PROMISE.test(v.title));
@@ -123,7 +137,8 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     }
   const enough = snapshot.videos.length >= config.minVideos;
   const scored = enough ? signals.filter((s) => s.strength !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
-  const worst = [...scored].sort((a, b) => a.strength! - b.strength! || a.id.localeCompare(b.id))[0];
+  // Level first: an uncalibrated rule held at Low risk keeps its strength, which can be below a High risk finding's.
+  const worst = [...scored].sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || a.strength! - b.strength! || a.id.localeCompare(b.id))[0];
   let level: Level = worst ? worst.level : "skipped";
   // When part of the reads did not complete (YouTube refused, or a local cause such as no YouTube tab), what was skipped could have been flagged: a clean result is never given on it.
   // A problem found in what was read still stands.

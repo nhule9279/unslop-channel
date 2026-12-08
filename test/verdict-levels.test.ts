@@ -89,11 +89,11 @@ test("headline counts high risk first, the Fix first line names the high-risk fi
   assert.match(md, /1\. \*\*Rule c\*\* \(High risk, measured\)/);
   // The channel report: the same headline in Markdown, on the page and on the share card, and the new Fix first line.
   const ch = auditChannel(snap("templated-channel.json"));
-  assert.equal(headline(ch), "Needs fixing · 3 high risk, 1 low risk");
-  assert.match(channelReportMarkdown(ch), /\*\*Needs fixing · 3 high risk, 1 low risk\*\*[^\n]*\n\nFix first: Script repetition\n/);
+  assert.equal(headline(ch), "Needs fixing · 1 high risk, 3 low risk");
+  assert.match(channelReportMarkdown(ch), /\*\*Needs fixing · 1 high risk, 3 low risk\*\*[^\n]*\n\nFix first: Mass-production patterns\n/);
   const html = renderChannelHtml(ch, { date: "2026-01-01" });
-  assert.match(html, /<h1>Needs fixing<span class="cnt">3 high risk, 1 low risk<\/span><\/h1><p class="first">Fix first: Script repetition<\/p>/);
-  assert.match(html, /"headline":"Needs fixing · 3 high risk, 1 low risk"/);
+  assert.match(html, /<h1>Needs fixing<span class="cnt">1 high risk, 3 low risk<\/span><\/h1><p class="first">Fix first: Mass-production patterns<\/p>/);
+  assert.match(html, /"headline":"Needs fixing · 1 high risk, 3 low risk"/);
   // The draft report leads with its first fix in the same words.
   const slop = checkDraft(loadDraftFiles(root("examples/drafts/slop-draft"), { reason: "test" }), DEFAULT_CONFIG);
   assert.match(draftReportMarkdown(slop), /\*\*Needs fixing · \d+ high risk, \d+ low risk\*\* · Fix first: /);
