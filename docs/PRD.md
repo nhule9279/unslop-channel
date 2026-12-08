@@ -376,4 +376,4 @@ What cannot be measured today: whether a channel that followed the report kept o
 1. Does public caption fetching work from the hosted endpoint at all, and if not, what does the hosted report say about scripts (R3, R4)?
 2. On whose API quota does the hosted service run, and what does it keep per account (R4)?
 3. What is the smallest outcomes dataset that would let a threshold be checked against reality, and how is consent recorded?
-4. Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?
+4. ~~Should a channel with no transcripts get a weaker headline than "No flags" when only metadata was checked?~~ Resolved by #123: when nothing fired and fewer than two transcripts were read, the result is "Not enough data".
