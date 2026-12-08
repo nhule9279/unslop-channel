@@ -6,6 +6,10 @@
   "draft": "movie-scene-rewritten",
   "result": "pass",
   "verdict": "No flags",
+  "counts": {
+    "high": 0,
+    "low": 0
+  },
   "checks": [
     {
       "id": "cut.reuse",

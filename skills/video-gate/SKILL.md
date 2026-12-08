@@ -8,7 +8,7 @@ license: Apache-2.0
 
 Fixing a problem at the pitch costs minutes. Fixing it after the render costs the render. So check the draft as soon as there is something to check, and again when there is more: a script, then the cut.
 
-Results are **No flags**, **Fix first**, **Stop** or **Not checked** (the `verdict` field). Never say "pass": "No flags" means none of the checked rules fired, not that the video is safe. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves the video; the check does not replace that.
+Results are **No flags**, **Needs fixing** or **Not enough data** (the `verdict` field); each finding that fired is **High risk** or **Low risk** (`severity`, counted in `counts`), and a stage that could not run is **Not checked**. Low risk still needs fixing: never present it as safe or optional. Never say "pass": "No flags" means none of the checked rules fired, not that the video is safe. They come from the `unslop-channel` engine, not from you. Never change a result. The channel owner still approves the video; the check does not replace that.
 
 ## 1. Run the check on what the user points at
 
@@ -21,10 +21,10 @@ npx -y unslop-channel check <folder | script file | unlisted video link> --forma
 - A folder or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) is a draft check. A Google Doc works once downloaded as `.docx`. Files are read in place and never sent anywhere.
 - A link to an unlisted YouTube video is compared with the channel's published videos: shared script, title template, look-alike thumbnail. It reads public pages only.
 - The first line says which check ran and why. `--draft` or a bare `--channel` forces it.
-- Pass `previousDir` (`--previous`) with the channel's earlier scripts when you have them: a script reused with the subject swapped is a Stop.
-- Pass `channel` (`--channel @handle`) when you know the creator's channel: a local draft's outline is compared with the channel's recent videos (Fix first at most). The report also carries `ads`, the ads-on-this-video estimate. Report it in its own line, never as part of the result and never as a fix. Without `vs`, the engine searches YouTube's public search page for the draft's title to find competing videos; pass `noSearch: true` when the user asks for no network requests beyond the draft.
+- Pass `previousDir` (`--previous`) with the channel's earlier scripts when you have them: a script reused with the subject swapped is High risk.
+- Pass `channel` (`--channel @handle`) when you know the creator's channel: a local draft's outline is compared with the channel's recent videos (Low risk at most). The report also carries `ads`, the ads-on-this-video estimate. Report it in its own line, never as part of the result and never as a fix. Without `vs`, the engine searches YouTube's public search page for the draft's title to find competing videos; pass `noSearch: true` when the user asks for no network requests beyond the draft.
 
-**Never ask the user questions to fill in inputs.** What the engine cannot determine comes back as `notes`. Pass `voice`, `presenter`, `footage` or `aiLabel` only when the user has already said them. A stated fact hides its note and lets the cut rules check it (`voice: cloned` with no recorded permission is a Stop).
+**Never ask the user questions to fill in inputs.** What the engine cannot determine comes back as `notes`. Pass `voice`, `presenter`, `footage` or `aiLabel` only when the user has already said them. A stated fact hides its note and lets the cut rules check it (`voice: cloned` with no recorded permission is High risk).
 
 **Competing videos.** Search for the topic with 3-5 keyword variants and look at the top results from the last two years. Pass the 1-3 closest as `vs` (`--vs <link>`), and only videos you actually opened; never invent a link. Judge a competitor from what is visible: the video itself, comments, likes relative to views. Never claim another channel's retention or revenue. Without `vs` and without an `idea`, the idea stage is Not checked, which is a correct outcome.
 
@@ -65,8 +65,8 @@ Tell the user, in the language they are writing in:
 6. Your answers to the 10 questions, labelled as your judgment.
 7. The path of the HTML report.
 
-On **Stop**: fix and run the check again before continuing. Do not continue production unless the channel owner explicitly decides to.
-On **Fix first**: list what to fix and let the owner decide.
+With any **High risk** finding: fix and run the check again before continuing. Do not continue production unless the channel owner explicitly decides to.
+With **Low risk** findings only: list what to fix and let the owner decide the order. They still need fixing; never call them safe or optional.
 
 Every fix must add real value (a source, a new angle, original footage, a disclosure). Never suggest rewording to evade AI detection. "No flags" is not a guarantee about monetization.
 

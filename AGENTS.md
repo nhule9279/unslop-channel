@@ -33,12 +33,12 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 
 ## Workflow
 
-1. **Spec** (skip for small changes). For a new check, a new requirement or a change to how a score is computed, write a short spec in `design/specs/YYYY-MM-DD-<topic>.md`: what is measured, which published YouTube policy it rests on, the highest verdict it may return (note, Fix first or Stop), and the false positives it must not produce. Link the issue and the PRD requirement. Wait for the maintainer to approve it before writing code.
+1. **Spec** (skip for small changes). For a new check, a new requirement or a change to how a score is computed, write a short spec in `design/specs/YYYY-MM-DD-<topic>.md`: what is measured, which published YouTube policy it rests on, the highest severity it may return (note, Low risk or High risk), and the false positives it must not produce. Link the issue and the PRD requirement. Wait for the maintainer to approve it before writing code.
 2. **Plan** (skip for small changes). Break the approved spec into small steps in `design/plans/YYYY-MM-DD-<topic>.md`, each with the test that proves it.
 3. **Test first.** Write the failing test before the code: a golden case, or a fictional fixture that shows the false positive or the missed case. Watch it fail, then make it pass.
 4. **Verify.** `npm run typecheck`, `npm test` and `npm run build` pass, the golden set is clean, and the example CLI command runs. Do not report work as done before this.
 5. **Live run** (when ingestion changes). Run the built CLI on a few real public channels and report what changed.
-6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after flag counts. A signal may return Stop only after calibration shows it does not flag legitimate channels.
+6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after flag counts. A signal may be High risk only after calibration shows it does not flag legitimate channels.
 7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **One approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. Once the maintainer approves there, Claude merges it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
 8. **Release.** A version bump is its own pull request, follows CONTRIBUTING > Releasing, and is merged only with the maintainer's explicit consent: merging it publishes to npm and the MCP Registry.
 9. **Docs.** After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md to match, and tell the maintainer so the Notion pages can be synced.
@@ -63,4 +63,4 @@ When you review another agent's pull request, check:
 - Commit private or real channel data, credentials or analytics.
 - Put specs, plans or notes under `docs/`.
 - Add telemetry, AI detection, or anything whose purpose is to evade detection.
-- Let a judgment item block. Only rules checked by code can return Stop.
+- Let a judgment item block. Only rules checked by code can be High risk.

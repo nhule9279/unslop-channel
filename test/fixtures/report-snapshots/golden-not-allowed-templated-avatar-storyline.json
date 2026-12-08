@@ -2,7 +2,11 @@
   "tool": "unslop-channel",
   "version": "<version>",
   "type": "channel-check",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 2,
+    "low": 0
+  },
   "channel": {
     "id": "UCgoldenTemplatedAvatar00",
     "title": "Rescue Tales With Mia (fictional)",
@@ -12,20 +16,25 @@
   "videosAnalyzed": 8,
   "transcriptsAnalyzed": 8,
   "overall": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
     "level": "fail",
     "worstSignal": "title-templating",
     "summary": "Most serious: title templating."
   },
   "summary": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
+    "counts": {
+      "high": 2,
+      "low": 0
+    },
     "rulesMeasured": 4,
     "rulesFlagged": 2,
     "flagged": [
       {
         "rule": "title-templating",
         "title": "Title templating",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -45,7 +54,8 @@
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -117,7 +127,8 @@
         "duplicateTitles": 0,
         "corroboratedByScripts": true
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -203,7 +214,8 @@
         "meanNearestSimilarity": 0.452,
         "maxPairSimilarity": 0.474
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -279,6 +291,7 @@
       "title": "Title templating",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
       "evidence": [
         {
@@ -301,6 +314,7 @@
       "title": "Script repetition",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {

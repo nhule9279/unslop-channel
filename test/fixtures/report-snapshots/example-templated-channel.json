@@ -2,7 +2,11 @@
   "tool": "unslop-channel",
   "version": "<version>",
   "type": "channel-check",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 3,
+    "low": 1
+  },
   "channel": {
     "id": "UCfictionalTemplated000000",
     "title": "Cosmic Countdown (fictional example)",
@@ -12,20 +16,25 @@
   "videosAnalyzed": 12,
   "transcriptsAnalyzed": 12,
   "overall": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
     "level": "fail",
     "worstSignal": "script-repetition",
     "summary": "Most serious: script repetition."
   },
   "summary": {
-    "verdict": "Stop",
+    "verdict": "Needs fixing",
+    "counts": {
+      "high": 3,
+      "low": 1
+    },
     "rulesMeasured": 5,
     "rulesFlagged": 4,
     "flagged": [
       {
         "rule": "title-templating",
         "title": "Title templating",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -48,7 +57,8 @@
       {
         "rule": "thumbnail-similarity",
         "title": "Look-alike thumbnails",
-        "result": "Fix first",
+        "result": "Low risk",
+        "severity": "low",
         "calibration": "early",
         "evidence": [
           {
@@ -71,7 +81,8 @@
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -94,7 +105,8 @@
       {
         "rule": "mass-production",
         "title": "Mass-production patterns",
-        "result": "Stop",
+        "result": "High risk",
+        "severity": "high",
         "calibration": "backed",
         "evidence": [
           {
@@ -170,7 +182,8 @@
         "duplicateTitles": 0,
         "corroboratedByScripts": true
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -210,7 +223,8 @@
         "maxDistance": 10,
         "corroboratedByScripts": true
       },
-      "verdict": "Fix first",
+      "verdict": "Low risk",
+      "severity": "low",
       "calibration": "early"
     },
     {
@@ -282,7 +296,8 @@
         "meanNearestSimilarity": 1,
         "maxPairSimilarity": 1
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "not-yet"
     },
     {
@@ -318,7 +333,8 @@
         "boilerplateDescriptionShare": 1,
         "durationVariation": 0
       },
-      "verdict": "Stop",
+      "verdict": "High risk",
+      "severity": "high",
       "calibration": "backed"
     },
     {
@@ -392,6 +408,7 @@
       "title": "Script repetition",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {
@@ -417,6 +434,7 @@
       "title": "Title templating",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
       "evidence": [
         {
@@ -439,6 +457,7 @@
       "title": "Mass-production patterns",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
       "evidence": [
         {

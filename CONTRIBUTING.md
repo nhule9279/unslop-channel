@@ -47,7 +47,7 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## README hero image
 
-`assets/hero.png` shows two real runs of the HTML report side by side: the fictional `examples/channels/templated-channel.json` (Stop, with its first fix) and `examples/channels/original-channel.json` (No flags). Only the thumbnails are drawn by the script, because the fictional channel has none. When the report changes, render it again:
+`assets/hero.png` shows two real runs of the HTML report side by side: the fictional `examples/channels/templated-channel.json` (Needs fixing, with its first fix) and `examples/channels/original-channel.json` (No flags). Only the thumbnails are drawn by the script, because the fictional channel has none. When the report changes, render it again:
 
 ```bash
 npx -p playwright-core node scripts/hero.ts /path/to/chrome

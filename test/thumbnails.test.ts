@@ -77,20 +77,20 @@ test("9 of 15 look-alike thumbnails are a flag, with the videos as evidence", ()
   assert.ok(r.fix);
 });
 
-test("look-alike thumbnails can never be a Stop, even when every one matches", () => {
+test("look-alike thumbnails can never be High risk, even when every one matches", () => {
   const all = Array.from({ length: 15 }, () => hashOf(template(0)));
   const r = checkThumbnails(videos(all), DEFAULT_CONFIG, "fail");
   assert.equal(r.level, "review");
   assert.ok(r.strength! > 40);
   assert.match(r.summary, /scripts behind them also repeat/);
-  // On their own they move a channel to "Fix first" and no further.
+  // On their own they are Low risk and no more.
   const snapshot: ChannelSnapshot = {
     channel: { id: "UCfictionalThumbs00000000", title: "Fictional" },
     source: "file",
     videos: all.map((thumbnailHash, i) => ({ id: `t${String(i).padStart(10, "0")}`, title: ["Why do eels migrate", "A reef mapped by hand", "Salt in the sea", "Tide pools at noon", "Three hearts"][i % 5]! + ` ${"abcdefghijklmno"[i]}`, thumbnailHash })),
   };
   const report = auditChannel(snapshot);
-  assert.equal(report.signals.find((s) => s.id === "thumbnail-similarity")!.verdict, "Fix first");
+  assert.equal(report.signals.find((s) => s.id === "thumbnail-similarity")!.verdict, "Low risk");
   assert.notEqual(report.overall.level, "fail");
 });
 

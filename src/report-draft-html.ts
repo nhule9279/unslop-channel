@@ -2,6 +2,7 @@ import { historyHeadline } from "./gate/history.ts";
 import { translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
 import { REPORT_CSS } from "./report-html.ts";
 import type { DraftHistory, DraftMetrics, DraftReport, Fix, JudgmentItem, Mark } from "./types.ts";
+import { fixFirstLine, resultHeadline, verdictText } from "./verdict-text.ts";
 
 /**
  * The draft report as one self-contained HTML file (#92). First run: the annotated script, with
@@ -27,14 +28,7 @@ export function clock(seconds: number, estimated = false): string {
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** A verdict value (English in the data) in the reader's language. */
-const VERDICT_KEY: Record<string, MsgKey> = { "No flags": "verdict.noFlags", "Fix first": "verdict.fixFirst", Stop: "verdict.stop", Info: "verdict.info", "Not measured": "verdict.notMeasured", "Not checked": "verdict.notChecked" };
-export const verdictWord = (v: string, t: T = EN) => (VERDICT_KEY[v] ? t(VERDICT_KEY[v]!) : v);
-
-/** "Stop: 2 rules stop this draft" without its "Stop: ", in the reader's language. */
-export const withoutStop = (headline: string, t: T = EN) => {
-  const prefix = `${t("verdict.stop")}: `;
-  return headline.startsWith(prefix) ? headline.slice(prefix.length) : headline;
-};
+export const verdictWord = verdictText;
 
 /** The plain headline, built from the verdict and the fixes. Never a promise. */
 export function draftHeadlineText(r: DraftReport, lang: Lang = "en"): string {
@@ -42,13 +36,11 @@ export function draftHeadlineText(r: DraftReport, lang: Lang = "en"): string {
   if (r.history) return historyHeadline(r.history, lang);
   if (r.result === "skipped") return t("draft.head.nothing");
   const first = r.topFixes[0];
-  if (r.result === "block") {
-    const n = r.checks.filter((c) => c.status === "block").length;
-    return `${t("verdict.stop")}: ${t("draft.head.stop", { n })}`;
-  }
-  if (r.result === "warn") {
+  if (r.result === "block" || r.result === "warn") {
     const shared = new Set((r.marks ?? []).filter((m) => m.kind === "shared").map((m) => m.seg)).size;
     if (first?.signalId === "script.repetition" && shared) return t("draft.head.rewrite", { n: shared });
+    const line = fixFirstLine(r.topFixes, t);
+    if (line) return line;
     const n = r.checks.filter((c) => c.fix && (c.status === "warn" || c.status === "block")).length;
     return t("draft.head.fix", { n });
   }
@@ -266,7 +258,7 @@ export function renderDraftHtml(r: DraftReport, options: { date?: string; lang?:
   const script = segs.length
     ? segs.map((s, i) => `<div class="seg" id="s${i}"><span class="t">${esc(clock(s.start, s.estimated))}</span><p>${markedText(s.text, (r.marks ?? []).filter((x) => x.seg === i), t)}</p></div>`).join("\n")
     : `<div class="card"><p>${t("dh.noScript", { reason: esc(r.stages.find((s) => s.stage === "script")?.reason ?? t("dh.noneGiven")) })}</p></div>`;
-  const stages = r.stages.map((s) => `<tr><td>${esc(STAGE_KEY[s.stage] ? t(STAGE_KEY[s.stage]!) : s.stage)}</td><td><span class="tag ${s.verdict === "Stop" ? "s" : s.verdict === "Fix first" ? "f" : s.verdict === "No flags" ? "p" : "i"}">${esc(verdictWord(s.verdict, t))}</span></td><td>${esc(s.reason ?? "")}</td></tr>`).join("");
+  const stages = r.stages.map((s) => `<tr><td>${esc(STAGE_KEY[s.stage] ? t(STAGE_KEY[s.stage]!) : s.stage)}</td><td><span class="tag ${s.verdict === "Needs fixing" ? (r.checks.some((c) => c.id.startsWith(`${s.stage}.`) && c.severity === "high") ? "s" : "f") : s.verdict === "No flags" ? "p" : "i"}">${esc(verdictWord(s.verdict, t))}</span></td><td>${esc(s.reason ?? "")}</td></tr>`).join("");
   const checks = r.checks.map((c) => `<tr><td>${esc(c.title)}</td><td><span class="tag ${LEVEL[c.status] ?? "i"}">${esc(c.verdict ? verdictWord(c.verdict, t) : c.status)}</span></td><td>${esc(c.message)}</td></tr>`).join("");
   const anyEstimated = segs.some((s) => s.estimated);
   const limits = [...r.limits, ...(anyEstimated ? [t("dh.limit.estimated")] : []), t("dh.limit.marks")];
@@ -281,7 +273,7 @@ ${REPORT_CSS}${DRAFT_CSS}</style></head>
 <div class="dwrap">
 ${r.history ? sheetHtml(r, r.history, lang) : ""}
 <header class="dhead"><div><div class="ch">${r.inputs.link ? t("dh.unlisted") : t("dh.draft")} · ${esc(title)} · ${t("dh.checked")} <span class="nw">${esc(date)}</span>${compared.length ? ` · ${t("dh.comparedWith", { list: esc(compared.join(", ")) })}` : ""}</div>
-<h1><span class="chip ${LEVEL[r.result]}" style="font-size:15px;vertical-align:middle">${esc(verdictWord(r.verdict, t))}</span><br>${esc(withoutStop(draftHeadlineText(r.history ? { ...r, history: undefined } : r, lang), t))}</h1></div>${bar}</header>
+<h1><span class="chip ${LEVEL[r.result]}" style="font-size:15px;vertical-align:middle">${esc(resultHeadline(r.verdict, r.counts, t))}</span><br>${esc(draftHeadlineText(r.history ? { ...r, history: undefined } : r, lang))}</h1></div>${bar}</header>
 ${segs.length ? `<div class="legend" aria-label="${t("dh.legend")}"><span><i class="lg-op"></i>${t("dh.legend.opening")}</span><span><i class="lg-sh"></i>${t("dh.legend.shared")}</span><span><i class="lg-fig"></i>${t("dh.legend.figure")}</span><span><i class="lg-stk"></i>${t("dh.legend.stock")}</span></div>` : ""}
 <div class="dgrid"><main aria-label="${t("dh.aria.script")}">${script}</main><aside class="side" aria-label="${t("dh.aria.beside")}">${sideHtml(r, t)}</aside></div>
 ${r.ads ? `<section class="band"><h2>${t("ads.heading")}</h2><p class="lead">${t("ads.lead")}</p><div class="card"><p><b>${esc(adLevelText(r.ads.level, t))}</b>${r.ads.reason ? ` (${esc(r.ads.reason)})` : ""}</p>${r.ads.lines.length ? `<ul>${r.ads.lines.map((l) => `<li>${esc(adWhereText(l.where, t))}, ${esc(adCategoryText(l.category, t))}: "${esc(l.text)}"</li>`).join("")}</ul>` : ""}<p class="note">${esc(r.ads.note)}</p></div></section>` : ""}
@@ -314,7 +306,7 @@ export function renderDraftFragment(r: DraftReport, lang: Lang = "en"): string {
   const fixes = r.topFixes.length
     ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${f.where ? `${esc(clock(f.where.at, f.where.estimated))} · ` : ""}${esc(f.title)}</b>${f.where?.match ? ` <small>${t("draft.matches")} "${esc(f.where.match.label)}"${esc(atText(t, f.where.match.at, f.where.match.estimated))}</small>` : ""}<p>${esc(f.fix)}</p></li>`).join("")}</ol>`
     : `<p class="mcalm">${t("dh.frag.nothing")} ${t("html.notGuarantee")}</p>`;
-  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.inputs.title?.value ?? r.draft)}${h ? `<small>${t("dh.sheet.check", { n: h.run })} · ${t("dh.sheet.first")} ${esc(dateOf(h.firstRun))}</small>` : ""}</div><h1>${esc(draftHeadlineText(r, lang))}</h1><div class="count"><span>${esc(verdictWord(r.verdict, t))} · ${r.measures && r.measures.sharedShare !== null ? t("dh.frag.new", { pct: pct(1 - r.measures.sharedShare) }) : t("dh.frag.measuredOnly")}</span></div></div>
+  return `<div class="mtop"><div class="field"><div class="ch">${esc(r.inputs.title?.value ?? r.draft)}${h ? `<small>${t("dh.sheet.check", { n: h.run })} · ${t("dh.sheet.first")} ${esc(dateOf(h.firstRun))}</small>` : ""}</div><h1>${esc(draftHeadlineText(r, lang))}</h1><div class="count"><span>${esc(resultHeadline(r.verdict, r.counts, t))} · ${r.measures && r.measures.sharedShare !== null ? t("dh.frag.new", { pct: pct(1 - r.measures.sharedShare) }) : t("dh.frag.measuredOnly")}</span></div></div>
 <div class="rules">${ba.map(([l, b, a]) => `<div class="row"><div class="lab">${esc(l)}</div><span class="chip p"><s>${esc(b)}</s> → ${esc(a)}</span><span></span></div>`).join("")}${(r.strengths ?? []).map((s) => `<div class="row"><div class="lab">${esc(s.text)}</div><span class="chip p">${t("dh.frag.yours")}</span><span></span></div>`).join("")}</div></div>
 <div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">${t("html.openFull")}</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">${t("dh.copyFix")}</button>` : ""}<span class="toast" id="toast" role="status"></span></div>
 <p class="note">${t("html.fragmentNote")}</p></div>`;

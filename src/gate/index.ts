@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from "../config.ts";
 import { readTextDir } from "../ingest/files.ts";
 import { translator, type Lang } from "../i18n.ts";
 import { gateJudgments, attachVerdicts } from "../judgments.ts";
-import { verdictOf } from "../types.ts";
+import { countSeverity, resultOf, severityOf, verdictOf } from "../types.ts";
 import type { Fix, GateCheck, GateReport, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
@@ -17,6 +17,9 @@ import { loadSources } from "./sources.ts";
 export const STAGES: Stage[] = ["pitch", "script", "cut"];
 
 const ORDER: Record<GateStatus, number> = { block: 0, warn: 1, info: 2, pass: 3, skipped: 4 };
+
+/** Fix order: high risk first, then the rest (low risk, a reviewer's "No", a reviewer's "Unsure"). A judgment is never high risk. */
+const rankOf = (f: { severity?: string; level: string }) => (f.severity === "high" ? 0 : f.severity === "low" ? 1 : f.level === "fail" ? 2 : 3);
 
 /** Assemble a gate report from finished checks. Pure. */
 export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[], verdicts: JudgmentVerdict[] = [], lang: Lang = "en"): GateReport {
@@ -29,15 +32,16 @@ export function buildGateReport(stage: Stage, draft: string, checks: GateCheck[]
     ...checks
       .filter((c) => c.fix && (c.status === "block" || c.status === "warn"))
       .sort((a, b) => ORDER[a.status] - ORDER[b.status])
-      .map((c) => ({ signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), fix: c.fix!, evidence: c.evidence.slice(0, 3) })),
+      .map((c) => ({ signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), severity: severityOf(c.status), fix: c.fix!, evidence: c.evidence.slice(0, 3) })),
     ...judgments
       .filter((j) => j.verdict && j.verdict.verdict !== "pass")
       .map((j) => ({ signalId: j.id, title: j.title, kind: "judgment" as const, level: j.verdict!.verdict, fix: j.verdict!.note, evidence: j.verdict!.evidence ?? [] })),
-  ].sort((a, b) => (a.level === b.level ? 0 : a.level === "fail" ? -1 : 1));
+  ].sort((a, b) => rankOf(a) - rankOf(b));
   const pending = judgments.filter((j) => !j.verdict).length;
   const limits = [t("gate.limit.noFlags", { noFlags: t("verdict.noFlags") })];
   if (pending) limits.push(t("gate.limit.pending", { n: pending }));
-  return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: verdictOf(result), checks: checks.map((c) => ({ ...c, verdict: verdictOf(c.status) })), judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
+  const out = checks.map((c) => ({ ...c, verdict: verdictOf(c.status), ...(severityOf(c.status) ? { severity: severityOf(c.status) } : {}) }));
+  return { tool: "unslop-channel", version: VERSION, type: "video-gate", stage, draft, result, verdict: resultOf(result), counts: countSeverity(out), checks: out, judgments, topFixes: fixes.slice(0, 3).map((f, i) => ({ rank: i + 1, ...f })), limits };
 }
 
 function findFile(dir: string, names: string[]): string | null {

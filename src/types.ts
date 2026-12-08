@@ -4,16 +4,43 @@ export type Kind = "measured" | "hard-rule" | "judgment";
 export type Level = "pass" | "review" | "fail" | "info" | "skipped";
 
 /**
- * The wording shown to people. "No flags" means none of the checked rules fired;
- * it is never called a pass, because it is not a guarantee of anything.
+ * The wording shown to people (#107). The overall result answers "is there anything to fix?":
+ * "No flags", "Needs fixing" or "Not enough data". Each finding that fired says how serious it is:
+ * "High risk" or "Low risk". "No flags" means none of the checked rules fired; it is never called
+ * a pass, because it is not a guarantee of anything. "Low risk" still needs fixing: it says how much
+ * evidence and calibration back the finding, never that it can be ignored.
  */
-export type Verdict = "No flags" | "Fix first" | "Stop" | "Info" | "Not measured" | "Not checked";
+export type Verdict = "No flags" | "Needs fixing" | "Not enough data" | "High risk" | "Low risk" | "Info" | "Not measured" | "Not checked";
 
+/** How serious a finding that fired is. Only calibrated rules checked by code are high risk. */
+export type Severity = "high" | "low";
+
+/** How many findings of each severity fired, for the headline ("Needs fixing · 1 high risk, 2 low risk"). */
+export interface SeverityCounts {
+  high: number;
+  low: number;
+}
+
+/** The severity of one finding, or nothing when it did not fire. */
+export function severityOf(x: Level | GateStatus): Severity | undefined {
+  if (x === "fail" || x === "block") return "high";
+  if (x === "review" || x === "warn") return "low";
+  return undefined;
+}
+
+/** The wording of one finding: High risk, Low risk, or what happened when it did not fire. */
 export function verdictOf(x: Level | GateStatus): Verdict {
   if (x === "pass") return "No flags";
-  if (x === "review" || x === "warn") return "Fix first";
-  if (x === "fail" || x === "block") return "Stop";
+  if (x === "review" || x === "warn") return "Low risk";
+  if (x === "fail" || x === "block") return "High risk";
   return x === "info" ? "Info" : "Not measured";
+}
+
+/** The wording of an overall result: No flags, Needs fixing, or Not enough data when nothing could be judged. */
+export function resultOf(x: Level | GateStatus): Verdict {
+  if (x === "pass" || x === "info") return "No flags";
+  if (x === "skipped") return "Not enough data";
+  return "Needs fixing";
 }
 
 export interface Evidence {
@@ -31,6 +58,8 @@ export interface SignalResult {
   level: Level;
   /** Display wording for level. Filled in when the report is assembled. */
   verdict?: Verdict;
+  /** Set when the rule fired: high for fail, low for review. Filled in when the report is assembled. */
+  severity?: Severity;
   summary: string;
   fix?: string;
   evidence: Evidence[];
@@ -127,6 +156,8 @@ export interface Fix {
   title: string;
   kind: Kind;
   level: Level;
+  /** Set for a rule checked by code that fired. A reviewer's judgment never carries a severity. */
+  severity?: Severity;
   fix: string;
   evidence: Evidence[];
   /** In a draft check: where in the script the fix applies, and the earlier script it matches. */
@@ -218,6 +249,8 @@ export interface ChannelReport {
   type: "channel-check";
   /** Same as overall.verdict. Top-level so that both report types can be read the same way. */
   verdict: Verdict;
+  /** How many measured rules fired, by severity. */
+  counts: SeverityCounts;
   channel: ChannelSnapshot["channel"];
   dataSource: string;
   videosAnalyzed: number;
@@ -238,11 +271,12 @@ export interface ChannelReport {
 
 export interface ChannelSummary {
   verdict: Verdict;
+  counts: SeverityCounts;
   /** Set when YouTube blocked or lost part of the reads: say so first, and never present the result as "No flags". */
   partial?: string[];
   rulesMeasured: number;
   rulesFlagged: number;
-  flagged: { rule: string; title: string; result: Verdict; calibration?: CalibrationLabel; evidence: (Evidence & { url?: string })[] }[];
+  flagged: { rule: string; title: string; result: Verdict; severity: Severity; calibration?: CalibrationLabel; evidence: (Evidence & { url?: string })[] }[];
   /** The fixes as checklist lines, in order. */
   fixes: string[];
   read: { videosListed: number; videosChecked: number; transcripts: number; comments: number; apiKey: boolean };
@@ -257,6 +291,8 @@ export interface GateCheck {
   kind: Kind;
   status: GateStatus;
   verdict?: Verdict;
+  /** Set when the check fired: high for block, low for warn. */
+  severity?: Severity;
   message: string;
   fix?: string;
   evidence: Evidence[];
@@ -271,6 +307,8 @@ export interface GateReport {
   draft: string;
   result: "pass" | "warn" | "block";
   verdict: Verdict;
+  /** How many checks fired, by severity. */
+  counts: SeverityCounts;
   checks: GateCheck[];
   judgments: JudgmentItem[];
   topFixes: Fix[];
@@ -323,6 +361,8 @@ export interface DraftReport {
   };
   result: "pass" | "warn" | "block" | "skipped";
   verdict: Verdict;
+  /** How many checks fired, by severity. */
+  counts: SeverityCounts;
   stages: DraftStage[];
   checks: GateCheck[];
   notes: DraftNote[];
@@ -339,4 +379,9 @@ export interface DraftReport {
   strengths?: Strength[];
   /** Before and after, on a rerun of the same draft on this machine. */
   history?: DraftHistory;
+}
+
+/** Counts fired findings by severity. */
+export function countSeverity(items: { severity?: Severity }[]): SeverityCounts {
+  return { high: items.filter((x) => x.severity === "high").length, low: items.filter((x) => x.severity === "low").length };
 }

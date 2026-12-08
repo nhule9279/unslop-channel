@@ -6,7 +6,7 @@
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
-[![Two Unslop HTML reports for fictional channels, side by side: on the left, Stop: fix script repetition first, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
+[![Two Unslop HTML reports for fictional channels, side by side: on the left, Needs fixing · 3 high risk, 1 low risk, Fix first: script repetition, 4 of 5 measured rules flagged, with the first fix and the videos behind it; on the right, No flags on 5 measured rules, nothing to fix first. Each lists every rule with how far calibration backs it](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#what-you-get)
 
 For faceless channels, AI avatar channels, and on-camera creators who use AI for scripts, visuals or voice. YouTube does not ban faceless channels, AI voices, AI visuals or AI avatars. It refuses to monetize channels whose videos are interchangeable, lean on a repeated formula, or reuse material without adding anything. Unslop checks your channel and each video draft against those published policies, and tells you the three things to fix first, with the evidence.
 
@@ -28,17 +28,19 @@ A one-page report. This one is for a fictional channel that reuses one outline a
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+Needs fixing · 3 high risk, 1 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+
+Fix first: Script repetition
 
 ## Fix these first
 
-1. Script repetition (Stop, measured): 12 of 12 scripts read like another one with
+1. Script repetition (High risk, measured): 12 of 12 scripts read like another one with
    the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (Stop, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
-3. Mass-production patterns (Stop, measured): Space uploads out ...
+2. Title templating (High risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
+3. Mass-production patterns (High risk, measured): Space uploads out ...
    - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
 ```
 
@@ -95,7 +97,7 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 
 You can paste an `@handle`, a channel ID (`UC...`), any channel URL, or a link to one of the channel's videos.
 
-Results lead with counts ("9 of 12 recent titles share one template") and a verdict: **No flags**, **Fix first** or **Stop**. There is no score: on 59 popularity-matched pairs of demonetized and monetized channels a single 0-100 number did not tell them apart, so the report leads with what was found and what to fix. The result is set by the most serious flag, not an average, because one policy area is enough to lose monetization. Every rule says how far calibration backs it: **Backed by calibration** (mass-production today), **Early signal** (look-alike thumbnails), **Policy rule** (expert persona), **Not calibrated yet** (the others), or **Being calibrated** (still frames, reported only). A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not measured", never "No flags".
+Results lead with counts ("9 of 12 recent titles share one template") and a result: **No flags**, **Needs fixing** or **Not enough data**. Each rule that fired is **High risk** or **Low risk**, and the headline counts them ("Needs fixing · 1 high risk, 2 low risk"). Low risk still needs fixing: it says how much evidence and calibration back the finding, not that it can be ignored. Only calibrated rules checked by code can be high risk. There is no score: on 59 popularity-matched pairs of demonetized and monetized channels a single 0-100 number did not tell them apart, so the report leads with what was found and what to fix. The result is set by the most serious flag, not an average, because one policy area is enough to lose monetization. Every rule says how far calibration backs it: **Backed by calibration** (mass-production today), **Early signal** (look-alike thumbnails), **Policy rule** (expert persona), **Not calibrated yet** (the others), or **Being calibrated** (still frames, reported only). A weak signal standing alone (titles, thumbnails, reused footage, viewer complaints) is shown as a note and does not set the result: it counts when the scripts repeat too, or when two weak signals are flagged together. A channel with fewer than 5 videos gets "Not enough data", never "No flags".
 
 YouTube says its reviewers may focus on a channel's newest and most viewed videos, so that is the sample Unslop takes. See [docs/policy-map.md](docs/policy-map.md) for how every check maps to a published policy, and for what is not known.
 
@@ -113,19 +115,19 @@ The first line says which check ran and why (`Draft check: drafts/my-video is a 
 
 The title comes from the script's first heading or line (`--title` changes it), and links in the script become its source list. Each stage runs when there is enough to check, and the others say **Not checked** and what would let them run:
 
-| Stage | Runs when | Stops when |
+| Stage | Runs when | High risk when |
 |---|---|---|
-| Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Fix first |
+| Idea | you give `--idea` or `--vs <competing video>` (or a `pitch.yaml`) | never on missing input; a vague idea or advantage is Low risk |
 | Script | there is a script | it reads a quoted source out word for word, poses as a doctor or lawyer, or is an earlier script with the subject swapped (`--previous scripts/`, or the channel's own videos for an unlisted link) |
 | Cut | you state facts about the video (or a `manifest.yaml`) | a real person's voice or face is cloned without permission, outside material has no license, or realistic synthetic content is not disclosed |
 
-Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.yaml`) and a local draft is also compared with your recent videos: the same outline with the subject swapped is Fix first, never Stop until calibration backs it. The script is checked against its title too: a "Top 10" title over seven numbered items, or a title naming something the script never mentions, is Fix first. With a script, the draft is also compared with competing videos on the same topic: the `--vs` links you give, or else the top long videos from other channels that YouTube's public search page shows for the title (`--no-search` or `fetch.search: false` turns this off). A script that reads a competitor's narration word for word is Fix first. Passages in quotation marks, or on lines that start with `Quote:` or `>`, are left out while they stay under 40% of the script; above that nothing is left out. The search sends the draft's title (taken from the script if you did not give one) to YouTube from your machine, so an unannounced working title leaves your machine; use `--no-search` or `--vs` if that matters. It is one public page request of the same kind as the no-key channel reads: paced, never retried, and named in the report's limits. If the draft is already published on your channel and you pass `--channel`, that published video is not left out of the outline comparison. A separate **Ads on this video** section says whether the draft is likely to get limited ads under YouTube's advertiser-friendly guidelines (English only for now). It is a word and topic check, not a prediction, and it never changes the result.
+Name your channel (`--channel @handle`, or `channel.handle` in `unslop.config.yaml`) and a local draft is also compared with your recent videos: the same outline with the subject swapped is Low risk, never High risk until calibration backs it. The script is checked against its title too: a "Top 10" title over seven numbered items, or a title naming something the script never mentions, is Low risk. With a script, the draft is also compared with competing videos on the same topic: the `--vs` links you give, or else the top long videos from other channels that YouTube's public search page shows for the title (`--no-search` or `fetch.search: false` turns this off). A script that reads a competitor's narration word for word is Low risk. Passages in quotation marks, or on lines that start with `Quote:` or `>`, are left out while they stay under 40% of the script; above that nothing is left out. The search sends the draft's title (taken from the script if you did not give one) to YouTube from your machine, so an unannounced working title leaves your machine; use `--no-search` or `--vs` if that matters. It is one public page request of the same kind as the no-key channel reads: paced, never retried, and named in the report's limits. If the draft is already published on your channel and you pass `--channel`, that published video is not left out of the outline comparison. A separate **Ads on this video** section says whether the draft is likely to get limited ads under YouTube's advertiser-friendly guidelines (English only for now). It is a word and topic check, not a prediction, and it never changes the result.
 
 What the tool cannot know (an AI voice clone, a real person's face on an avatar, outside footage, the synthetic content label, missing sources) is listed as **notes**: what applies if it is true. A note never changes the result. State a fact to hide its note and let the rules check it: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, or the same keys under `draft:` in `unslop.config.yaml` for the whole channel.
 
 In a terminal the report opens as a page: your script with its times, the passages also found in an earlier script, figures without a source and stock phrases marked where they are, what is your own, and up to three fixes, each with its time and the earlier video it matches. Check the same draft again after editing and the page opens with what changed since the first check (kept on this computer without the script text; `--fresh` starts over, `--no-cache` keeps nothing). Through an agent, the agent also answers the 10 questions for a reviewer; its answers are labelled and never change the result.
 
-The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` the command exits with code 0, 1 or 2, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. The one-stage commands from earlier versions (`init`, then `check pitch|script|cut <folder>` with `pitch.yaml`, `sources.csv` and `manifest.yaml`) still work and still block on missing input, for CI that relies on it.
+The result is **No flags**, **Needs fixing** or **Not enough data**, with each finding marked **High risk** or **Low risk**. With `--exit-code` the command exits with 0 for No flags or Not enough data, 1 when it needs fixing with low risk only and 2 when any finding is high risk, so it also works in CI. Without that flag a finished run always exits 0, and 3 means the run itself failed. There is no "pass": "No flags" means none of the checked rules fired, which is not a guarantee. The one-stage commands from earlier versions (`init`, then `check pitch|script|cut <folder>` with `pitch.yaml`, `sources.csv` and `manifest.yaml`) still work and still block on missing input, for CI that relies on it.
 
 ## Why you can trust the result
 
@@ -135,7 +137,7 @@ The result is **No flags**, **Fix first** or **Stop**, and with `--exit-code` th
 
 - A channel where most titles start with "Why" passes. A shared frame made only of function words is not a template; one question per video is what the policy allows.
 - Repeated titles alone are only a flag. They count against you only when the scripts behind them repeat too, and they are cleared when the scripts differ.
-- Look-alike thumbnails are only a flag too, never a Stop, and they are cleared the same way. The same font, colours and logo on a different picture each time is branding and passes: only thumbnails that are nearly the same picture are grouped.
+- Look-alike thumbnails are only a flag too, never High risk, and they are cleared the same way. The same font, colours and logo on a different picture each time is branding and passes: only thumbnails that are nearly the same picture are grouped.
 - A shared intro and outro is ignored.
 - Uniform video length is reported and never scored.
 - Signing every title with your channel name is branding, not a template.

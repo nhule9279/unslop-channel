@@ -19,19 +19,23 @@
     "declared": {}
   },
   "result": "block",
-  "verdict": "Stop",
+  "verdict": "Needs fixing",
+  "counts": {
+    "high": 9,
+    "low": 6
+  },
   "stages": [
     {
       "stage": "pitch",
-      "verdict": "Stop"
+      "verdict": "Needs fixing"
     },
     {
       "stage": "script",
-      "verdict": "Stop"
+      "verdict": "Needs fixing"
     },
     {
       "stage": "cut",
-      "verdict": "Stop"
+      "verdict": "Needs fixing"
     }
   ],
   "checks": [
@@ -47,7 +51,8 @@
         "sentences": 3,
         "words": 12
       },
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "pitch.recap",
@@ -57,7 +62,8 @@
       "message": "\"Top 10 Facts About Saturn That Will Blow Your Mind\" reads as a list or recap. That format is allowed when each video has its own focus, and it is also the easiest one to make interchangeable.",
       "fix": "Pick the one question inside this topic that the video will answer, and pitch that. If the list is the point, say what yours argues that the others do not.",
       "evidence": [],
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "pitch.competitors",
@@ -82,7 +88,8 @@
       "metrics": {
         "words": 4
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "pitch.swap-test",
@@ -105,7 +112,8 @@
         "rows": 1,
         "linkShare": 1
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "script.sources.depth",
@@ -118,7 +126,8 @@
       "metrics": {
         "domains": 1
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "script.sources.verified",
@@ -137,7 +146,8 @@
       "metrics": {
         "fullTextShare": 0
       },
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "script.figures",
@@ -166,7 +176,8 @@
       "metrics": {
         "unsourcedFigures": 3
       },
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "script.verbatim",
@@ -185,7 +196,8 @@
       "metrics": {
         "verbatimShare": 0.407
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "script.fake-expert",
@@ -195,7 +207,8 @@
       "message": "The narration speaks as a professional (\"As a doctor\") on a health topic.",
       "fix": "Remove the expert persona. Quote and cite real professionals instead. If a real credentialed person presents, set channel.hostIsCredentialedHuman in the config.",
       "evidence": [],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "script.stock-phrases",
@@ -208,7 +221,8 @@
       "metrics": {
         "hits": 6
       },
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "script.length",
@@ -283,7 +297,8 @@
         "outsideShare": 1,
         "totalSeconds": 480
       },
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.rights",
@@ -304,7 +319,8 @@
           "detail": "400 s"
         }
       ],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.likeness",
@@ -314,7 +330,8 @@
       "message": "The cut contains a generated likeness of a real person.",
       "fix": "Use rights-checked archival material, or hide or turn away the face.",
       "evidence": [],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.disclosure",
@@ -324,7 +341,8 @@
       "message": "The video has realistic synthetic content, and the altered-content disclosure is not turned on.",
       "fix": "Turn on the altered or synthetic content disclosure when you upload.",
       "evidence": [],
-      "verdict": "Stop"
+      "verdict": "High risk",
+      "severity": "high"
     },
     {
       "id": "cut.voice",
@@ -334,7 +352,8 @@
       "message": "The narration uses a default stock AI voice.",
       "fix": "Use a human narrator or a voice directed for this channel (chosen, tuned and used consistently), not an out-of-the-box default.",
       "evidence": [],
-      "verdict": "Fix first"
+      "verdict": "Low risk",
+      "severity": "low"
     },
     {
       "id": "cut.look",
@@ -434,6 +453,7 @@
       "title": "A concrete advantage is named",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Name one concrete way this video beats the closest ones: a new angle, stronger content, clearly better craft, or newer information. If you cannot, drop the topic or change the angle.",
       "evidence": []
     },
@@ -443,6 +463,7 @@
       "title": "Source table",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Keep one row per fact: the claim, the source, a link, whether you read the full text, and the original wording.",
       "evidence": []
     },
@@ -452,6 +473,7 @@
       "title": "Research goes beyond the obvious page",
       "kind": "measured",
       "level": "fail",
+      "severity": "high",
       "fix": "Follow the references to the primary material: papers, datasets, archives, interviews, official records.",
       "evidence": []
     }

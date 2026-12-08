@@ -3,6 +3,10 @@
   "version": "<version>",
   "type": "channel-check",
   "verdict": "No flags",
+  "counts": {
+    "high": 0,
+    "low": 0
+  },
   "channel": {
     "id": "UCgoldenOnCameraAItools00",
     "title": "Mara Cooks Badly (fictional)",
@@ -19,6 +23,10 @@
   },
   "summary": {
     "verdict": "No flags",
+    "counts": {
+      "high": 0,
+      "low": 0
+    },
     "rulesMeasured": 4,
     "rulesFlagged": 0,
     "flagged": [],

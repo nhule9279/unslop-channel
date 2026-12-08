@@ -31,7 +31,7 @@ test("search page: own channel, shorts and videos older than 3 years are left ou
   assert.equal(hits[0]!.durationSeconds, 860);
 });
 
-test("a draft that reads a competitor transcript for 30% of its words is Fix first, and Stop only when scoring is on (#90 test 4)", () => {
+test("a draft that reads a competitor transcript for 30% of its words is Low risk, and High risk only when scoring is on (#90 test 4)", () => {
   assert.ok(verbatimShare(DRAFT, RIVAL, 12).share >= 0.2);
   const c = competitorCheck(DRAFT, [{ ref: "rivalVid001", label: "The harbour records", text: RIVAL }], DEFAULT_CONFIG)!;
   assert.equal(c.status, "warn");

@@ -86,11 +86,14 @@ Options
 Environment
   YOUTUBE_API_KEY         Optional. With it the video list comes from the official API.
 
-  --exit-code             Make the result the exit code: 1 for Fix first, 2 for Stop.
+  --exit-code             Make the result the exit code: 1 for Needs fixing with low risk
+                          only, 2 for Needs fixing with any high risk.
                           For CI steps that should fail on a flag
 
-Results are No flags, Fix first or Stop. A run that finishes exits 0 whatever the result;
-read the result from the report. With --exit-code: 0 No flags, 1 Fix first, 2 Stop.
+Results are No flags, Needs fixing or Not enough data; each finding that fired is
+High risk or Low risk, and both need fixing. A run that finishes exits 0 whatever the
+result; read the result from the report. With --exit-code: 0 No flags or Not enough data,
+1 Needs fixing (low risk only), 2 Needs fixing (any high risk).
 Exit code 3 always means the run itself failed.
 `;
 
