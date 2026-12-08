@@ -35,7 +35,7 @@ async function shoot(file: string, thumbs: (t: string) => string | undefined) {
   const report = auditChannel(snap);
   const thumbnails = Object.fromEntries(snap.videos.flatMap((v) => (thumbs(v.title) ? [[v.id, thumbs(v.title)!]] : [])));
   await page.setContent(renderChannelHtml(report, { thumbnails, date: DATE }));
-  const top = (await page.locator("header.top").boundingBox())!;
+  const top = (await page.locator("header.top").first().boundingBox())!;
   const next = (await page.locator(".band").first().boundingBox())!;
   const fix = (await page.locator(".fix").count()) ? (await page.locator(".fix").first().boundingBox())! : { y: next.y + 24, height: Math.min(next.height - 48, 160) };
   const head = (await page.screenshot({ clip: { x: 0, y: 0, width: 1180, height: top.height } })).toString("base64");
