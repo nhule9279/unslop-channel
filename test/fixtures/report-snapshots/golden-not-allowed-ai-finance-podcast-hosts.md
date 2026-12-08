@@ -1,6 +1,6 @@
 # Unslop channel check: The Wealth Desk Podcast (fictional)
 
-**Needs fixing · 2 high risk, 1 low risk** · 3 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+**Needs fixing · 1 high risk, 2 low risk** · 3 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
 
 Fix first: Expert persona on sensitive topics
 
@@ -12,7 +12,7 @@ Most serious: expert persona on sensitive topics.
    - Is Bitcoin Going to Double? (finance topic with the wording "I'm a financial advisor")
    - Passive Income: Our Exact Portfolio (finance topic with the wording "I'm a financial advisor")
    - Three Stocks We Are Buying This Week (finance topic with the wording "I'm a financial advisor")
-2. **Script repetition** (High risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+2. **Script repetition** (Low risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Three Stocks We Are Buying This Week" and "Passive Income: Our Exact Portfolio" (43% of masked 5-word sequences are shared)
    - "Three Stocks We Are Buying This Week" and "Is Bitcoin Going to Double?" (43% of masked 5-word sequences are shared)
    - "Retire Ten Years Early With This Move" and "Three Stocks We Are Buying This Week" (42% of masked 5-word sequences are shared)
@@ -26,7 +26,7 @@ Most serious: expert persona on sensitive topics.
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
 | Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | High risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked. |
+| Script repetition | Low risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
 | Mass-production patterns | Low risk | Backed by calibration | 83% of descriptions say nothing specific to their video. |
 | Expert persona on sensitive topics | High risk | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
 | Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
