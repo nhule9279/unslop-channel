@@ -135,11 +135,11 @@ The draft report (#92) shows the script in timed segments (caption times, or est
 
 | Surface | What it is |
 |---|---|
-| CLI | `npx unslop-channel check ...`, `init`, `explain`, `setup`. `--lang vi` gives the report in Vietnamese (R8) |
-| MCP server | `npx -y unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
+| CLI | `npx @udify-hq/unslop-channel check ...`, `init`, `explain`, `setup`. `--lang vi` gives the report in Vietnamese (R8) |
+| MCP server | `npx -y @udify-hq/unslop-channel mcp`. Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. All read-only |
 | Agent skills | `channel-check` and `video-gate`, standard `SKILL.md` folders (the video gate keeps a judgment rubric). Work in Claude Code, Codex, Grok, Cursor, Gemini CLI and others |
 | Claude Code plugin | Marketplace manifest in the repository installs both skills and the MCP server |
-| Library | `import` from `unslop-channel`; `unslop-channel/core` is the same engine with no Node-only code, for browsers (R6) |
+| Library | `import` from `@udify-hq/unslop-channel`; `@udify-hq/unslop-channel/core` is the same engine with no Node-only code, for browsers (R6) |
 
 ### 6.4 Distribution and release
 

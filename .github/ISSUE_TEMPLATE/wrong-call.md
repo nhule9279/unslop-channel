@@ -15,4 +15,4 @@ labels: wrong-call
 
 Use invented titles, text or a trimmed manifest. Please do not paste private scripts, analytics or anything you would not want public.
 
-**Version** (`npx unslop-channel --version`)
+**Version** (`npx @udify-hq/unslop-channel --version`)

@@ -2,7 +2,7 @@
 
 [English](../../README.md)
 
-[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/@udify-hq/unslop-channel?style=flat-square)](https://www.npmjs.com/package/@udify-hq/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/@udify-hq/unslop-channel?style=flat-square)](https://www.npmjs.com/package/@udify-hq/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
 
 **Phát hiện những thứ có thể khiến kênh YouTube faceless hoặc kênh có dùng AI bị tắt kiếm tiền, trước khi bạn đăng video.**
 
@@ -18,13 +18,13 @@ Dành cho kênh faceless, kênh dùng avatar AI, và cả những nhà sáng t�
 - **Đã thử trên kênh thật.** Đến nay là 10 kênh, bên cạnh bộ golden set dựng từ chính các ví dụ được phép và không được phép của YouTube.
 
 ```bash
-npx unslop-channel check @yourchannel
+npx @udify-hq/unslop-channel check @yourchannel
 ```
 
 Báo cáo có bản tiếng Việt: thêm `--lang vi` (hoặc ghi `lang: vi` trong `unslop.config.yaml`, hoặc truyền `lang` cho các tool MCP). Chỉ câu chữ thay đổi, kết quả vẫn y nguyên. Kết luận sẽ là **Chưa thấy lỗi**, **Cần sửa** hoặc **Chưa đủ dữ liệu**, và mỗi phát hiện được ghi **Rủi ro cao** hoặc **Rủi ro thấp**. Báo cáo HTML chứa cả hai ngôn ngữ, có nút chuyển EN | VI ở đầu trang; `--lang` chọn ngôn ngữ hiện ra trước.
 
 ```bash
-npx unslop-channel check @yourchannel --lang vi
+npx @udify-hq/unslop-channel check @yourchannel --lang vi
 ```
 
 ## Bạn nhận được gì
@@ -53,8 +53,8 @@ Fix first: Mass-production patterns
 Bạn có thể tự thử, không cần mạng:
 
 ```bash
-npx unslop-channel check --from examples/channels/templated-channel.json
-npx unslop-channel check --from examples/channels/original-channel.json
+npx @udify-hq/unslop-channel check --from examples/channels/templated-channel.json
+npx @udify-hq/unslop-channel check --from examples/channels/original-channel.json
 ```
 
 ## Sáu chính sách YouTube mà Unslop kiểm tra
@@ -79,11 +79,11 @@ YouTube không công bố con số nào cho các chính sách này: không có t
 *"Kênh này có nguy cơ mất kiếm tiền không?"*
 
 ```bash
-npx unslop-channel check @handle                      # toàn bộ lịch sử upload, không cần key
-npx unslop-channel check https://youtu.be/VIDEO_ID    # link video cũng hoạt động
-npx unslop-channel check @handle --feed-only          # ~15 video mới nhất, ít request nhất
-YOUTUBE_API_KEY=... npx unslop-channel check @handle  # danh sách video từ API chính thức
-npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
+npx @udify-hq/unslop-channel check @handle                      # toàn bộ lịch sử upload, không cần key
+npx @udify-hq/unslop-channel check https://youtu.be/VIDEO_ID    # link video cũng hoạt động
+npx @udify-hq/unslop-channel check @handle --feed-only          # ~15 video mới nhất, ít request nhất
+YOUTUBE_API_KEY=... npx @udify-hq/unslop-channel check @handle  # danh sách video từ API chính thức
+npx @udify-hq/unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
 ```
 
 Transcript không cần cài đặt gì. File của chính bạn luôn được ưu tiên. Với những video còn lại, Unslop chọn khoảng 12 video rải đều trong toàn bộ lịch sử kênh và đọc phụ đề công khai của chúng: đọc trực tiếp ở những nơi YouTube còn cho đọc, nếu không thì đọc từ bảng "Show transcript" trên trang video công khai, mở bằng Chrome có sẵn trên máy bạn, chạy ẩn, với một profile tạm sẽ bị xóa ngay sau đó. Thêm `--show-browser` để xem nó chạy, `--no-browser` hoặc `--no-transcripts` để tắt. Khi không đọc được transcript nào, dòng kịch bản ghi "Not measured" kèm lý do. Trường hợp này không bao giờ được báo là "No flags".
@@ -111,9 +111,9 @@ YouTube nói người xét duyệt của họ có thể tập trung vào các vi
 *"Video này có đủ độc đáo để đáng làm không?"* Bạn chỉ cần chỉ `check` vào những gì đang có. Không phải điền gì, và lệnh không bao giờ hỏi lại:
 
 ```bash
-npx unslop-channel check drafts/my-video                 # một thư mục có kịch bản
-npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt hoặc .vtt
-npx unslop-channel check https://youtu.be/<unlisted-id>  # một video để chế độ không công khai, so với kênh của bạn
+npx @udify-hq/unslop-channel check drafts/my-video                 # một thư mục có kịch bản
+npx @udify-hq/unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt hoặc .vtt
+npx @udify-hq/unslop-channel check https://youtu.be/<unlisted-id>  # một video để chế độ không công khai, so với kênh của bạn
 ```
 
 Dòng đầu tiên cho biết phần kiểm tra nào đã chạy và vì sao (`Draft check: drafts/my-video is a folder`). `--draft` hoặc `--channel` đứng một mình sẽ ép chọn phần kiểm tra đó (`--channel` đi kèm @handle hoặc link kênh thì là kênh dùng để so bản nháp). Google Doc dùng được sau khi tải về dạng `.docx`. File trên máy được đọc tại chỗ và không bao giờ được gửi đi đâu.
@@ -161,7 +161,7 @@ Mỗi điều trên đều có một test dùng dữ liệu hư cấu trong `tes
 
 **Trích dẫn, không đoán.** Mọi phát hiện đều ghi rõ những video, tiêu đề hoặc dòng mà nó đã đếm. Nó không bao giờ đoán thứ gì đó có phải do AI làm hay không.
 
-**Ngưỡng công khai.** `npx unslop-channel explain` in ra cách tính từng dấu hiệu, các ngưỡng của nó và các trường hợp báo nhầm đã biết. Bạn có thể đổi bất kỳ ngưỡng nào cho từng kênh trong `unslop.config.yaml`.
+**Ngưỡng công khai.** `npx @udify-hq/unslop-channel explain` in ra cách tính từng dấu hiệu, các ngưỡng của nó và các trường hợp báo nhầm đã biết. Bạn có thể đổi bất kỳ ngưỡng nào cho từng kênh trong `unslop.config.yaml`.
 
 **Trung thực về bằng chứng.** YouTube không công bố ngưỡng bằng con số nào, nên mọi ngưỡng ở đây là của chúng tôi và được ghi rõ như vậy. `explain` cũng nói cơ sở trong chính sách đã công bố của từng dấu hiệu mạnh đến đâu: mạnh với kịch bản lặp lại, yếu với khuôn tiêu đề.
 
@@ -212,7 +212,7 @@ git clone https://github.com/udify-hq/unslop-channel && cp -r unslop-channel/ski
 ```json
 {
   "mcpServers": {
-    "unslop-channel": { "command": "npx", "args": ["-y", "unslop-channel", "mcp"] }
+    "unslop-channel": { "command": "npx", "args": ["-y", "@udify-hq/unslop-channel", "mcp"] }
   }
 }
 ```
@@ -270,7 +270,7 @@ Firefox không cấp quyền truy cập trang web lúc cài. Trước lần ki�
 - Transcript tải về được lưu thành file text, còn mã băm 64 bit của khung hình xem trước được lưu thành các file JSON nhỏ (không bao giờ lưu hình), trong một thư mục cache trên máy bạn (`~/.cache/unslop-channel`, hoặc `UNSLOP_CACHE_DIR`), để lần chạy sau chỉ phải đọc video mới. Bạn có thể xóa thư mục này bất cứ lúc nào, hoặc thêm `--no-cache`.
 - Ngoài feed ra, các lượt đọc trang này nằm ngoài API chính thức. Chúng được giãn nhịp, đọc từng trang một, không bao giờ thử lại, và dừng ngay ở lần bị từ chối đầu tiên; khi đó báo cáo sẽ ghi rõ. Tắt chúng bằng `--no-history`, `--no-frames`, `--no-comments`, `--no-transcripts` (hoặc chỉ tắt đường đọc qua Chrome bằng `--no-browser`), tắt tất cả một lượt bằng `--feed-only`, hoặc tắt hẳn bằng `fetch:` trong `unslop.config.yaml`.
 - Một snapshot đã lưu (lệnh `snapshot`) chứa mã băm khung hình, nội dung bình luận và các transcript đã đọc. Với `@handle` hoặc link video, có thêm một request đọc trang công khai đó để tìm channel ID; nếu đưa thẳng channel ID thì không cần tra. Lượt đọc trang này nằm ngoài API chính thức. Nếu điều đó quan trọng với bạn, hãy truyền channel ID hoặc đặt API key.
-- Khi có `YOUTUBE_API_KEY`, danh sách video lấy từ YouTube Data API chính thức trên `googleapis.com`. Thumbnail, khung hình xem trước và bình luận vẫn được đọc như trên, trừ khi bạn tắt. Key được đọc từ biến môi trường và không bao giờ được ghi xuống ổ đĩa. Chạy `npx unslop-channel setup` để xem hướng dẫn từng bước lấy key miễn phí.
+- Khi có `YOUTUBE_API_KEY`, danh sách video lấy từ YouTube Data API chính thức trên `googleapis.com`. Thumbnail, khung hình xem trước và bình luận vẫn được đọc như trên, trừ khi bạn tắt. Key được đọc từ biến môi trường và không bao giờ được ghi xuống ổ đĩa. Chạy `npx @udify-hq/unslop-channel setup` để xem hướng dẫn từng bước lấy key miễn phí.
 - Gate đọc các file trên máy và hoàn toàn không cần mạng.
 - Tiện ích trình duyệt giữ API key (nếu có), báo cáo gần nhất và cache trong local storage của tiện ích. Clear data xóa sạch bộ nhớ đó. Không có gì trong đó được tải lên.
 - Chỉ đọc: Unslop không bao giờ đăng, sửa hay thay đổi bất cứ thứ gì trên kênh.

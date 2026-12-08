@@ -15,7 +15,7 @@ Results are **No flags**, **Needs fixing** or **Not enough data** (the `verdict`
 Nothing needs to be filled in first. Use the MCP tool `check_video_draft` with `path` if it is available, otherwise:
 
 ```bash
-npx -y unslop-channel check <folder | script file | unlisted video link> --format json
+npx -y @udify-hq/unslop-channel check <folder | script file | unlisted video link> --format json
 ```
 
 - A folder or a script file (`.md`, `.txt`, `.docx`, `.srt`, `.vtt`) is a draft check. A Google Doc works once downloaded as `.docx`. Files are read in place and never sent anywhere.

@@ -2,7 +2,7 @@
 
 [Tiếng Việt](docs/readme/README.vi.md)
 
-[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/@udify-hq/unslop-channel?style=flat-square)](https://www.npmjs.com/package/@udify-hq/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/@udify-hq/unslop-channel?style=flat-square)](https://www.npmjs.com/package/@udify-hq/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
 
 **Catch what would get a faceless or AI-assisted YouTube channel demonetized, before you publish.**
 
@@ -18,7 +18,7 @@ For faceless channels, AI avatar channels, and on-camera creators who use AI for
 - **Checked on real channels.** 10 so far, on top of a golden set built from YouTube's own allowed and not-allowed examples.
 
 ```bash
-npx unslop-channel check @yourchannel
+npx @udify-hq/unslop-channel check @yourchannel
 ```
 
 ## What you get
@@ -44,15 +44,15 @@ Fix first: Mass-production patterns
 3. Title templating (Low risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
 ```
 
-In a terminal, `npx unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
+In a terminal, `npx @udify-hq/unslop-channel check @yourchannel` writes this report as one HTML file in the current folder and opens it in your browser: the verdict, every rule with how far calibration backs it, the fixes as a checklist with the videos behind each, and a share card you fill yourself (channel name, what was checked, each rule, what you are fixing). Nothing is uploaded; the file opens offline. `--no-open` skips opening it; `--format md|json` or `--out` keeps the old behaviour for scripts and agents, except that `--format html --out file` in a terminal also opens the file (`--no-open` stops that). Nothing opens when the output goes to a pipe. `--deep` reads the transcript of every closely checked video instead of about 12, for about a minute more.
 
 The report is also in Vietnamese: `--lang vi` (or `lang: vi` in `unslop.config.yaml`, or `lang` on the MCP tools). Only the words change; the result is the same. The HTML report holds both languages with an EN | VI switch at the top, and `--lang` picks the one shown first. JSON keeps its English field names and values.
 
 Try it yourself, offline:
 
 ```bash
-npx unslop-channel check --from examples/channels/templated-channel.json
-npx unslop-channel check --from examples/channels/original-channel.json
+npx @udify-hq/unslop-channel check --from examples/channels/templated-channel.json
+npx @udify-hq/unslop-channel check --from examples/channels/original-channel.json
 ```
 
 ## The six YouTube policies it checks
@@ -77,11 +77,11 @@ YouTube publishes no numbers for any of these: no similarity percentage, no vide
 *"Is this channel at risk of losing monetization?"*
 
 ```bash
-npx unslop-channel check @handle                      # whole upload history, no key
-npx unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
-npx unslop-channel check @handle --feed-only          # newest ~15 videos, fewest requests
-YOUTUBE_API_KEY=... npx unslop-channel check @handle  # video list from the official API
-npx unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
+npx @udify-hq/unslop-channel check @handle                      # whole upload history, no key
+npx @udify-hq/unslop-channel check https://youtu.be/VIDEO_ID    # a video link works too
+npx @udify-hq/unslop-channel check @handle --feed-only          # newest ~15 videos, fewest requests
+YOUTUBE_API_KEY=... npx @udify-hq/unslop-channel check @handle  # video list from the official API
+npx @udify-hq/unslop-channel check @handle --transcripts ./transcripts --format html --out report.html
 ```
 
 Transcripts need no setup. Your own files always win. For the rest, Unslop picks about 12 videos spread over the channel's whole history and reads their public captions: directly where YouTube still serves them, otherwise from the "Show transcript" panel of the public video page, opened in the Chrome already installed on your machine, hidden, with a temporary profile that is deleted afterwards. Add `--show-browser` to watch it, `--no-browser` or `--no-transcripts` to turn it off. When no transcript can be read, the script line says "Not measured" and why. It is never reported as "No flags".
@@ -108,9 +108,9 @@ YouTube says its reviewers may focus on a channel's newest and most viewed video
 *"Is this video original enough to make?"* Point `check` at whatever exists. Nothing to fill in, and it never asks a question:
 
 ```bash
-npx unslop-channel check drafts/my-video                 # a folder with the script
-npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt or .vtt
-npx unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
+npx @udify-hq/unslop-channel check drafts/my-video                 # a folder with the script
+npx @udify-hq/unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt or .vtt
+npx @udify-hq/unslop-channel check https://youtu.be/<unlisted-id>  # an unlisted upload, compared with your channel
 ```
 
 The first line says which check ran and why (`Draft check: drafts/my-video is a folder`); `--draft` or a bare `--channel` forces it (`--channel` followed by an @handle or a channel link names the channel to compare a draft with instead). A Google Doc works once downloaded as `.docx`. Local files are read in place and never sent anywhere.
@@ -158,7 +158,7 @@ Every one of these has a test with fictional data in `test/`.
 
 **It quotes, it does not guess.** Every finding names the videos, titles or lines it counted. It never guesses whether AI made something.
 
-**Open thresholds.** `npx unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
+**Open thresholds.** `npx @udify-hq/unslop-channel explain` prints how each signal is computed, its thresholds and its known false positives. Override any of them per channel in `unslop.config.yaml`.
 
 **Honest about the evidence.** YouTube publishes no numeric thresholds, so every threshold here is our own and is labelled that way. `explain` also states how strong the basis in published policy is for each signal: strong for script repetition, weak for title patterns.
 
@@ -209,7 +209,7 @@ git clone https://github.com/udify-hq/unslop-channel && cp -r unslop-channel/ski
 ```json
 {
   "mcpServers": {
-    "unslop-channel": { "command": "npx", "args": ["-y", "unslop-channel", "mcp"] }
+    "unslop-channel": { "command": "npx", "args": ["-y", "@udify-hq/unslop-channel", "mcp"] }
   }
 }
 ```
@@ -267,7 +267,7 @@ Firefox does not grant site access at install. Before the first check, open the 
 - Fetched transcripts are kept as text files, the 64-bit hashes of preview frames as small JSON files (never the pictures), the upload list (ids, titles, lengths, rounded views; reused for up to 7 days) as one JSON file per channel, and the text of the first page of comments of videos older than 14 days (no names; reused for up to 3 days), in a cache folder on your machine (`~/.cache/unslop-channel`, or `UNSLOP_CACHE_DIR`) so that the next run only reads new videos. Delete the folder at any time, or pass `--no-cache`.
 - Apart from the feed, these page reads are outside the official API. They are paced one at a time, never retried, and stop at the first refusal, which the report then states. Turn them off with `--no-history`, `--no-frames`, `--no-comments`, `--no-transcripts` (or only the Chrome route with `--no-browser`), or all at once with `--feed-only`, or for good with `fetch:` in `unslop.config.yaml`.
 - A saved snapshot (`snapshot` command) holds the frame hashes, the comment text and the transcripts that were read. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
-- With `YOUTUBE_API_KEY`, the video list comes from the official YouTube Data API on `googleapis.com`. Thumbnails, preview frames and comments are read as above unless turned off. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
+- With `YOUTUBE_API_KEY`, the video list comes from the official YouTube Data API on `googleapis.com`. Thumbnails, preview frames and comments are read as above unless turned off. The key is read from the environment and never written to disk. Run `npx @udify-hq/unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
 - The browser extension keeps its optional API key, the last report and its cache in the extension's local storage. Clear data empties that storage. Nothing from it is uploaded.
 - Read-only: Unslop never posts, edits or changes anything on a channel.

@@ -19,7 +19,7 @@ test("the plugin and the skills run the published npm package", () => {
   const plugin = JSON.parse(readFileSync(root(".claude-plugin/plugin.json"), "utf8"));
   const pkg = JSON.parse(readFileSync(root("package.json"), "utf8"));
   // Pinned to the exact release: plugin directories refuse a launcher that runs "@latest".
-  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", `unslop-channel@${pkg.version}`, "mcp"]);
+  assert.deepEqual(plugin.mcpServers["unslop-channel"].args, ["-y", `@udify-hq/unslop-channel@${pkg.version}`, "mcp"]);
   assert.equal(plugin.version, pkg.version);
   const server = JSON.parse(readFileSync(root("server.json"), "utf8"));
   assert.equal(server.name, pkg.mcpName);

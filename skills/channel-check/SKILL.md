@@ -13,7 +13,7 @@ Results come from the `unslop-channel` engine, not from you. Your job is to run 
 Use the MCP tool `audit_channel` if it is available. Otherwise use the CLI:
 
 ```bash
-npx -y unslop-channel check <channel> --format json
+npx -y @udify-hq/unslop-channel check <channel> --format json
 ```
 
 Read `summary` first: the verdict, the rules measured and flagged, each flagged rule with up to three evidence videos and links, the fixes as checklist lines, and what was read.
@@ -54,7 +54,7 @@ Rules for wording:
 - If the channel is not the user's own, describe what was counted and show the evidence. Do not call someone else's channel "slop" or say it "violates" a policy; a result about a third party is an estimate from public data.
 - An AI voice or AI visuals are not a finding by themselves.
 - A title template alone is not a violation. Do not present it as one unless script repetition confirms it.
-- To explain how a rule was measured, run `npx -y unslop-channel explain <signal-id>`.
+- To explain how a rule was measured, run `npx -y @udify-hq/unslop-channel explain <signal-id>`.
 
 ## Before you send the report
 

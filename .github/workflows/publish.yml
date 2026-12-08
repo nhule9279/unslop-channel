@@ -27,11 +27,12 @@ jobs:
       - name: Is this version already on npm?
         id: check
         run: |
+          name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if npm view "unslop-channel@$version" version >/dev/null 2>&1; then
+          if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "unslop-channel@$version is already on npm. Nothing to do."
+            echo "$name@$version is already on npm. Nothing to do."
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
@@ -90,11 +91,12 @@ jobs:
         if: steps.check.outputs.publish == 'true'
         run: |
           # npm can take several minutes to serve a version it has just accepted.
+          pkg=$(jq -r '.packages[0].identifier' server.json)
           for i in $(seq 1 40); do
-            if curl -fsS "https://registry.npmjs.org/unslop-channel/${{ steps.check.outputs.version }}" >/dev/null 2>&1; then exit 0; fi
+            if curl -fsS "https://registry.npmjs.org/${pkg/\//%2F}/${{ steps.check.outputs.version }}" >/dev/null 2>&1; then exit 0; fi
             sleep 30
           done
-          echo "unslop-channel@${{ steps.check.outputs.version }} is not on npm after 20 minutes." >&2
+          echo "$pkg@${{ steps.check.outputs.version }} is not on npm after 20 minutes." >&2
           exit 1
       - name: Publish server.json to the MCP Registry
         if: steps.check.outputs.publish == 'true'
