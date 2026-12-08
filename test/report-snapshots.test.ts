@@ -56,6 +56,8 @@ for (const [name, make] of cases()) {
   test(`report text unchanged: ${name}`, () => {
     for (const [fmt, text] of Object.entries(make())) {
       const file = new URL(`${name}.${fmt}`, dir);
+      // A missing snapshot is written locally, so a new case is easy to add, but fails in CI, where it would hide a deleted fixture.
+      if (!update && !existsSync(file) && process.env.CI) assert.fail(`${name}.${fmt} has no snapshot. Run UPDATE_SNAPSHOTS=1 npm test and commit it.`);
       if (update || !existsSync(file)) { writeFileSync(file, stable(text)); continue; }
       assert.equal(stable(text), readFileSync(file, "utf8"), `${name}.${fmt} changed`);
     }
