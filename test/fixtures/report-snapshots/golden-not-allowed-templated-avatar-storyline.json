@@ -4,8 +4,8 @@
   "type": "channel-check",
   "verdict": "Needs fixing",
   "counts": {
-    "high": 2,
-    "low": 0
+    "high": 0,
+    "low": 2
   },
   "channel": {
     "id": "UCgoldenTemplatedAvatar00",
@@ -17,15 +17,15 @@
   "transcriptsAnalyzed": 8,
   "overall": {
     "verdict": "Needs fixing",
-    "level": "fail",
+    "level": "review",
     "worstSignal": "title-templating",
     "summary": "Most serious: title templating."
   },
   "summary": {
     "verdict": "Needs fixing",
     "counts": {
-      "high": 2,
-      "low": 0
+      "high": 0,
+      "low": 2
     },
     "rulesMeasured": 4,
     "rulesFlagged": 2,
@@ -33,8 +33,8 @@
       {
         "rule": "title-templating",
         "title": "Title templating",
-        "result": "High risk",
-        "severity": "high",
+        "result": "Low risk",
+        "severity": "low",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -54,8 +54,8 @@
       {
         "rule": "script-repetition",
         "title": "Script repetition",
-        "result": "High risk",
-        "severity": "high",
+        "result": "Low risk",
+        "severity": "low",
         "calibration": "not-yet",
         "evidence": [
           {
@@ -94,8 +94,8 @@
       "title": "Title templating",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
-      "level": "fail",
-      "summary": "8 of 8 recent titles share one template, and the scripts behind them also repeat.",
+      "level": "review",
+      "summary": "8 of 8 recent titles share one template, and the scripts behind them also repeat. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing.",
       "fix": "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
       "evidence": [
         {
@@ -127,8 +127,8 @@
         "duplicateTitles": 0,
         "corroboratedByScripts": true
       },
-      "verdict": "High risk",
-      "severity": "high",
+      "verdict": "Low risk",
+      "severity": "low",
       "calibration": "not-yet"
     },
     {
@@ -178,8 +178,8 @@
       "title": "Script repetition",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
-      "level": "fail",
-      "summary": "8 of 8 scripts read like another one with the subject swapped. On average a script shares 45% of its phrasing with its closest sibling once names and numbers are masked.",
+      "level": "review",
+      "summary": "8 of 8 scripts read like another one with the subject swapped. On average a script shares 45% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing.",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {
@@ -214,8 +214,8 @@
         "meanNearestSimilarity": 0.452,
         "maxPairSimilarity": 0.474
       },
-      "verdict": "High risk",
-      "severity": "high",
+      "verdict": "Low risk",
+      "severity": "low",
       "calibration": "not-yet"
     },
     {
@@ -290,8 +290,8 @@
       "signalId": "title-templating",
       "title": "Title templating",
       "kind": "measured",
-      "level": "fail",
-      "severity": "high",
+      "level": "review",
+      "severity": "low",
       "fix": "Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
       "evidence": [
         {
@@ -313,8 +313,8 @@
       "signalId": "script-repetition",
       "title": "Script repetition",
       "kind": "measured",
-      "level": "fail",
-      "severity": "high",
+      "level": "review",
+      "severity": "low",
       "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
       "evidence": [
         {

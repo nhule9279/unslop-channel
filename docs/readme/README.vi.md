@@ -6,7 +6,7 @@
 
 **Phát hiện những thứ có thể khiến kênh YouTube faceless hoặc kênh có dùng AI bị tắt kiếm tiền, trước khi bạn đăng video.**
 
-[![Hai báo cáo HTML của Unslop cho hai kênh hư cấu, đặt cạnh nhau: bên trái là Needs fixing · 3 high risk, 1 low risk, Fix first: script repetition, 4 trong 5 quy tắc đã đo báo lỗi, kèm việc cần sửa đầu tiên và các video liên quan; bên phải là No flags trên 5 quy tắc đã đo, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng quy tắc và cho biết hiệu chỉnh ủng hộ quy tắc đó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
+[![Hai báo cáo HTML của Unslop cho hai kênh hư cấu, đặt cạnh nhau: bên trái là Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 trong 5 quy tắc đã đo báo lỗi, kèm việc cần sửa đầu tiên và các video liên quan; bên phải là No flags trên 5 quy tắc đã đo, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng quy tắc và cho biết hiệu chỉnh ủng hộ quy tắc đó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
 
 Dành cho kênh faceless, kênh dùng avatar AI, và cả những nhà sáng tạo lên hình nhưng dùng AI để viết kịch bản, làm hình ảnh hoặc giọng đọc. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối bật kiếm tiền cho những kênh có các video na ná nhau, dựa vào một công thức lặp đi lặp lại, hoặc dùng lại nội dung mà không thêm gì của mình. Unslop đối chiếu kênh của bạn và từng bản nháp video với các chính sách đã công bố đó, rồi chỉ ra ba việc cần sửa trước, kèm bằng chứng.
 
@@ -34,20 +34,20 @@ Một báo cáo gói gọn trong một trang. Dưới đây là báo cáo của 
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Needs fixing · 3 high risk, 1 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
+Needs fixing · 1 high risk, 3 low risk · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 
-Fix first: Script repetition
+Fix first: Mass-production patterns
 
 ## Fix these first
 
-1. Script repetition (High risk, measured): 12 of 12 scripts read like another one with
+1. Mass-production patterns (High risk, measured): Space uploads out ...
+   - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
+2. Script repetition (Low risk, measured): 12 of 12 scripts read like another one with
    the subject swapped. Write each script from its own research instead
    of filling a fixed outline. Start with the pairs listed as evidence.
    - "Top 7 Facts About Venus ..." and "Top 10 Facts About Mars ..."
      (100% of masked 5-word sequences are shared)
-2. Title templating (High risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
-3. Mass-production patterns (High risk, measured): Space uploads out ...
-   - "Top 7 Facts About Venus ..." (published 4 min after "Top 10 Facts About Mars ...")
+3. Title templating (Low risk, measured): 12 of 12 recent titles share one template. Give each video its own question or claim ...
 ```
 
 Bạn có thể tự thử, không cần mạng:
@@ -123,7 +123,7 @@ Tiêu đề lấy từ dòng hoặc heading đầu tiên của kịch bản (`--
 | Bước | Chạy khi | Rủi ro cao khi |
 |---|---|---|
 | Ý tưởng | bạn đưa `--idea` hoặc `--vs <video cạnh tranh>` (hoặc có `pitch.yaml`) | không bao giờ chỉ vì thiếu dữ liệu; ý tưởng hoặc điểm hơn còn mơ hồ là rủi ro thấp |
-| Kịch bản | có kịch bản | kịch bản đọc nguyên văn một nguồn được trích, đóng vai bác sĩ hoặc luật sư, hoặc là kịch bản cũ chỉ thay chủ đề (`--previous scripts/`, hoặc các video của chính kênh khi kiểm tra link không công khai) |
+| Kịch bản | có kịch bản | kịch bản đọc nguyên văn một nguồn được trích, hoặc đóng vai bác sĩ hoặc luật sư. Kịch bản cũ chỉ thay chủ đề (`--previous scripts/`, hoặc các video của chính kênh khi kiểm tra link không công khai) là rủi ro thấp cho tới khi được hiệu chỉnh |
 | Bản dựng | bạn nêu thông tin về video (hoặc có `manifest.yaml`) | giọng nói hoặc gương mặt của người thật bị nhái khi chưa được cho phép, tư liệu bên ngoài không có giấy phép, hoặc nội dung tổng hợp trông như thật mà không khai báo |
 
 Khi bạn nêu tên kênh (`--channel @handle`, hoặc `channel.handle` trong `unslop.config.yaml`), bản nháp trên máy còn được so với các video gần đây của bạn: cùng một dàn ý chỉ thay chủ đề là rủi ro thấp, và chỉ thành rủi ro cao khi đã có hiệu chỉnh ủng hộ. Kịch bản cũng được đối chiếu với tiêu đề: tiêu đề "Top 10" mà kịch bản chỉ có bảy mục đánh số, hoặc tiêu đề nhắc tới điều kịch bản không hề nói, là rủi ro thấp. Khi có kịch bản, bản nháp còn được so với các video cạnh tranh cùng chủ đề: những link `--vs` bạn đưa, hoặc nếu không có thì các video dài đứng đầu từ kênh khác mà trang tìm kiếm công khai của YouTube trả về cho tiêu đề đó (`--no-search` hoặc `fetch.search: false` để tắt). Kịch bản đọc nguyên văn lời dẫn của đối thủ là rủi ro thấp. Các đoạn trong ngoặc kép, hoặc trên dòng bắt đầu bằng `Quote:` hay `>`, được bỏ qua khi chúng chiếm dưới 40% kịch bản; vượt mức đó thì không bỏ qua đoạn nào. Lượt tìm kiếm gửi tiêu đề bản nháp (lấy từ kịch bản nếu bạn không đưa) tới YouTube từ máy bạn, nên một tiêu đề tạm chưa công bố sẽ rời khỏi máy; dùng `--no-search` hoặc `--vs` nếu điều đó quan trọng với bạn. Đó là một lượt đọc trang công khai giống các lượt đọc kênh không cần key: chạy giãn cách, không bao giờ thử lại, và được ghi trong phần giới hạn của báo cáo. Nếu bản nháp đã đăng trên kênh của bạn và bạn dùng `--channel`, video đã đăng đó không bị loại khỏi phép so dàn ý. Một mục riêng **Ads on this video** cho biết bản nháp có dễ bị giới hạn quảng cáo theo nguyên tắc nội dung phù hợp với nhà quảng cáo của YouTube hay không (hiện chỉ cho tiếng Anh). Đây là phép kiểm tra từ ngữ và chủ đề, không phải dự đoán, và không bao giờ thay đổi kết quả.
@@ -229,9 +229,9 @@ Muốn agent tự chạy gate mà không cần bạn nhắc, hãy dán [examples
 
 ## Tiện ích trình duyệt
 
-![Side panel của Unslop mở cạnh trang một kênh hư cấu: Needs fixing, 4 trong 5 quy tắc đã đo báo lỗi, 3 rủi ro cao và 1 rủi ro thấp, Fix first: Script repetition, rồi các quy tắc đầu tiên kèm kết quả](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
+![Side panel của Unslop mở cạnh trang một kênh hư cấu: Needs fixing, 4 trong 5 quy tắc đã đo báo lỗi, 1 rủi ro cao và 3 rủi ro thấp, Fix first: Mass-production patterns, rồi các quy tắc đầu tiên kèm kết quả](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/extension-panel.png)
 
-Vẫn là lần kiểm tra đó, nhưng chạy trên Chrome, Edge và Firefox, cho lúc bạn không muốn mở terminal. Nút trên thanh công cụ mở side panel (trên Firefox là sidebar). Ở trang kênh hoặc trang video YouTube, nút **Check this channel** chạy kiểm tra ngay trong trình duyệt của bạn. Với cùng dữ liệu, báo cáo khớp với báo cáo của CLI. Tiện ích không đăng bài, không bấm thích, không bình luận, không đăng nhập, và các request do chính tiện ích gửi đi không kèm cookie. Để đọc transcript, tiện ích mở từng video trong mẫu (khoảng 12 video) ở một tab nền, đã tắt tiếng và tạm dừng, mỗi lần một tab, rồi đọc khung "Show transcript" của chính trang đó; tab tự đóng khi đọc xong. Tab đó là một tab bình thường: nếu bạn đang đăng nhập YouTube thì tab dùng phiên đăng nhập của bạn, và có thể thêm các video đó vào lịch sử xem hoặc được tính là một lượt xem, giống như khi bạn tự mở. Transcript đọc theo cách này chỉ đưa tín hiệu kịch bản lặp lại lên tối đa Rủi ro thấp, giống CLI.
+Vẫn là lần kiểm tra đó, nhưng chạy trên Chrome, Edge và Firefox, cho lúc bạn không muốn mở terminal. Nút trên thanh công cụ mở side panel (trên Firefox là sidebar). Ở trang kênh hoặc trang video YouTube, nút **Check this channel** chạy kiểm tra ngay trong trình duyệt của bạn. Với cùng dữ liệu, báo cáo khớp với báo cáo của CLI. Tiện ích không đăng bài, không bấm thích, không bình luận, không đăng nhập, và các request do chính tiện ích gửi đi không kèm cookie. Để đọc transcript, tiện ích mở từng video trong mẫu (khoảng 12 video) ở một tab nền, đã tắt tiếng và tạm dừng, mỗi lần một tab, rồi đọc khung "Show transcript" của chính trang đó; tab tự đóng khi đọc xong. Tab đó là một tab bình thường: nếu bạn đang đăng nhập YouTube thì tab dùng phiên đăng nhập của bạn, và có thể thêm các video đó vào lịch sử xem hoặc được tính là một lượt xem, giống như khi bạn tự mở. Kịch bản lặp lại tối đa là Rủi ro thấp, giống CLI, cho tới khi được hiệu chỉnh.
 
 Không có gì được tải lên. Không cần tài khoản, không có telemetry. YouTube Data API key là tùy chọn, lưu ở trang options của tiện ích. Key chỉ nằm trong local storage của tiện ích và chỉ được gửi tới API chính thức, giống như `YOUTUBE_API_KEY` của CLI. Để trống thì tiện ích đọc các trang công khai. YouTube từ chối các yêu cầu "trang tiếp theo" (toàn bộ lịch sử video và bình luận) khi chúng đến từ trang của tiện ích, nên tiện ích gửi vài yêu cầu đó từ một tab youtube.com bạn đang mở, qua một đoạn script nhỏ trên các trang youtube.com: cùng yêu cầu, nguồn gửi đúng là của YouTube, không kèm cookie, không đổi header nào. Nếu chưa mở tab youtube.com nào, hoặc tab đó được mở trước khi bạn cài hay cập nhật tiện ích, báo cáo sẽ nói rõ và nhắc bạn mở hoặc tải lại tab. **Clear data** xóa key, báo cáo đã lưu và cache. **Download Markdown** và **Download JSON** lưu báo cáo theo đúng hai định dạng của CLI.
 

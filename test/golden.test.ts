@@ -51,3 +51,10 @@ for (const c of load("allowed").filter((x) => x.kind === "cut")) {
     assert.ok(!r.topFixes.some((f) => f.signalId.startsWith("note.")));
   });
 }
+
+// Only calibrated rules checked by code can be High risk (#107): over every golden channel case, allowed or not.
+for (const c of [...load("allowed"), ...load("not-allowed")].filter((x) => x.kind === "channel")) {
+  test(`golden ${c.id}: only rules backed by calibration or taken from the policy text are High risk`, () => {
+    for (const s of auditChannel(c.snapshot!).signals.filter((x) => x.severity === "high")) assert.ok(s.calibration === "backed" || s.calibration === "policy-rule", `${s.id} is High risk with calibration ${s.calibration ?? "none"}`);
+  });
+}

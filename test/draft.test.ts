@@ -138,14 +138,15 @@ test("no links and no table: sources Not checked with the note, and the note nev
   assert.equal(factual.verdict, "No flags");
 });
 
-test("a script that repeats an earlier one with the subject swapped is High risk, as today (#84 test 5)", () => {
+test("a script that repeats an earlier one with the subject swapped is Low risk until calibration backs the rule (#84 test 5)", () => {
   const prev = tmp();
   const swapped = PARAS.map((p) => p.replace(/Vell/g, "Orrin").replace(/keeper/g, "warden").replace(/clocks?/g, "bell"));
   writeFileSync(join(prev, "orrin.md"), `# Old\n\n${swapped.join("\n\n")}\n`);
   const r = run(folderWith({ "script.md": `# ${TITLE}\n\n${PARAS.join("\n\n")}\n` }), { previousDir: prev });
-  assert.equal(check(r, "script.repetition")!.status, "block");
+  assert.equal(check(r, "script.repetition")!.status, "warn");
   assert.equal(r.verdict, "Needs fixing");
-  assert.ok(r.counts.high > 0);
+  assert.equal(r.counts.high, 0);
+  assert.ok(r.counts.low > 0);
 });
 
 const ALL: Declarations = { voice: "ai", presenter: "none", footage: "stock", aiLabel: "on" };
@@ -283,7 +284,7 @@ test("target detection: channels stay channel checks, local paths are drafts, fl
   await assert.rejects(detectTarget("./no/such/folder", "draft", fetcher), /Not found/);
 });
 
-test("an unlisted link whose captions repeat a published script is High risk; a refusal is not readable, with no retry (#84 test 10)", async () => {
+test("an unlisted link whose captions repeat a published script is Low risk; a refusal is not readable, with no retry (#84 test 10)", async () => {
   const { fetcher } = linkStub();
   const link = `https://youtu.be/${DRAFT_ID}`;
   const detected = await detectTarget(link, undefined, fetcher);
@@ -291,10 +292,10 @@ test("an unlisted link whose captions repeat a published script is High risk; a 
   assert.equal(r.inputs.link, link);
   assert.deepEqual(r.inputs.title, { value: TITLE, from: "video page" });
   assert.equal(r.inputs.script, `captions of ${DRAFT_ID}`);
-  assert.equal(check(r, "script.repetition")!.status, "block");
+  assert.equal(check(r, "script.repetition")!.status, "warn");
   assert.equal(check(r, "script.repetition")!.evidence[0]!.ref, pid(0));
   assert.equal(r.verdict, "Needs fixing");
-  assert.ok(r.counts.high > 0);
+  assert.ok(r.counts.low > 0);
   assert.match(r.limits.join(" "), /read from its public page on this machine/);
   // Caption times come through (#92): the draft's segments are not estimated, and the fix names the published video.
   assert.ok(r.segments!.length && r.segments!.every((s) => !s.estimated));
@@ -315,7 +316,7 @@ test("an unlisted link with captions served only to a browser is read through th
   const browser = { read: async () => ({ text: PARAS.join(" ") }), close: async () => {} };
   const on = await draftCheck({ target: link, page, fetcher: locked.fetcher, images: async () => null, channel: { ...offline, noBrowser: false, openBrowser: async () => browser } });
   assert.equal(on.inputs.script, `captions of ${DRAFT_ID}`);
-  assert.equal(check(on, "script.repetition")!.status, "block");
+  assert.equal(check(on, "script.repetition")!.status, "warn");
 
   const none = linkStub({ draftTracks: "none" });
   const fresh = await draftCheck({ target: link, page: (await detectTarget(link, undefined, none.fetcher)).page, fetcher: none.fetcher, images: async () => null, channel: offline });

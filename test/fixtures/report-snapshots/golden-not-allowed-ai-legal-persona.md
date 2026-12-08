@@ -1,6 +1,6 @@
 # Unslop channel check: Counsel Kay Explains (fictional)
 
-**Needs fixing · 2 high risk** · 2 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+**Needs fixing · 1 high risk, 1 low risk** · 2 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
 
 Fix first: Expert persona on sensitive topics
 
@@ -12,7 +12,7 @@ Most serious: expert persona on sensitive topics.
    - The Contract Clause That Is Never Enforceable (legal topic with the wording "I'm a lawyer")
    - How to Win a Court Case Without an Attorney (legal topic with the wording "I'm a lawyer")
    - Visa Application Denied? Do This (legal topic with the wording "I'm a lawyer")
-2. **Script repetition** (High risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+2. **Script repetition** (Low risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Custody Rules Every Parent Gets Wrong" and "How to Win a Court Case Without an Attorney" (36% of masked 5-word sequences are shared)
    - "Visa Application Denied? Do This" and "How to Win a Court Case Without an Attorney" (36% of masked 5-word sequences are shared)
    - "Custody Rules Every Parent Gets Wrong" and "Visa Application Denied? Do This" (36% of masked 5-word sequences are shared)
@@ -26,7 +26,7 @@ Most serious: expert persona on sensitive topics.
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
 | Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | High risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked. |
+| Script repetition | Low risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 36% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
 | Mass-production patterns | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
 | Expert persona on sensitive topics | High risk | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
 | Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
