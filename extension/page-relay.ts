@@ -31,6 +31,8 @@ const page: PageDeps = {
   press: pressShowTranscript,
   rows: readPanel,
   gate: () => document.querySelector("ytd-player-error-message-renderer, yt-playability-error-supported-renderers, #player .ytp-error")?.textContent ?? undefined,
+  // The first load's inline scripts carry the player data; the panel opens each video as a fresh page.
+  listsTranscript: () => [...document.scripts].some((s) => !s.src && /"captionTracks"|"getTranscriptEndpoint"/.test(s.textContent ?? "")),
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   now: () => Date.now(),
 };

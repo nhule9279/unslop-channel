@@ -18,7 +18,7 @@ import { Refused } from "./ingest/pages.ts";
 import { isTemplatePair } from "./checks/titles.ts";
 import { hashDistance } from "./phash.ts";
 import { attachTranscripts, loadSnapshot, readTextDir, readTextFile, type Cue } from "./ingest/files.ts";
-import { fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
+import { captionsOf, fetchWatchPage, type WatchPage } from "./ingest/watch.ts";
 import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
 import { attachFetchedTranscripts, cuesToText, readCaptionCues, type TranscriptOptions } from "./ingest/transcripts.ts";
@@ -294,7 +294,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
     refused = e instanceof Error ? e.message : String(e);
   }
   // Captions YouTube serves only to a browser are read the way a channel check reads them.
-  if (!captions && !refused && page.captionTracks.length) {
+  if (!captions && !refused && captionsOf(page) !== "none") {
     try {
       const one: ChannelSnapshot = { channel: { id: page.channelId ?? "", title: page.channelId ?? "", url: "" }, source: "public-pages", videos: [{ id: page.id, title: page.title ?? page.id }] };
       const read = await attachFetchedTranscripts(one, pages, {
@@ -315,7 +315,7 @@ async function draftFromLink(input: DraftCheckInput, page: WatchPage, config: Co
   }
   const noScript: Msg = refused
     ? { key: "link.captions.refused", params: { why: refused } }
-    : !page.captionTracks.length
+    : captionsOf(page) === "none"
       ? { key: "link.captions.none" }
       : config.fetch.browser && !reads.noBrowser
         ? browserFailed

@@ -5,7 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerTranscript, isWatchUrl, TRANSCRIPT_TYPE, type PageDeps } from "../extension/transcript-page-core.ts";
-import { openTabReader, TAB_REFUSAL, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
+import { openTabReader, TAB_REFUSAL, tabTranscriptOptions, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
+import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
+import type { ChannelSnapshot } from "../src/types.ts";
 import { NO_BUTTON } from "../src/ingest/transcript-panel.ts";
 
 const ME = { id: "ext-id" };
@@ -29,6 +31,7 @@ function page(over: Partial<PageDeps> & { readyAfter?: number; rowsAfter?: numbe
     },
     rows: () => (clock >= (over.rowsAfter ?? 0) ? ROWS : []),
     gate: () => undefined,
+    listsTranscript: () => false,
     sleep: async (ms) => {
       clock += ms;
     },
@@ -66,6 +69,13 @@ test("content script: a gate on the video page is never 'no captions'; a bot che
   const bot = page({ press: async () => false, gate: () => "Sign in to confirm you're not a bot" });
   const stop = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", bot.deps);
   assert.ok(stop && "reason" in stop && /verification/.test(stop.reason), JSON.stringify(stop));
+});
+
+test("content script: a page whose own data lists captions but shows no button (a hidden tab in Firefox) is never 'no captions'", async () => {
+  const listed = page({ press: async () => false, listsTranscript: () => true });
+  const a = await answerTranscript({ type: TRANSCRIPT_TYPE }, ME, "ext-id", listed.deps);
+  assert.ok(a && "reason" in a && a.reason !== NO_BUTTON, JSON.stringify(a));
+  assert.doesNotMatch((a as { reason: string }).reason, /consent|verification/i, "one undrawn page does not stop the others");
 });
 
 test("content script: no answer for another sender, another message or a page that is not a video", async () => {
@@ -191,4 +201,48 @@ test("disclosure: the panel says before the check that videos open in background
   const text = html.slice(note).replace(/\s+/g, " ");
   assert.match(text, /background tab/);
   assert.match(text, /watch history/);
+});
+
+test("tab reader: a new tab that shows no URL yet as complete (Firefox, no tabs permission) is waited for", async () => {
+  let gets = 0;
+  const t = tabs(() => ({ rows: ROWS }), { url: () => (gets <= 4 ? undefined : WATCH) });
+  const get = t.api.tabs.get;
+  t.api.tabs.get = async (id) => {
+    gets++;
+    return get(id);
+  };
+  const got = await openTabReader(t.api, { isCurrent: () => true, sleep: t.sleep, now: t.now }).read("abcdefghijk");
+  assert.equal(got.reason, undefined, String(got.reason));
+  assert.ok(got.text);
+  assert.equal(t.open.size, 0);
+});
+
+test("tab reader: a new tab that still shows about:blank as complete (Firefox) is waited for, not taken for a consent page", async () => {
+  let gets = 0;
+  const t = tabs(() => ({ rows: ROWS }), {
+    url: () => (gets <= 2 ? "about:blank" : WATCH),
+  });
+  const get = t.api.tabs.get;
+  t.api.tabs.get = async (id) => {
+    gets++;
+    return get(id);
+  };
+  const got = await openTabReader(t.api, { isCurrent: () => true, sleep: t.sleep, now: t.now }).read("abcdefghijk");
+  assert.equal(got.reason, undefined, String(got.reason));
+  assert.ok(got.text);
+  assert.ok(gets >= 3, "it kept polling past about:blank");
+  assert.equal(t.open.size, 0);
+});
+
+test("Firefox opens no video tab and says plainly that it does not read transcripts; no video counts as having no captions", async () => {
+  const opened: string[] = [];
+  const reader = { read: async (id: string) => (opened.push(id), { reason: "x" }), close: async () => {} };
+  const snap: ChannelSnapshot = { channel: { id: "UCfictional0000000000000", title: "Tidepool Atlas" }, source: "public-pages", videos: Array.from({ length: 6 }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`, title: `Story ${i}` })) };
+  const out = await attachFetchedTranscripts(snap, async () => ({ ok: false, status: 404, text: async () => "" }), { ...tabTranscriptOptions(reader, 6, () => {}, false), cache: false });
+  assert.deepEqual(opened, []);
+  assert.equal(out.videos.filter((v) => v.transcriptStatus === "no-captions").length, 0);
+  assert.match(out.notes!.at(-1)!, /Firefox does not read transcripts yet/);
+  assert.match(out.notes!.at(-1)!, /Chrome/);
+  // Chrome and Edge still read them in a background tab.
+  assert.equal(tabTranscriptOptions(reader, 6, () => {}).browser, true);
 });

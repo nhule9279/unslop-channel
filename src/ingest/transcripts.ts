@@ -2,7 +2,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import { cacheGet, cachePut } from "../platform.ts";
 import type { Cue } from "./files.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
-import { fetchWatchPage, type WatchPage } from "./watch.ts";
+import { captionsOf, fetchWatchPage, type WatchPage } from "./watch.ts";
 import { NO_BUTTON, pressShowTranscript, readPanel, type PanelRow } from "./transcript-panel.ts";
 
 /**
@@ -224,6 +224,8 @@ export interface TranscriptOptions {
   direct: boolean;
   /** Fall back to the installed Chrome. */
   browser: boolean;
+  /** Why the browser route is off, when the caller knows better than "turned off". */
+  offReason?: string;
   show?: boolean;
   /** For tests, and for the browser extension's background-tab reader (#127). */
   openBrowser?: typeof openBrowser;
@@ -280,7 +282,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
       try {
         const page = await fetchWatchPage(pages, v.id);
         // A page that could not be read says nothing about captions: leave it to the browser, never call it "no captions".
-        if (page) v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
+        if (page) v.captions = captionsOf(page);
         const cues = page && v.captions === "open" ? await readCaptionCues(pages, page) : undefined;
         const text = cues ? clean(cues.map((c) => c.text).join(" ")) : undefined;
         if (usable(text)) {
@@ -301,7 +303,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
       counts.none++;
     } else forBrowser.push(v);
   }
-  if (forBrowser.length && !opts.browser) for (const v of forBrowser) fail(v, "YouTube serves these captions only to a browser, and the browser route is turned off");
+  if (forBrowser.length && !opts.browser) for (const v of forBrowser) fail(v, opts.offReason ?? "YouTube serves these captions only to a browser, and the browser route is turned off");
   else if (forBrowser.length) {
     opts.onProgress?.(opts.browserStart ?? "Opening Chrome (hidden, temporary profile) to read transcripts");
     const reader = await (opts.openBrowser ?? openBrowser)({ show: opts.show });

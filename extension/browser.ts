@@ -56,6 +56,11 @@ export function extensionApi(scope: Scope = globalThis as Scope): ExtensionApi {
   throw new Error("Extension APIs are not available");
 }
 
+/** Chrome and Edge draw a video page in a background tab; Firefox does not, so it cannot read transcripts there (#127). */
+export function readsTranscriptTabs(api: ExtensionApi): boolean {
+  return !api.sidebarAction;
+}
+
 /**
  * Chrome and Edge open the side panel from the toolbar button.
  * Firefox has no sidePanel API: the same click opens the sidebar.

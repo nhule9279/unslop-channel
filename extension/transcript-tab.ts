@@ -40,6 +40,8 @@ export interface TabReaderOptions {
 }
 
 const TICK_MS = 250;
+/** How long a finished tab may show no URL (Firefox's first about:blank) before it counts as a page off youtube.com. */
+const BLANK_GRACE_MS = 4_000;
 const NO_RECEIVER = /receiving end does not exist|could not establish connection/i;
 
 export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReader {
@@ -54,10 +56,19 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
   /** Wait until the tab has loaded. False when the time runs out or the check stops. */
   async function loaded(tabId: number): Promise<{ url?: string } | string> {
     const by = now() + loadMs;
+    let blankSince: number | undefined;
     for (;;) {
       if (!opts.isCurrent()) return STOPPED;
       const tab = await api.tabs.get(tabId);
-      if (tab.status === "complete") return tab;
+      if (tab.status === "complete") {
+        // Firefox reports a new tab as complete on about:blank before it starts loading the video page.
+        // Without the "tabs" permission that URL reads as missing, like a page off youtube.com. So a
+        // missing or blank URL only counts once it has stayed that way for BLANK_GRACE_MS.
+        const blank = !tab.url || tab.url === "about:blank";
+        if (!blank) return tab;
+        blankSince ??= now();
+        if (now() - blankSince >= BLANK_GRACE_MS) return tab;
+      } else blankSince = undefined;
       if (now() >= by) return "the video page did not finish loading";
       await sleep(TICK_MS);
     }
@@ -134,8 +145,24 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
   };
 }
 
-/** How the panel asks attachFetchedTranscripts to use the tab reader: one tab, no retry, stop at a refusal. */
-export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void): TranscriptOptions {
+/** Firefox does not draw a video page in a background tab, so the page never shows its transcript button. */
+export const FIREFOX_NO_TRANSCRIPTS = "Firefox does not read transcripts yet: it does not draw a video page in a background tab, so the page never shows its transcript button";
+
+/**
+ * How the panel asks attachFetchedTranscripts to use the tab reader: one tab, no retry, stop at a refusal.
+ * readsTabs is false in Firefox: no tab is opened and the report says why the transcripts are missing.
+ */
+export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void, readsTabs = true): TranscriptOptions {
+  if (!readsTabs)
+    return {
+      sample,
+      cache: true,
+      direct: false,
+      browser: false,
+      offReason: FIREFOX_NO_TRANSCRIPTS,
+      failedHint: "Run the check in Chrome or Edge, or check the channel with the command line tool and your own transcript files.",
+      onProgress,
+    };
   return {
     sample,
     cache: true,

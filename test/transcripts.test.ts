@@ -313,3 +313,19 @@ test("one-tab reading: one page at a time, no retry, a refusal stops the rest, a
   assert.match(snap.notes!.join(" "), /read from the video page in a background tab/);
   assert.match(snap.notes!.join(" "), /reading stopped after YouTube refused/);
 });
+
+test("a watch page that does not play (a sign-in or bot check) says nothing about captions: the video goes to the browser, not to no captions", async () => {
+  // The shape a signed-out request can get instead of the video: the details are there, the captions are not.
+  const blocked = `<html><script>var ytInitialPlayerResponse = ${JSON.stringify({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm that this is not automated" }, videoDetails: { videoId: "x", lengthSeconds: "60" } })};</script></html>`;
+  const pages = async () => ({ ok: true, status: 200, text: async () => blocked });
+  const log: string[] = [];
+  const snap = await attachFetchedTranscripts(snapshot(4), pages, { ...base, sample: 4, openBrowser: reader((id) => ({ text: script(Number(id.slice(3))) }), log) });
+  assert.equal(snap.videos.filter((v) => v.transcriptStatus === "no-captions").length, 0);
+  assert.ok(snap.videos.every((v) => v.transcriptSource === "browser"));
+  assert.ok(snap.videos.every((v) => v.captions === undefined));
+
+  // A page that plays and lists no track is still a video without captions.
+  const plays = `<html><script>var ytInitialPlayerResponse = ${JSON.stringify({ playabilityStatus: { status: "OK" }, videoDetails: { videoId: "x", lengthSeconds: "60" } })};</script></html>`;
+  const none = await attachFetchedTranscripts(snapshot(4), async () => ({ ok: true, status: 200, text: async () => plays }), { ...base, sample: 4, openBrowser: async () => assert.fail("no browser needed") });
+  assert.equal(none.videos.filter((v) => v.transcriptStatus === "no-captions").length, 4);
+});
