@@ -8,7 +8,8 @@ import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage } from "
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
-import { cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
+import { cacheStorageKey, cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
+import { runGuard } from "./run-guard.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
 
 // Called by the unpacked-extension test from this extension page.
@@ -24,9 +25,19 @@ Object.assign(globalThis, { unslopPanel });
 const cacheMemory = new Map<string, string>();
 
 const cacheWrites = cacheWriter(extensionApi);
+const runs = runGuard();
+// Set while a check runs. After Clear data it reports false, and that check's
+// cache writes are dropped, so they cannot bring the cleared cache back.
+let runIsCurrent: () => boolean = () => true;
 
 configurePlatform({
-  cache: memoryCache(cacheMemory, cacheWrites.persist),
+  cache: memoryCache(cacheMemory, (kind, id, text) => {
+    if (!runIsCurrent()) {
+      cacheMemory.delete(cacheStorageKey(kind, id));
+      return;
+    }
+    cacheWrites.persist(kind, id, text);
+  }),
   loadWebpWasm,
 });
 
@@ -109,6 +120,8 @@ function boot(): void {
 
   clearBtn.addEventListener("click", () => {
     if (!confirm("Clear the saved API key, report and cache from this browser?")) return;
+    // A check still running must not save its report after the clear.
+    runs.invalidate();
     void clearExtensionData(extensionApi(), cacheMemory, cacheWrites.settled)
       .then(() => {
         clearReportView();
@@ -121,6 +134,8 @@ function boot(): void {
 
   const checkChannel = async (): Promise<void> => {
     checking = true;
+    const current = runs.start();
+    runIsCurrent = current;
     try {
       checkBtn.disabled = true;
       setStatus("Checking channel...", "loading");
@@ -139,6 +154,12 @@ function boot(): void {
       setStatus("Analyzing...", "loading");
       const report = await auditChannel(snapshot);
       const saved: StoredReport = { ref, markdown: render(report, "md"), json: render(report, "json") };
+      if (!current()) {
+        setStatus("Check stopped: the data was cleared while it ran.", "");
+        checking = false;
+        await refreshPage();
+        return;
+      }
       try {
         await extensionApi().storage.local.set({ [LAST_REPORT_KEY]: saved });
       } catch {
