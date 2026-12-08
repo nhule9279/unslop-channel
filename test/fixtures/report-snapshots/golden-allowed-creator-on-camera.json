@@ -1,0 +1,107 @@
+{
+  "tool": "unslop-channel",
+  "version": "<version>",
+  "type": "video-gate",
+  "stage": "cut",
+  "draft": "creator-on-camera",
+  "result": "pass",
+  "verdict": "No flags",
+  "checks": [
+    {
+      "id": "cut.reuse",
+      "title": "Share of reused footage",
+      "kind": "measured",
+      "status": "pass",
+      "message": "0% of the running time is stock or third-party footage with no narration, commentary or substantive editing of your own (10% is outside footage in total).",
+      "evidence": [],
+      "metrics": {
+        "reusedShare": 0,
+        "outsideShare": 0.1,
+        "totalSeconds": 600
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.rights",
+      "title": "Rights to outside material",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "Every outside segment has a license recorded.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.likeness",
+      "title": "No generated likeness of a real person",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "Real-person likeness: none.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.disclosure",
+      "title": "Synthetic content disclosure",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "No realistic synthetic content declared.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.voice",
+      "title": "The channel's own voice",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Voice: human.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.look",
+      "title": "The channel's own look",
+      "kind": "measured",
+      "status": "pass",
+      "message": "The cut follows the channel's style guide.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.approvals",
+      "title": "Recorded human sign-offs",
+      "kind": "measured",
+      "status": "info",
+      "message": "No sign-offs recorded. A dated approval at each stage is the simplest proof that a person is accountable for the video.",
+      "evidence": [],
+      "metrics": {
+        "approvals": 0
+      },
+      "verdict": "Info"
+    }
+  ],
+  "judgments": [
+    {
+      "id": "cut-picture-matches-narration",
+      "title": "Does the picture say what the narration says?",
+      "policyArea": "Educational or creative value",
+      "question": "Sample at least one frame per second. Do on-screen numbers, labels and charts appear in the source table, and does each image show what the narration is saying at that moment?"
+    },
+    {
+      "id": "cut-no-real-likeness",
+      "title": "No generated likeness of a real person",
+      "policyArea": "Disclosing use of GenAI content",
+      "question": "Look at the frames again: did a generated face or voice of a real person slip in?"
+    },
+    {
+      "id": "cut-own-voice-and-look",
+      "title": "Does it look and sound like this channel?",
+      "policyArea": "Generic or Repetitive Content",
+      "question": "Does the narration use the channel's own directed voice and the visuals its own style, or default stock choices any channel could have?"
+    }
+  ],
+  "topFixes": [],
+  "limits": [
+    "\"No flags\" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.",
+    "3 judgment item(s) still need a reviewer who did not make this draft."
+  ]
+}

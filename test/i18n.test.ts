@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { en, format, LANGS, paramsOf, parseLang, percent, number, date, PROMISE_WORDS, translator, vi, type MsgKey } from "../src/i18n.ts";
+import { markdownToHtml } from "../src/report.ts";
+
+const keys = Object.keys(en) as MsgKey[];
+
+// Spec test 2. Marked todo until the Vietnamese catalog lands (plan step 3); it must then pass with no todo.
+test("every English key has a Vietnamese entry with the same parameters", { todo: "vi catalog is written in plan step 3" }, () => {
+  const missing = keys.filter((k) => vi[k] === undefined);
+  assert.deepEqual(missing, []);
+  for (const k of keys) assert.deepEqual(paramsOf(vi[k]!).sort(), paramsOf(en[k]).sort(), k);
+});
+
+test("Vietnamese entries that exist use the same parameters as English", () => {
+  for (const k of keys) if (vi[k] !== undefined) assert.deepEqual(paramsOf(vi[k]!).sort(), paramsOf(en[k]).sort(), k);
+});
+
+test("verdicts use the wording the maintainer chose", () => {
+  const { t } = translator("vi");
+  assert.deepEqual([t("verdict.noFlags"), t("verdict.fixFirst"), t("verdict.stop")], ["Chưa thấy lỗi", "Cần sửa", "Dừng lại"]);
+});
+
+// Spec test 5.
+test("numbers and shares follow the reader's format", () => {
+  assert.equal(percent(0.035, "vi", 1), "3,5%");
+  assert.equal(percent(0.035, "en", 1), "3.5%");
+  assert.equal(number(1200, "vi"), "1.200");
+  assert.equal(number(1200, "en"), "1,200");
+  assert.equal(number(-1234567.5, "vi"), "-1.234.567,5");
+  assert.equal(percent(0.4, "en"), "40%");
+  assert.equal(date("2026-12-07T10:00:00Z", "vi"), "07/12/2026");
+  assert.equal(date("2026-12-07", "en"), "2026-12-07");
+});
+
+test("templates fill parameters and pick a form by count", () => {
+  assert.equal(format("{n|# video|# videos} from {who}", { n: 1, who: "x" }), "1 video from x");
+  assert.equal(format("{n|# video|# videos}", { n: 1200 }, "en"), "1,200 videos");
+  assert.equal(format("{n|# video|# video}", { n: 1200 }, "vi"), "1.200 video");
+  assert.equal(format("left {alone}", {}), "left {alone}");
+  assert.deepEqual(paramsOf("{a} and {n|# x|# xs} and {a}"), ["a", "n"]);
+});
+
+test("a missing Vietnamese entry falls back to English, never to an empty string", () => {
+  const missing = keys.find((k) => vi[k] === undefined);
+  if (missing) assert.equal(translator("vi").t(missing), en[missing]);
+});
+
+// Spec test 6.
+test("an unknown language is an English error that lists the supported ones", () => {
+  assert.equal(parseLang(undefined), "en");
+  assert.equal(parseLang("VI"), "vi");
+  assert.throws(() => parseLang("fr"), /Unknown report language "fr"\. Supported: en, vi\./);
+  assert.deepEqual([...LANGS], ["en", "vi"]);
+});
+
+// Spec test 7.
+test("no catalog uses promise wording", () => {
+  for (const lang of LANGS) {
+    const { t } = translator(lang);
+    for (const k of keys) assert.doesNotMatch(t(k), PROMISE_WORDS[lang], `${lang} ${k}`);
+  }
+});
+
+test("result cells are coloured by verdict in either language", () => {
+  const html = (cell: string) => markdownToHtml(`| Rule | Result |\n|---|---|\n| a | ${cell} |`, "t");
+  assert.match(html("Fix first"), /<td class="warn">Fix first/);
+  assert.match(html("Cần sửa"), /<td class="warn">Cần sửa/);
+  assert.match(html("Dừng lại"), /<td class="block">/);
+  assert.match(html("Chưa thấy lỗi"), /<td class="pass">/);
+});
