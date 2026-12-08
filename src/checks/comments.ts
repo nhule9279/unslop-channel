@@ -1,18 +1,17 @@
 import type { Config } from "../config.ts";
 import type { Evidence, CheckResult, Video } from "../types.ts";
 import { levelFromStrength, round, strengthFromRatio } from "../text.ts";
+import { tr, type MsgKey } from "../i18n.ts";
 
 export const VIEWER_COMPLAINTS_ID = "viewer-complaints";
+
+const KIND_KEY: Record<string, MsgKey> = { "made by AI": "comments.kind.ai", "reuploaded or copied": "comments.kind.reupload", "the same every time": "comments.kind.same", "misleading title": "comments.kind.misleading" };
 
 /**
  * What viewers complain about, grouped by the policy area the complaint points at.
  * These are viewers' words, not proof: a comment that says "AI voice" does not make
  * the voice AI, and an AI voice is not against any policy by itself.
  */
-import { tr, type MsgKey } from "../i18n.ts";
-
-const KIND_KEY: Record<string, MsgKey> = { "made by AI": "comments.kind.ai", "reuploaded or copied": "comments.kind.reupload", "the same every time": "comments.kind.same", "misleading title": "comments.kind.misleading" };
-
 export const COMPLAINTS: Record<string, RegExp> = {
   "made by AI": /\b(ai[- ]?(voice|voiceover|generated|slop|narrat\w+|script|videos?|content|garbage|made|art|images?|channel)|(made|written|generated|narrated|voiced|created) (by|with|using) (an? )?ai|chat ?gpt|text[- ]to[- ]speech|tts voice|robot(ic)? voice)\b/i,
   "reuploaded or copied": /\b(re-?upload(ed|s|ing)?|stolen (video|content|footage|from)|stole (this|the|it)|rip(ped)?[- ]?off|copied (from|this|the)|plagiari[sz]\w+|same (footage|clips?) (again|as)|credit the (original|creator|owner))\b/i,
