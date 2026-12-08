@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { en, format, LANGS, paramsOf, parseLang, percent, number, date, PROMISE_WORDS, translator, vi, type MsgKey } from "../src/i18n.ts";
 import { markdownToHtml } from "../src/report.ts";
+import { CALIBRATION, CALIBRATION_LABEL, DEFAULT_CONFIG } from "../src/config.ts";
+import { explanationMarkdown, explanations } from "../src/explain.ts";
+import { GATE_JUDGMENTS, gateJudgments } from "../src/judgments.ts";
 
 const keys = Object.keys(en) as MsgKey[];
 
@@ -88,4 +91,19 @@ test("a channel report built in Vietnamese has the same result and shows the Vie
   assert.deepEqual(viR.signals.map((s) => [s.id, s.level]), enR.signals.map((s) => [s.id, s.level]));
   assert.match(channelReportMarkdown(viR, "vi"), /\*\*Dừng lại\*\*/);
   assert.match(renderChannelHtml(viR, { lang: "vi", date: "2026-01-01" }), /<html lang="vi">/);
+});
+
+// Calibration labels and notes live in the config and, for translation, in the catalog: the English copies must agree.
+test("calibration labels and notes in the catalog match the config (#98)", () => {
+  const KEY: Record<string, string> = { backed: "calib.backed", early: "calib.early", "policy-rule": "calib.policyRule", "not-yet": "calib.notYet", "being-calibrated": "calib.beingCalibrated" };
+  for (const [label, text] of Object.entries(CALIBRATION_LABEL)) assert.equal((en as Record<string, string>)[KEY[label]!], text, label);
+  for (const [id, c] of Object.entries(CALIBRATION)) assert.equal((en as Record<string, string>)[`calibNote.${id}`], c.note, id);
+});
+
+test("explain text and gate judgments come from the catalog, with English unchanged (#98)", () => {
+  assert.equal(GATE_JUDGMENTS.pitch![1]!.title, "Swap test");
+  assert.deepEqual(gateJudgments("vi").pitch!.map((j) => j.id), GATE_JUDGMENTS.pitch!.map((j) => j.id));
+  const e = explanations(DEFAULT_CONFIG).find((x) => x.id === "mass-production")!;
+  assert.match(e.calibration!, /^Backed by calibration\. Flagged demonetized/);
+  assert.match(explanationMarkdown(e), /\nType: measured\nPolicy area: /);
 });
