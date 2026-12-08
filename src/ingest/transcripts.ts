@@ -224,6 +224,8 @@ export interface TranscriptOptions {
   direct: boolean;
   /** Fall back to the installed Chrome. */
   browser: boolean;
+  /** Why the browser route is off, when the caller knows better than "turned off". */
+  offReason?: string;
   show?: boolean;
   /** For tests, and for the browser extension's background-tab reader (#127). */
   openBrowser?: typeof openBrowser;
@@ -301,7 +303,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
       counts.none++;
     } else forBrowser.push(v);
   }
-  if (forBrowser.length && !opts.browser) for (const v of forBrowser) fail(v, "YouTube serves these captions only to a browser, and the browser route is turned off");
+  if (forBrowser.length && !opts.browser) for (const v of forBrowser) fail(v, opts.offReason ?? "YouTube serves these captions only to a browser, and the browser route is turned off");
   else if (forBrowser.length) {
     opts.onProgress?.(opts.browserStart ?? "Opening Chrome (hidden, temporary profile) to read transcripts");
     const reader = await (opts.openBrowser ?? openBrowser)({ show: opts.show });

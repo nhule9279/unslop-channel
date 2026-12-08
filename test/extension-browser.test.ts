@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert";
-import { activeTabUrl, extensionApi, installPanelOpener, onActiveTabChange, runtimeUrl, type ExtensionApi } from "../extension/browser.ts";
+import { activeTabUrl, extensionApi, readsTranscriptTabs, installPanelOpener, onActiveTabChange, runtimeUrl, type ExtensionApi } from "../extension/browser.ts";
 
 function chromiumApi(): ExtensionApi & { opened: boolean; behavior?: { openPanelOnActionClick: boolean } } {
   const api = {
@@ -66,6 +66,8 @@ test("firefox is selected when sidebarAction is present, chromium otherwise", ()
   const chromium = chromiumApi();
   assert.equal(extensionApi({ browser: firefox, chrome: chromium }), firefox);
   assert.equal(extensionApi({ chrome: chromium }), chromium);
+  assert.equal(readsTranscriptTabs(firefox), false, "Firefox does not draw a background tab, so it reads no transcripts there");
+  assert.equal(readsTranscriptTabs(chromium), true);
 });
 
 test("active tab url and runtime url come from the wrapper", async () => {

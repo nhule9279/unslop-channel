@@ -145,8 +145,24 @@ export function openTabReader(api: TabApi, opts: TabReaderOptions): BrowserReade
   };
 }
 
-/** How the panel asks attachFetchedTranscripts to use the tab reader: one tab, no retry, stop at a refusal. */
-export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void): TranscriptOptions {
+/** Firefox does not draw a video page in a background tab, so the page never shows its transcript button. */
+export const FIREFOX_NO_TRANSCRIPTS = "Firefox does not read transcripts yet: it does not draw a video page in a background tab, so the page never shows its transcript button";
+
+/**
+ * How the panel asks attachFetchedTranscripts to use the tab reader: one tab, no retry, stop at a refusal.
+ * readsTabs is false in Firefox: no tab is opened and the report says why the transcripts are missing.
+ */
+export function tabTranscriptOptions(reader: BrowserReader, sample: number, onProgress: (message: string) => void, readsTabs = true): TranscriptOptions {
+  if (!readsTabs)
+    return {
+      sample,
+      cache: true,
+      direct: false,
+      browser: false,
+      offReason: FIREFOX_NO_TRANSCRIPTS,
+      failedHint: "Run the check in Chrome or Edge, or check the channel with the command line tool and your own transcript files.",
+      onProgress,
+    };
   return {
     sample,
     cache: true,

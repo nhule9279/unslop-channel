@@ -5,7 +5,7 @@
 import { auditChannel, configurePlatform, DEFAULT_CONFIG, fetchChannel, render } from "../src/core.ts";
 import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
-import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, runtimeUrl } from "./browser.ts";
+import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, readsTranscriptTabs, runtimeUrl } from "./browser.ts";
 import { extractChannelRef, isYouTubePageUrl } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type StoredReport } from "./report-download.ts";
@@ -256,9 +256,14 @@ function boot(): void {
       const snapshot = await attachFetchedTranscripts(
         fetched,
         pacedFetch,
-        tabTranscriptOptions(reader, DEFAULT_CONFIG.fetch.transcriptSample, (message) => {
-          if (current()) setStatus(message, "loading");
-        }),
+        tabTranscriptOptions(
+          reader,
+          DEFAULT_CONFIG.fetch.transcriptSample,
+          (message) => {
+            if (current()) setStatus(message, "loading");
+          },
+          readsTranscriptTabs(extensionApi()),
+        ),
       );
       setStatus("Analyzing...", "loading");
       const report = await auditChannel(snapshot);

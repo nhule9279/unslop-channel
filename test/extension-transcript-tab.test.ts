@@ -5,7 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerTranscript, isWatchUrl, TRANSCRIPT_TYPE, type PageDeps } from "../extension/transcript-page-core.ts";
-import { openTabReader, TAB_REFUSAL, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
+import { openTabReader, TAB_REFUSAL, tabTranscriptOptions, watchTabUrl, type TabApi } from "../extension/transcript-tab.ts";
+import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
+import type { ChannelSnapshot } from "../src/types.ts";
 import { NO_BUTTON } from "../src/ingest/transcript-panel.ts";
 
 const ME = { id: "ext-id" };
@@ -230,4 +232,17 @@ test("tab reader: a new tab that still shows about:blank as complete (Firefox) i
   assert.ok(got.text);
   assert.ok(gets >= 3, "it kept polling past about:blank");
   assert.equal(t.open.size, 0);
+});
+
+test("Firefox opens no video tab and says plainly that it does not read transcripts; no video counts as having no captions", async () => {
+  const opened: string[] = [];
+  const reader = { read: async (id: string) => (opened.push(id), { reason: "x" }), close: async () => {} };
+  const snap: ChannelSnapshot = { channel: { id: "UCfictional0000000000000", title: "Tidepool Atlas" }, source: "public-pages", videos: Array.from({ length: 6 }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`, title: `Story ${i}` })) };
+  const out = await attachFetchedTranscripts(snap, async () => ({ ok: false, status: 404, text: async () => "" }), { ...tabTranscriptOptions(reader, 6, () => {}, false), cache: false });
+  assert.deepEqual(opened, []);
+  assert.equal(out.videos.filter((v) => v.transcriptStatus === "no-captions").length, 0);
+  assert.match(out.notes!.at(-1)!, /Firefox does not read transcripts yet/);
+  assert.match(out.notes!.at(-1)!, /Chrome/);
+  // Chrome and Edge still read them in a background tab.
+  assert.equal(tabTranscriptOptions(reader, 6, () => {}).browser, true);
 });
