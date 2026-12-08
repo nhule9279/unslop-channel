@@ -28,7 +28,7 @@ The extension sends those POST reads from the youtube.com tab the user already h
 
 ## Design
 
-1. `extension/page-relay.ts`, a content script declared in the manifest for `https://www.youtube.com/*` (isolated world). It answers one message type, `{ type: "unslop-relay", url, body }`, only when `url` starts with `https://www.youtube.com/youtubei/v1/browse` or `.../next`. It POSTs with `content-type: application/json` and `credentials: "omit"` and returns `{ status, text }`. Any other message or URL is refused.
+1. `extension/page-relay.ts`, a content script declared in the manifest for `https://www.youtube.com/*` (isolated world). It answers one message type, `{ type: "unslop-relay", url, body }`, only when the sender is this extension (`sender.id === runtime.id`) and the parsed `url` has origin exactly `https://www.youtube.com` and pathname exactly `/youtubei/v1/browse` or `/youtubei/v1/next` (no prefix match, no userinfo). It POSTs with `content-type: application/json` and `credentials: "omit"` and returns `{ status, text }`. Any other message or URL is refused.
 2. `extension/paced-fetch.ts` keeps pacing. For those two POST URLs it asks the open YouTube tabs: `tabs.query({ url: "https://www.youtube.com/*" })` (allowed without the `tabs` permission because the host is in `host_permissions`), the active one first, and sends the request with `tabs.sendMessage` to the first tab that answers. The active tab does not have to be YouTube. Other requests go straight to `fetch` as now.
 3. When no tab can relay, the fetcher does not fake a YouTube status. It throws a `Refused` with the real cause, which `src/ingest` already turns into "not read" with that reason:
    - no youtube.com tab is open: "Open any youtube.com page in this window so the extension can read the channel's history.";
@@ -46,7 +46,7 @@ Not applicable: no check changes.
 
 ## Tests
 
-1. Relay refuses any message that is not `unslop-relay`, and any URL outside the two youtubei paths (unit test with a fake `fetch`).
+1. Relay refuses any message that is not `unslop-relay`, any sender other than this extension, and any URL outside the two youtubei paths, including look-alikes such as `/youtubei/v1/browse.x`, another host, or a URL with userinfo (unit test with a fake `fetch`).
 2. Relay always passes `credentials: "omit"` and never sets `Origin` or any header other than `content-type`.
 3. Paced fetcher routes only POSTs to the two paths through `tabs.sendMessage`; GETs go to `fetch` directly; pacing still holds across both routes.
 4. No youtube.com tab, and a youtube.com tab without the relay (`sendMessage` rejects with "receiving end does not exist"): the fetcher throws a `Refused` with the matching wording above (checked word for word), never an HTTP status, and a snapshot built from it is "Not enough data", not "No flags".
