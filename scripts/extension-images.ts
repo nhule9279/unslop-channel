@@ -1,6 +1,6 @@
 // Renders assets/extension-panel.png and assets/extension-states.png from the real side panel.
 // Usage: npm run build:extension, then node scripts/extension-images.ts [path-to-chrome]
-// (needs playwright-core, a dev dependency: npm install first).
+// (needs playwright-core, installed with the package: npm install first).
 // The panel is the built dist-extension/chromium/panel.html with a stub for the extension APIs,
 // showing the saved report of a real run on the fictional example channels. Only the channel
 // page next to it and the video thumbnails are drawn here; the fictional channel has none.
