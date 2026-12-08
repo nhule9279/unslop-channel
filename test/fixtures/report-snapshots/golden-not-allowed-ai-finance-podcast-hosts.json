@@ -1,0 +1,366 @@
+{
+  "tool": "unslop-channel",
+  "version": "<version>",
+  "type": "channel-check",
+  "verdict": "Stop",
+  "channel": {
+    "id": "UCgoldenAIfinanceHosts000",
+    "title": "The Wealth Desk Podcast (fictional)",
+    "about": ""
+  },
+  "dataSource": "file",
+  "videosAnalyzed": 6,
+  "transcriptsAnalyzed": 6,
+  "overall": {
+    "verdict": "Stop",
+    "level": "fail",
+    "worstSignal": "sensitive-persona",
+    "summary": "Most serious: expert persona on sensitive topics."
+  },
+  "summary": {
+    "verdict": "Stop",
+    "rulesMeasured": 4,
+    "rulesFlagged": 3,
+    "flagged": [
+      {
+        "rule": "script-repetition",
+        "title": "Script repetition",
+        "result": "Stop",
+        "calibration": "not-yet",
+        "evidence": [
+          {
+            "ref": "gaf0000003 + gaf0000004",
+            "label": "\"Three Stocks We Are Buying This Week\" and \"Passive Income: Our Exact Portfolio\"",
+            "detail": "43% of masked 5-word sequences are shared"
+          },
+          {
+            "ref": "gaf0000003 + gaf0000005",
+            "label": "\"Three Stocks We Are Buying This Week\" and \"Is Bitcoin Going to Double?\"",
+            "detail": "43% of masked 5-word sequences are shared"
+          },
+          {
+            "ref": "gaf0000001 + gaf0000003",
+            "label": "\"Retire Ten Years Early With This Move\" and \"Three Stocks We Are Buying This Week\"",
+            "detail": "42% of masked 5-word sequences are shared"
+          }
+        ]
+      },
+      {
+        "rule": "mass-production",
+        "title": "Mass-production patterns",
+        "result": "Fix first",
+        "calibration": "backed",
+        "evidence": []
+      },
+      {
+        "rule": "sensitive-persona",
+        "title": "Expert persona on sensitive topics",
+        "result": "Stop",
+        "calibration": "policy-rule",
+        "evidence": [
+          {
+            "ref": "gaf0000005",
+            "label": "Is Bitcoin Going to Double?",
+            "detail": "finance topic with the wording \"I'm a financial advisor\""
+          },
+          {
+            "ref": "gaf0000004",
+            "label": "Passive Income: Our Exact Portfolio",
+            "detail": "finance topic with the wording \"I'm a financial advisor\""
+          },
+          {
+            "ref": "gaf0000003",
+            "label": "Three Stocks We Are Buying This Week",
+            "detail": "finance topic with the wording \"I'm a financial advisor\""
+          }
+        ]
+      }
+    ],
+    "fixes": [
+      "Expert persona on sensitive topics: Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
+      "Script repetition: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
+      "Mass-production patterns: Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from."
+    ],
+    "read": {
+      "videosListed": 6,
+      "videosChecked": 6,
+      "transcripts": 6,
+      "comments": 0,
+      "apiKey": false
+    }
+  },
+  "signals": [
+    {
+      "id": "title-templating",
+      "title": "Title templating",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "pass",
+      "summary": "No title template is shared by three or more recent videos.",
+      "evidence": [],
+      "metrics": {
+        "titles": 6,
+        "topClusterSize": 0,
+        "topClusterShare": 0,
+        "smallTemplates": 0,
+        "duplicateTitles": 0,
+        "corroboratedByScripts": true
+      },
+      "verdict": "No flags",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "thumbnail-similarity",
+      "title": "Look-alike thumbnails",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs the thumbnails of at least 5 videos; read 0.",
+      "evidence": [],
+      "metrics": {
+        "thumbnails": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "early"
+    },
+    {
+      "id": "visual-reuse",
+      "title": "Reused footage",
+      "policyArea": "Reused Content; Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs preview frames of at least 5 videos; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithFrames": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "still-frames",
+      "title": "Still frames",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs preview frames of at least 5 videos longer than a minute; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithFrames": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "being-calibrated"
+    },
+    {
+      "id": "script-repetition",
+      "title": "Script repetition",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "fail",
+      "summary": "6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked.",
+      "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
+      "evidence": [
+        {
+          "ref": "gaf0000003 + gaf0000004",
+          "label": "\"Three Stocks We Are Buying This Week\" and \"Passive Income: Our Exact Portfolio\"",
+          "detail": "43% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000003 + gaf0000005",
+          "label": "\"Three Stocks We Are Buying This Week\" and \"Is Bitcoin Going to Double?\"",
+          "detail": "43% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000001 + gaf0000003",
+          "label": "\"Retire Ten Years Early With This Move\" and \"Three Stocks We Are Buying This Week\"",
+          "detail": "42% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000002 + gaf0000003",
+          "label": "\"The Mortgage Mistake Costing You Thousands\" and \"Three Stocks We Are Buying This Week\"",
+          "detail": "42% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000004 + gaf0000005",
+          "label": "\"Passive Income: Our Exact Portfolio\" and \"Is Bitcoin Going to Double?\"",
+          "detail": "42% of masked 5-word sequences are shared"
+        }
+      ],
+      "metrics": {
+        "scripts": 6,
+        "scriptsMatchingAnother": 6,
+        "meanNearestSimilarity": 0.424,
+        "maxPairSimilarity": 0.434
+      },
+      "verdict": "Stop",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "mass-production",
+      "title": "Mass-production patterns",
+      "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
+      "kind": "measured",
+      "level": "review",
+      "summary": "83% of descriptions say nothing specific to their video.",
+      "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+      "evidence": [],
+      "metrics": {
+        "videos": 6,
+        "burstShare": 0,
+        "dayBurstShare": 0,
+        "maxUploadsPerDay": 1,
+        "boilerplateDescriptionShare": 0.83,
+        "durationVariation": 0.06
+      },
+      "verdict": "Fix first",
+      "calibration": "backed"
+    },
+    {
+      "id": "sensitive-persona",
+      "title": "Expert persona on sensitive topics",
+      "policyArea": "AI Personas Related to Sensitive Topics",
+      "kind": "hard-rule",
+      "level": "fail",
+      "summary": "6 video(s) pair a health, legal, financial or political topic with a claim of professional authority.",
+      "fix": "Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
+      "evidence": [
+        {
+          "ref": "gaf0000005",
+          "label": "Is Bitcoin Going to Double?",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000004",
+          "label": "Passive Income: Our Exact Portfolio",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000003",
+          "label": "Three Stocks We Are Buying This Week",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000002",
+          "label": "The Mortgage Mistake Costing You Thousands",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000001",
+          "label": "Retire Ten Years Early With This Move",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        }
+      ],
+      "metrics": {
+        "videosOnSensitiveTopics": 6,
+        "videosWithExpertClaim": 6,
+        "share": 1
+      },
+      "verdict": "Stop",
+      "calibration": "policy-rule"
+    },
+    {
+      "id": "viewer-complaints",
+      "title": "Viewer complaints",
+      "policyArea": "Several (what viewers say, not a policy test)",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs at least 5 videos with 5 or more public comments; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithComments": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "human-signals",
+      "title": "Signs of real human work",
+      "policyArea": "Bonus across all areas",
+      "kind": "measured",
+      "level": "info",
+      "summary": "Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 0 of 6 descriptions cite sources; the About page is empty or very short. Pass --genre factual if this channel explains real events, so that missing sources are pointed out.",
+      "fix": "List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review.",
+      "evidence": [],
+      "metrics": {
+        "sourceCitingShare": 0,
+        "videosWithCorrections": 0,
+        "aboutChars": 0,
+        "genre": "unknown"
+      },
+      "verdict": "Info"
+    }
+  ],
+  "topFixes": [
+    {
+      "rank": 1,
+      "signalId": "sensitive-persona",
+      "title": "Expert persona on sensitive topics",
+      "kind": "hard-rule",
+      "level": "fail",
+      "fix": "Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
+      "evidence": [
+        {
+          "ref": "gaf0000005",
+          "label": "Is Bitcoin Going to Double?",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000004",
+          "label": "Passive Income: Our Exact Portfolio",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        },
+        {
+          "ref": "gaf0000003",
+          "label": "Three Stocks We Are Buying This Week",
+          "detail": "finance topic with the wording \"I'm a financial advisor\""
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "signalId": "script-repetition",
+      "title": "Script repetition",
+      "kind": "measured",
+      "level": "fail",
+      "fix": "Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
+      "evidence": [
+        {
+          "ref": "gaf0000003 + gaf0000004",
+          "label": "\"Three Stocks We Are Buying This Week\" and \"Passive Income: Our Exact Portfolio\"",
+          "detail": "43% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000003 + gaf0000005",
+          "label": "\"Three Stocks We Are Buying This Week\" and \"Is Bitcoin Going to Double?\"",
+          "detail": "43% of masked 5-word sequences are shared"
+        },
+        {
+          "ref": "gaf0000001 + gaf0000003",
+          "label": "\"Retire Ten Years Early With This Move\" and \"Three Stocks We Are Buying This Week\"",
+          "detail": "42% of masked 5-word sequences are shared"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "signalId": "mass-production",
+      "title": "Mass-production patterns",
+      "kind": "measured",
+      "level": "review",
+      "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+      "evidence": []
+    }
+  ],
+  "genre": {
+    "genre": "unknown",
+    "by": "none",
+    "reason": "neither the YouTube categories nor the words in the videos point to one genre"
+  },
+  "limits": [
+    "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
+    "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, still frames, viewer complaints) is shown as a note and does not set the result.",
+    "Each rule says how far calibration backs it. On 59 popularity-matched pairs of demonetized and monetized channels (2026-12-07), only mass-production told them apart clearly; look-alike thumbnails pointed the right way; the other rules did not separate yet.",
+    "YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config.",
+    "Thumbnails were not compared: fewer than 5 could be read. They are read when a channel is fetched, so a snapshot saved by an older version has none."
+  ]
+}

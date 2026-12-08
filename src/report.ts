@@ -4,6 +4,13 @@ import { CALIBRATION_LABEL } from "./config.ts";
 import { renderChannelHtml } from "./report-html.ts";
 import { answeredBy, changedMetrics, clock, draftHeadlineText, renderDraftHtml } from "./report-draft-html.ts";
 import { verdictOf } from "./types.ts";
+import { LANGS, translator } from "./i18n.ts";
+
+/** Colours a result cell by its verdict word, in whichever language the table was written. */
+const CELL_CLASS = new Map(LANGS.flatMap((l) => {
+  const { t } = translator(l);
+  return [[t("verdict.noFlags"), "pass"], [t("verdict.fixFirst"), "warn"], [t("verdict.stop"), "block"]] as [string, string][];
+}));
 
 const LEVEL_LABEL = new Proxy({} as Record<string, string>, { get: (_t, k: string) => verdictOf(k as never) });
 const KIND_LABEL: Record<string, string> = { measured: "measured", "hard-rule": "hard rule", judgment: "judgment" };
@@ -238,7 +245,7 @@ export function markdownToHtml(md: string, title: string): string {
         close();
         out.push(`<table><thead><tr>${cells.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`);
         table = true;
-      } else out.push(`<tr>${cells.map((c) => `<td class="${c === "No flags" ? "pass" : c === "Fix first" ? "warn" : c === "Stop" ? "block" : ""}">${inline(c)}</td>`).join("")}</tr>`);
+      } else out.push(`<tr>${cells.map((c) => `<td class="${CELL_CLASS.get(c) ?? ""}">${inline(c)}</td>`).join("")}</tr>`);
     } else if (line.trim()) {
       close();
       out.push(`<p>${inline(line)}</p>`);

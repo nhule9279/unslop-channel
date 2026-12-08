@@ -1,0 +1,412 @@
+{
+  "tool": "unslop-channel",
+  "version": "<version>",
+  "type": "video-draft",
+  "draft": "good-draft",
+  "detected": {
+    "check": "draft",
+    "reason": "snapshot"
+  },
+  "inputs": {
+    "script": "script.md",
+    "video": null,
+    "link": null,
+    "title": {
+      "value": "Why Do Eels Cross an Ocean to Breed?",
+      "from": "pitch"
+    },
+    "sources": "table",
+    "declared": {}
+  },
+  "result": "pass",
+  "verdict": "No flags",
+  "stages": [
+    {
+      "stage": "pitch",
+      "verdict": "No flags"
+    },
+    {
+      "stage": "script",
+      "verdict": "No flags"
+    },
+    {
+      "stage": "cut",
+      "verdict": "No flags"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pitch.idea",
+      "title": "One clear idea",
+      "kind": "measured",
+      "status": "pass",
+      "message": "The idea fits in one sentence.",
+      "evidence": [],
+      "metrics": {
+        "sentences": 1,
+        "words": 16
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "pitch.recap",
+      "title": "Not a plain recap",
+      "kind": "measured",
+      "status": "pass",
+      "message": "The pitch is not framed as a list or recap.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "pitch.competitors",
+      "title": "Closest existing videos are listed",
+      "kind": "measured",
+      "status": "pass",
+      "message": "2 competitor link(s) listed.",
+      "evidence": [
+        {
+          "ref": "https://video.example/watch/eel-mystery",
+          "label": "The Eel Mystery",
+          "detail": "Tells the life cycle, but stops before the tagging studies."
+        },
+        {
+          "ref": "https://video.example/watch/eel-migration",
+          "label": "The Longest Swim",
+          "detail": "Good footage, treats the spawning site as settled fact."
+        }
+      ],
+      "metrics": {
+        "competitors": 2
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "pitch.advantage",
+      "title": "A concrete advantage is named",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Advantage named: new-angle.",
+      "evidence": [],
+      "metrics": {
+        "words": 26
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "pitch.swap-test",
+      "title": "Swap test is answered",
+      "kind": "measured",
+      "status": "pass",
+      "message": "The pitch says why this video belongs to this channel.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.sources",
+      "title": "Source table",
+      "kind": "measured",
+      "status": "pass",
+      "message": "4 sourced fact(s), 4 with a link.",
+      "evidence": [],
+      "metrics": {
+        "rows": 4,
+        "linkShare": 1
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.sources.depth",
+      "title": "Research goes beyond the obvious page",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Sources come from 3 different sites.",
+      "evidence": [],
+      "metrics": {
+        "domains": 3
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.sources.verified",
+      "title": "Sources were read in full",
+      "kind": "measured",
+      "status": "pass",
+      "message": "3 of 4 sources are marked as checked against the full text.",
+      "evidence": [
+        {
+          "ref": "https://museum.example/eels",
+          "label": "No spawning event has been observed in the wild",
+          "detail": "summary-only"
+        }
+      ],
+      "metrics": {
+        "fullTextShare": 0.75
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.figures",
+      "title": "Figures in the script appear in the source table",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Every figure in the narration appears in the source table.",
+      "evidence": [],
+      "metrics": {
+        "unsourcedFigures": 0
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.verbatim",
+      "title": "Sources are rewritten, not read out",
+      "kind": "measured",
+      "status": "pass",
+      "message": "No run of 12+ words is copied from a source quote.",
+      "evidence": [],
+      "metrics": {
+        "verbatimShare": 0
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.fake-expert",
+      "title": "No invented expert",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "The narration does not pose as a doctor, lawyer or financial adviser.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.stock-phrases",
+      "title": "Stock phrases",
+      "kind": "measured",
+      "status": "pass",
+      "message": "None of the listed stock phrases appear.",
+      "evidence": [],
+      "metrics": {
+        "hits": 0
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.length",
+      "title": "Length and pacing",
+      "kind": "measured",
+      "status": "info",
+      "message": "165 words, about 1.1 minutes at 150 words per minute, in 4 section(s).",
+      "evidence": [],
+      "metrics": {
+        "words": 165,
+        "minutes": 1.1,
+        "sections": 4
+      },
+      "verdict": "Info"
+    },
+    {
+      "id": "script.title-topic",
+      "title": "The script talks about what the title names",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Key words of the title found in the script: 4 of 4.",
+      "evidence": [],
+      "metrics": {
+        "titleWords": 4,
+        "found": 4
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "script.outline",
+      "title": "Not the channel's outline with the subject swapped",
+      "kind": "measured",
+      "status": "skipped",
+      "message": "No channel to compare with. Pass --channel @handle, set channel.handle in unslop.config.yaml, or pass --previous with earlier scripts.",
+      "evidence": [],
+      "verdict": "Not checked"
+    },
+    {
+      "id": "cut.reuse",
+      "title": "Share of reused footage",
+      "kind": "measured",
+      "status": "pass",
+      "message": "0% of the running time is stock or third-party footage with no narration, commentary or substantive editing of your own (2% is outside footage in total).",
+      "evidence": [],
+      "metrics": {
+        "reusedShare": 0,
+        "outsideShare": 0.02,
+        "totalSeconds": 482
+      },
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.rights",
+      "title": "Rights to outside material",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "Every outside segment has a license recorded.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.likeness",
+      "title": "No generated likeness of a real person",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "Real-person likeness: none.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.disclosure",
+      "title": "Synthetic content disclosure",
+      "kind": "hard-rule",
+      "status": "pass",
+      "message": "No realistic synthetic content declared.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.voice",
+      "title": "The channel's own voice",
+      "kind": "measured",
+      "status": "pass",
+      "message": "Voice: directed-ai (Atlas narrator, custom pacing and pronunciation sheet).",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.look",
+      "title": "The channel's own look",
+      "kind": "measured",
+      "status": "pass",
+      "message": "The cut follows the channel's style guide.",
+      "evidence": [],
+      "verdict": "No flags"
+    },
+    {
+      "id": "cut.approvals",
+      "title": "Recorded human sign-offs",
+      "kind": "measured",
+      "status": "info",
+      "message": "2 sign-off(s) recorded: pitch by channel owner on 2026-11-02; script by channel owner on 2026-11-09.",
+      "evidence": [],
+      "metrics": {
+        "approvals": 2
+      },
+      "verdict": "Info"
+    }
+  ],
+  "notes": [],
+  "ads": {
+    "level": "Likely full ads",
+    "lines": [],
+    "note": "YouTube decides ad suitability from context. This is a word and topic check, not a prediction."
+  },
+  "judgments": [
+    {
+      "id": "pitch-advantage-concrete",
+      "title": "Is the advantage concrete?",
+      "policyArea": "Educational or creative value",
+      "question": "Open the competitor links. Is the named advantage (new angle, stronger content, better craft, or newer information) real and specific, or just a claim that this one will be better?"
+    },
+    {
+      "id": "pitch-swap-test",
+      "title": "Swap test",
+      "policyArea": "Generic or Repetitive Content",
+      "question": "If this video were posted on another channel in the same niche, would anyone notice? If not, it fails."
+    },
+    {
+      "id": "pitch-no-deception",
+      "title": "Not a fabricated event, and not someone else's work retold",
+      "policyArea": "Unsatisfying or Off-putting Content; Reused content",
+      "question": "Does the idea stage a fake real-world event as if it happened (a celebrity death, a disaster)? Does it rest mainly on someone else's story, film or clips without commentary or a storyline of your own?"
+    },
+    {
+      "id": "script-facts-match-sources",
+      "title": "Do the facts match the sources?",
+      "policyArea": "Educational or creative value",
+      "question": "For every number, year, name and conclusion in the script: is it in the source table, and does the script claim more than the source does? Open the sources you can. Mark the rest \"could not open\" instead of assuming they are right."
+    },
+    {
+      "id": "script-promise-payoff",
+      "title": "Does the video deliver what it promises?",
+      "policyArea": "Unsatisfying or Off-putting Content",
+      "question": "Is the main question stated in the opening, and does the ending answer that same question?"
+    },
+    {
+      "id": "script-rewritten",
+      "title": "Is the research rewritten?",
+      "policyArea": "Reused content",
+      "question": "Is the script built from the sources in the writer's own structure and words, rather than a source read back with light edits?"
+    },
+    {
+      "id": "script-packaging-delivers",
+      "title": "Does the video deliver what the title and thumbnail promise?",
+      "policyArea": "Spam policy (malicious clickbait)",
+      "question": "Is every person, event and promise in the planned title and thumbnail actually in the script?"
+    },
+    {
+      "id": "cut-picture-matches-narration",
+      "title": "Does the picture say what the narration says?",
+      "policyArea": "Educational or creative value",
+      "question": "Sample at least one frame per second. Do on-screen numbers, labels and charts appear in the source table, and does each image show what the narration is saying at that moment?"
+    },
+    {
+      "id": "cut-no-real-likeness",
+      "title": "No generated likeness of a real person",
+      "policyArea": "Disclosing use of GenAI content",
+      "question": "Look at the frames again: did a generated face or voice of a real person slip in?"
+    },
+    {
+      "id": "cut-own-voice-and-look",
+      "title": "Does it look and sound like this channel?",
+      "policyArea": "Generic or Repetitive Content",
+      "question": "Does the narration use the channel's own directed voice and the visuals its own style, or default stock choices any channel could have?"
+    }
+  ],
+  "topFixes": [],
+  "limits": [
+    "\"No flags\" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.",
+    "Notes are what the tool could not determine. They never change the result.",
+    "10 judgment item(s) need a second pair of eyes: someone who did not make this draft."
+  ],
+  "segments": [
+    {
+      "start": 0,
+      "end": 16,
+      "text": "For centuries, nobody had seen a wild eel lay an egg. Not one. Fishermen pulled adults out of rivers and scooped tiny glass eels from the coast, but the beginning of the story was missing. So where do they go?",
+      "estimated": true
+    },
+    {
+      "start": 16,
+      "end": 36,
+      "text": "In 1922 a researcher published the result of a long survey. He had towed fine nets across the Atlantic and measured every larva he caught. The smallest ones, under 10 millimetres, all came from one patch of warm water. That is a strong clue. It is not a sighting.",
+      "estimated": true
+    },
+    {
+      "start": 36,
+      "end": 50,
+      "text": "Much later, teams fitted adult eels with satellite tags. Most tags surfaced early. A handful travelled more than 5000 kilometres, heading the right way, before the signal stopped. The route was traced. The arrival was not.",
+      "estimated": true
+    },
+    {
+      "start": 50,
+      "end": 66,
+      "text": "So we know the direction, and we know where the youngest larvae appear. Nobody has filmed the moment in between. The answer to our question is that we worked it out from both ends, and the middle is still dark.",
+      "estimated": true
+    }
+  ],
+  "marks": [],
+  "measures": {
+    "compared": 0,
+    "sharedShare": null,
+    "figures": {
+      "total": 3,
+      "sourced": 3
+    },
+    "stockPhrases": 0,
+    "newOpening": null
+  },
+  "strengths": []
+}

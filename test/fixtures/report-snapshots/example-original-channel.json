@@ -1,0 +1,211 @@
+{
+  "tool": "unslop-channel",
+  "version": "<version>",
+  "type": "channel-check",
+  "verdict": "No flags",
+  "channel": {
+    "id": "UCfictionalOriginal0000000",
+    "title": "Tidepool Atlas (fictional example)",
+    "about": "Tidepool Atlas is written and animated by a two-person team. Every episode starts from one question about the sea, and the sources we read are listed under each video. Corrections are pinned in the comments."
+  },
+  "dataSource": "file",
+  "videosAnalyzed": 8,
+  "transcriptsAnalyzed": 8,
+  "overall": {
+    "verdict": "No flags",
+    "level": "pass",
+    "worstSignal": "mass-production",
+    "summary": "None of the measured rules fired. That is not a guarantee of monetization: it only covers what was checked here."
+  },
+  "summary": {
+    "verdict": "No flags",
+    "rulesMeasured": 5,
+    "rulesFlagged": 0,
+    "flagged": [],
+    "fixes": [],
+    "read": {
+      "videosListed": 8,
+      "videosChecked": 8,
+      "transcripts": 8,
+      "comments": 0,
+      "apiKey": false
+    }
+  },
+  "signals": [
+    {
+      "id": "title-templating",
+      "title": "Title templating",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "pass",
+      "summary": "No title template is shared by three or more recent videos.",
+      "evidence": [],
+      "metrics": {
+        "titles": 8,
+        "topClusterSize": 0,
+        "topClusterShare": 0,
+        "smallTemplates": 0,
+        "duplicateTitles": 0,
+        "corroboratedByScripts": false
+      },
+      "verdict": "No flags",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "thumbnail-similarity",
+      "title": "Look-alike thumbnails",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "pass",
+      "summary": "No thumbnail layout is shared by three or more recent videos.",
+      "evidence": [],
+      "metrics": {
+        "thumbnails": 8,
+        "largestGroupSize": 0,
+        "largestGroupShare": 0,
+        "maxDistance": 10,
+        "corroboratedByScripts": false
+      },
+      "verdict": "No flags",
+      "calibration": "early"
+    },
+    {
+      "id": "visual-reuse",
+      "title": "Reused footage",
+      "policyArea": "Reused Content; Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs preview frames of at least 5 videos; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithFrames": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "still-frames",
+      "title": "Still frames",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs preview frames of at least 5 videos longer than a minute; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithFrames": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "being-calibrated"
+    },
+    {
+      "id": "script-repetition",
+      "title": "Script repetition",
+      "policyArea": "Generic or Repetitive Content",
+      "kind": "measured",
+      "level": "pass",
+      "summary": "0 of 8 scripts closely match another one. On average a script shares 0% of its phrasing with its closest sibling once names and numbers are masked.",
+      "evidence": [],
+      "metrics": {
+        "scripts": 8,
+        "scriptsMatchingAnother": 0,
+        "meanNearestSimilarity": 0,
+        "maxPairSimilarity": 0
+      },
+      "verdict": "No flags",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "mass-production",
+      "title": "Mass-production patterns",
+      "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
+      "kind": "measured",
+      "level": "pass",
+      "summary": "Upload timing and descriptions do not look batch-produced.",
+      "evidence": [],
+      "metrics": {
+        "videos": 8,
+        "burstShare": 0,
+        "dayBurstShare": 0,
+        "maxUploadsPerDay": 1,
+        "boilerplateDescriptionShare": 0,
+        "durationVariation": 0.03
+      },
+      "verdict": "No flags",
+      "calibration": "backed"
+    },
+    {
+      "id": "sensitive-persona",
+      "title": "Expert persona on sensitive topics",
+      "policyArea": "AI Personas Related to Sensitive Topics",
+      "kind": "hard-rule",
+      "level": "pass",
+      "summary": "No video pairs a sensitive topic with a claim of professional authority.",
+      "evidence": [],
+      "metrics": {
+        "videosOnSensitiveTopics": 0,
+        "videosWithExpertClaim": 0,
+        "share": 0
+      },
+      "verdict": "No flags",
+      "calibration": "policy-rule"
+    },
+    {
+      "id": "viewer-complaints",
+      "title": "Viewer complaints",
+      "policyArea": "Several (what viewers say, not a policy test)",
+      "kind": "measured",
+      "level": "skipped",
+      "summary": "Needs at least 5 videos with 5 or more public comments; read 0.",
+      "evidence": [],
+      "metrics": {
+        "videosWithComments": 0
+      },
+      "verdict": "Not measured",
+      "calibration": "not-yet"
+    },
+    {
+      "id": "human-signals",
+      "title": "Signs of real human work",
+      "policyArea": "Bonus across all areas",
+      "kind": "measured",
+      "level": "info",
+      "summary": "Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 8 of 8 descriptions cite sources; the About page says who makes the channel.",
+      "evidence": [
+        {
+          "ref": "orig0000007",
+          "label": "The Year a Harbour Froze and What the Fishermen Did",
+          "detail": "cites sources"
+        },
+        {
+          "ref": "orig0000006",
+          "label": "Why Are Deep Sea Fish So Often Red?",
+          "detail": "cites sources"
+        },
+        {
+          "ref": "orig0000005",
+          "label": "What Sailors Got Wrong About the Doldrums",
+          "detail": "cites sources"
+        }
+      ],
+      "metrics": {
+        "sourceCitingShare": 1,
+        "videosWithCorrections": 0,
+        "aboutChars": 207,
+        "genre": "unknown"
+      },
+      "verdict": "Info"
+    }
+  ],
+  "topFixes": [],
+  "genre": {
+    "genre": "unknown",
+    "by": "none",
+    "reason": "neither the YouTube categories nor the words in the videos point to one genre"
+  },
+  "limits": [
+    "This report shows how closely the channel lines up with YouTube's published monetization policies. It is not a prediction, and only YouTube decides monetization.",
+    "The result is set by the most serious flag, not an average: one policy area is enough to lose monetization. A weak signal standing alone (titles, thumbnails, shared footage, still frames, viewer complaints) is shown as a note and does not set the result.",
+    "Each rule says how far calibration backs it. On 59 popularity-matched pairs of demonetized and monetized channels (2026-12-07), only mass-production told them apart clearly; look-alike thumbnails pointed the right way; the other rules did not separate yet.",
+    "YouTube publishes no numeric thresholds for any of this. Every threshold here is Unslop's own and can be changed in the config."
+  ]
+}
