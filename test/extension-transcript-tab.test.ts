@@ -181,3 +181,14 @@ test("disclosure: the options page says how transcripts are read and what it may
   assert.match(html, /background tab/);
   assert.match(html, /watch history/);
 });
+
+test("disclosure: the panel says before the check that videos open in background tabs", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync("extension/panel.html", "utf-8");
+  const actions = html.indexOf('id="check-btn"');
+  const note = html.indexOf('id="transcript-note"');
+  assert.ok(note > actions, "the note sits under the Check button");
+  const text = html.slice(note).replace(/\s+/g, " ");
+  assert.match(text, /background tab/);
+  assert.match(text, /watch history/);
+});
