@@ -29,8 +29,11 @@ The extension sends those POST reads from the youtube.com tab the user already h
 ## Design
 
 1. `extension/page-relay.ts`, a content script declared in the manifest for `https://www.youtube.com/*` (isolated world). It answers one message type, `{ type: "unslop-relay", url, body }`, only when `url` starts with `https://www.youtube.com/youtubei/v1/browse` or `.../next`. It POSTs with `content-type: application/json` and `credentials: "omit"` and returns `{ status, text }`. Any other message or URL is refused.
-2. `extension/paced-fetch.ts` keeps pacing. For those two POST URLs it sends the request to the active YouTube tab (`tabs.query` + `tabs.sendMessage`, both allowed without the `tabs` permission for hosts in `host_permissions`) and builds a `Response` from the answer. Other requests go straight to `fetch` as now.
-3. If there is no YouTube tab, the tab was closed or navigated away, or the content script is not there yet, the fetcher returns a refusal. `src/ingest` already turns a refusal into "not read" with a reason, so the report says what was not read instead of failing.
+2. `extension/paced-fetch.ts` keeps pacing. For those two POST URLs it asks the open YouTube tabs: `tabs.query({ url: "https://www.youtube.com/*" })` (allowed without the `tabs` permission because the host is in `host_permissions`), the active one first, and sends the request with `tabs.sendMessage` to the first tab that answers. The active tab does not have to be YouTube. Other requests go straight to `fetch` as now.
+3. When no tab can relay, the fetcher does not fake a YouTube status. It throws a `Refused` with the real cause, which `src/ingest` already turns into "not read" with that reason:
+   - no youtube.com tab is open: "Open any youtube.com page in this window so the extension can read the channel's history.";
+   - a youtube.com tab is open but has no relay yet: "Reload the YouTube tab once, then check again." Content scripts declared in the manifest only reach tabs loaded after the extension was installed or updated, so this is the usual first-run case. `scripting.executeScript` would avoid it but needs the `scripting` permission, so it is not used.
+   The report states the reason instead of failing.
 4. Firefox: content scripts there use the extension's origin for a plain `fetch`; the page-origin call is `content.fetch`. The relay uses `content.fetch` when it exists. To be confirmed in the Firefox live run.
 
 ## Highest severity
@@ -46,7 +49,8 @@ Not applicable: no check changes.
 1. Relay refuses any message that is not `unslop-relay`, and any URL outside the two youtubei paths (unit test with a fake `fetch`).
 2. Relay always passes `credentials: "omit"` and never sets `Origin` or any header other than `content-type`.
 3. Paced fetcher routes only POSTs to the two paths through `tabs.sendMessage`; GETs go to `fetch` directly; pacing still holds across both routes.
-4. No YouTube tab, or `sendMessage` rejects: the fetcher returns a refusal, and a snapshot built from it is "Not enough data", not "No flags".
+4. No youtube.com tab, and a youtube.com tab without the relay (`sendMessage` rejects with "receiving end does not exist"): the fetcher throws a `Refused` with the matching wording above (checked word for word), never an HTTP status, and a snapshot built from it is "Not enough data", not "No flags".
+4b. A non-YouTube active tab with a YouTube tab open elsewhere in the window: the read goes through the YouTube tab.
 5. Manifest: `content_scripts` limited to `https://www.youtube.com/*`; no `tabs`, no `declarativeNetRequest` permission (extends the existing forbidden-permission test).
 6. Live run on the maintainer's machine (Chrome; Firefox when possible): browse and next answer 200 from the extension, and a no-key check reaches the same video count as the CLI on the same channel. Reported as aggregates only.
 
