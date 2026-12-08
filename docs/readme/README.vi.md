@@ -108,22 +108,31 @@ YouTube nói người xét duyệt của họ có thể tập trung vào các vi
 
 ### 2. Video gate
 
-*"Video này có đủ độc đáo để đáng làm không?"* Câu hỏi được đặt ra ba lần, mỗi lần ở bước mà sửa còn rẻ nhất:
+*"Video này có đủ độc đáo để đáng làm không?"* Bạn chỉ cần chỉ `check` vào những gì đang có. Không phải điền gì, và lệnh không bao giờ hỏi lại:
 
 ```bash
-npx unslop-channel init drafts/my-video           # viết các template có comment
-npx unslop-channel check pitch  drafts/my-video   # chủ đề có đáng làm không?
-npx unslop-channel check script drafts/my-video   # nội dung có thật và sạch không?
-npx unslop-channel check cut    drafts/my-video   # nó có phải của bạn, và sạch để xuất bản?
+npx unslop-channel check drafts/my-video                 # một thư mục có kịch bản
+npx unslop-channel check my-script.docx                  # .md, .txt, .docx, .srt hoặc .vtt
+npx unslop-channel check https://youtu.be/<unlisted-id>  # một video để chế độ không công khai, so với kênh của bạn
 ```
 
-| Bước | Chặn khi |
-|---|---|
-| `pitch` | Chưa nêu ý tưởng, chưa liệt kê video cạnh tranh nào, hoặc chưa nêu được điểm hơn cụ thể nào so với các video đó |
-| `script` | Thông tin không có bảng nguồn, phần tìm hiểu chỉ là một trang bách khoa toàn thư, kịch bản đọc nguyên văn từ nguồn, lời dẫn đóng vai bác sĩ hoặc luật sư, hoặc đó là kịch bản cũ chỉ thay chủ đề |
-| `cut` | Phần lớn thời lượng là cảnh quay lấy từ bên ngoài mà không có lời dẫn, bình luận hay cách dựng của riêng bạn, tư liệu bên ngoài không có giấy phép, hình ảnh hoặc giọng nói của người thật được tạo ra khi chưa được cho phép, hoặc nội dung tổng hợp trông như thật không được khai báo |
+Dòng đầu tiên cho biết phần kiểm tra nào đã chạy và vì sao (`Draft check: drafts/my-video is a folder`). `--draft` hoặc `--channel` đứng một mình sẽ ép chọn phần kiểm tra đó (`--channel` đi kèm @handle hoặc link kênh thì là kênh dùng để so bản nháp). Google Doc dùng được sau khi tải về dạng `.docx`. File trên máy được đọc tại chỗ và không bao giờ được gửi đi đâu.
 
-Kết quả là **No flags**, **Needs fixing** hoặc **Not enough data**, mỗi phát hiện được ghi **High risk** hoặc **Low risk**. Với `--exit-code`, lệnh thoát với mã 0 khi No flags hoặc Not enough data, mã 1 khi cần sửa nhưng chỉ có rủi ro thấp, mã 2 khi có phát hiện rủi ro cao, nên cũng dùng được trong CI. Không có cờ đó thì một lần chạy xong luôn thoát với mã 0, còn mã 3 nghĩa là chính lần chạy bị lỗi. Không có "pass": "No flags" nghĩa là không quy tắc nào được kiểm tra báo lỗi, chứ không phải là lời hứa. Sửa một ý tưởng mất vài phút; sửa một video đã render thì mất thêm một lần render.
+Tiêu đề lấy từ dòng hoặc heading đầu tiên của kịch bản (`--title` để đổi), và các link trong kịch bản trở thành danh sách nguồn. Mỗi bước chạy khi có đủ dữ liệu để kiểm tra; các bước còn lại ghi **Not checked** (Chưa kiểm tra) kèm điều cần có để chạy được:
+
+| Bước | Chạy khi | Rủi ro cao khi |
+|---|---|---|
+| Ý tưởng | bạn đưa `--idea` hoặc `--vs <video cạnh tranh>` (hoặc có `pitch.yaml`) | không bao giờ chỉ vì thiếu dữ liệu; ý tưởng hoặc điểm hơn còn mơ hồ là rủi ro thấp |
+| Kịch bản | có kịch bản | kịch bản đọc nguyên văn một nguồn được trích, đóng vai bác sĩ hoặc luật sư, hoặc là kịch bản cũ chỉ thay chủ đề (`--previous scripts/`, hoặc các video của chính kênh khi kiểm tra link không công khai) |
+| Bản dựng | bạn nêu thông tin về video (hoặc có `manifest.yaml`) | giọng nói hoặc gương mặt của người thật bị nhái khi chưa được cho phép, tư liệu bên ngoài không có giấy phép, hoặc nội dung tổng hợp trông như thật mà không khai báo |
+
+Khi bạn nêu tên kênh (`--channel @handle`, hoặc `channel.handle` trong `unslop.config.yaml`), bản nháp trên máy còn được so với các video gần đây của bạn: cùng một dàn ý chỉ thay chủ đề là rủi ro thấp, và chỉ thành rủi ro cao khi đã có hiệu chỉnh ủng hộ. Kịch bản cũng được đối chiếu với tiêu đề: tiêu đề "Top 10" mà kịch bản chỉ có bảy mục đánh số, hoặc tiêu đề nhắc tới điều kịch bản không hề nói, là rủi ro thấp. Khi có kịch bản, bản nháp còn được so với các video cạnh tranh cùng chủ đề: những link `--vs` bạn đưa, hoặc nếu không có thì các video dài đứng đầu từ kênh khác mà trang tìm kiếm công khai của YouTube trả về cho tiêu đề đó (`--no-search` hoặc `fetch.search: false` để tắt). Kịch bản đọc nguyên văn lời dẫn của đối thủ là rủi ro thấp. Các đoạn trong ngoặc kép, hoặc trên dòng bắt đầu bằng `Quote:` hay `>`, được bỏ qua khi chúng chiếm dưới 40% kịch bản; vượt mức đó thì không bỏ qua đoạn nào. Lượt tìm kiếm gửi tiêu đề bản nháp (lấy từ kịch bản nếu bạn không đưa) tới YouTube từ máy bạn, nên một tiêu đề tạm chưa công bố sẽ rời khỏi máy; dùng `--no-search` hoặc `--vs` nếu điều đó quan trọng với bạn. Đó là một lượt đọc trang công khai giống các lượt đọc kênh không cần key: chạy giãn cách, không bao giờ thử lại, và được ghi trong phần giới hạn của báo cáo. Nếu bản nháp đã đăng trên kênh của bạn và bạn dùng `--channel`, video đã đăng đó không bị loại khỏi phép so dàn ý. Một mục riêng **Ads on this video** cho biết bản nháp có dễ bị giới hạn quảng cáo theo nguyên tắc nội dung phù hợp với nhà quảng cáo của YouTube hay không (hiện chỉ cho tiếng Anh). Đây là phép kiểm tra từ ngữ và chủ đề, không phải dự đoán, và không bao giờ thay đổi kết quả.
+
+Những gì công cụ không thể biết (giọng AI nhái, gương mặt người thật trên avatar, cảnh quay bên ngoài, nhãn nội dung tổng hợp, nguồn còn thiếu) được liệt kê thành **ghi chú**: điều gì áp dụng nếu điều đó đúng. Ghi chú không bao giờ thay đổi kết quả. Hãy nêu thông tin để ẩn ghi chú và để quy tắc kiểm tra: `--voice human|ai|cloned`, `--presenter none|self|ai-avatar|real-person`, `--footage none|stock|third-party`, `--ai-label on|off`, hoặc cùng các khóa đó dưới `draft:` trong `unslop.config.yaml` để áp dụng cho cả kênh.
+
+Trong terminal, báo cáo mở ra thành một trang: kịch bản của bạn kèm mốc thời gian, những đoạn cũng có trong một kịch bản cũ, các con số không có nguồn và các câu sáo mòn được đánh dấu ngay tại chỗ, những gì là của riêng bạn, và tối đa ba việc cần sửa, mỗi việc kèm mốc thời gian và video cũ bị trùng. Kiểm tra lại cùng bản nháp sau khi sửa, trang sẽ mở đầu bằng những gì đã thay đổi so với lần kiểm tra đầu (lưu trên máy này, không lưu chữ của kịch bản; `--fresh` để bắt đầu lại, `--no-cache` để không lưu gì). Khi chạy qua agent, agent còn trả lời 10 câu hỏi dành cho người duyệt; câu trả lời được ghi nhãn riêng và không bao giờ thay đổi kết quả.
+
+Kết quả là **No flags**, **Needs fixing** hoặc **Not enough data**, mỗi phát hiện được ghi **High risk** hoặc **Low risk**. Với `--exit-code`, lệnh thoát với mã 0 khi No flags hoặc Not enough data, mã 1 khi cần sửa nhưng chỉ có rủi ro thấp, mã 2 khi có phát hiện rủi ro cao, nên cũng dùng được trong CI. Không có cờ đó thì một lần chạy xong luôn thoát với mã 0, còn mã 3 nghĩa là chính lần chạy bị lỗi. Không có "pass": "No flags" nghĩa là không quy tắc nào được kiểm tra báo lỗi, chứ không phải là lời hứa. Các lệnh từng bước của bản trước (`init`, rồi `check pitch|script|cut <thư mục>` với `pitch.yaml`, `sources.csv` và `manifest.yaml`) vẫn dùng được và vẫn chặn khi thiếu dữ liệu, cho CI nào đang dựa vào chúng.
 
 ## Vì sao kết quả đáng tin
 
@@ -140,7 +149,7 @@ Kết quả là **No flags**, **Needs fixing** hoặc **Not enough data**, mỗi
 - Một link chỉ được tính là nguồn khi nó dẫn tới tài liệu tham khảo bên ngoài dành cho chính video đó. Link shop, link mạng xã hội, link "watch next", trang web của chính bạn, và cùng một link dán dưới mọi video thì không được tính.
 - Cảnh quay stock có giấy phép, có lời dẫn của chính bạn đè lên, không bị tính là dùng lại.
 - Giọng AI, hình ảnh AI hay người dẫn là avatar AI không phải là dấu hiệu. Unslop không phải công cụ phát hiện AI; các chính sách nói về nội dung, không nói về công cụ.
-- Chỉ những quy tắc do code kiểm tra mới có thể đánh trượt một kênh hoặc chặn một bản nháp. Đánh giá của người duyệt có thể đưa ra cảnh báo, không bao giờ chặn.
+- Chỉ những quy tắc do code kiểm tra mới có thể đánh trượt một kênh hoặc chặn một bản nháp. Khi kiểm tra bản nháp, câu trả lời cho các câu hỏi dành cho người duyệt (của bạn, của người duyệt hay của agent) được hiển thị cạnh kết quả và không bao giờ thay đổi kết quả. Ở các lệnh từng bước (`check pitch|script|cut`), một đánh giá có thể đưa ra cảnh báo, không bao giờ chặn.
 
 Mỗi điều trên đều có một test dùng dữ liệu hư cấu trong `test/`.
 
@@ -214,7 +223,7 @@ Server có trên [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel),
 
 </details>
 
-Sau đó hỏi: *"Check my channel @handle"* hoặc *"Run the script gate on drafts/my-video"*.
+Sau đó hỏi: *"Check my channel @handle"* hoặc *"Check my draft in drafts/my-video"*.
 
 Muốn agent tự chạy gate mà không cần bạn nhắc, hãy dán [examples/AGENTS-snippet.md](../../examples/AGENTS-snippet.md) vào repo sản xuất video của bạn.
 
