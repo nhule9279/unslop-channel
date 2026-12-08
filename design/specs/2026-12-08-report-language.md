@@ -34,7 +34,7 @@ An unknown value is an error that names the supported languages. Supported at la
 ### 2. How strings are kept
 
 - A new module `src/i18n.ts` with one message catalog per language: `en` (the source) and `vi`. Each entry is a key and a template with named parameters, for example `script.repetition.reason: "{share} of the phrasing is shared with earlier scripts"`.
-- Checks and gates stop building English sentences inline. They return `{ key, params }` next to the English text they return today, so existing callers keep working during the change.
+- Checks and gates stop building English sentences inline. They return a message `{ key, params }` in place of the finished sentence, and the report builder turns it into text in the chosen language before anything is returned or serialized. Keys and params never appear in the JSON output, so the JSON shape stays as it is today and test 4 (default output byte-identical) holds after each step.
 - The renderers (`report.ts`, `report-html.ts`, `report-draft-html.ts`, `mcp-app.ts`, `cli-output.ts`) look up the key in the chosen catalog. A missing Vietnamese entry falls back to English, never to an empty string.
 - Numbers use the reader's format: `vi` writes `3,5%` and `1.200`. Dates are `07/12/2026` in `vi`.
 - Fixed terms get one agreed translation, listed in a glossary at the top of the catalog: verdicts (No flags → Không có cờ, Fix first → Cần sửa trước, Stop → Dừng), rule names, calibration labels, policy names. YouTube's own policy names keep the English term in brackets the first time they appear, so a reader can search for them.
