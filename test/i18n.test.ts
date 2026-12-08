@@ -54,6 +54,11 @@ test("an unknown language is an English error that lists the supported ones", ()
   assert.deepEqual([...LANGS], ["en", "vi"]);
 });
 
+test("the English promise pattern catches promises but not the report's own denial", () => {
+  for (const x of ["We guarantee monetization", "a guarantee of monetization", "guaranteed income", "it guarantees a pass"]) assert.match(x, PROMISE_WORDS.en, x);
+  assert.doesNotMatch("That is not a guarantee of monetization.", PROMISE_WORDS.en);
+});
+
 // Spec test 7.
 test("no catalog uses promise wording", () => {
   for (const lang of LANGS) {

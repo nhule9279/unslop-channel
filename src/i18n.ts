@@ -93,7 +93,7 @@ export function translator(lang: Lang = "en"): Translator {
 
 /** Words a report must not use in any language, because the tool cannot promise monetization (CONTRIBUTING). */
 export const PROMISE_WORDS: Record<Lang, RegExp> = {
-  en: /\b(guaranteed|guarantees|safe to monetize|will be monetized|approved for monetization)\b/i,
+  en: /(?<!\bnot an? )\bguarantee[sd]?\b|\b(safe to monetize|will be monetized|approved for monetization)\b/i,
   vi: /(an tâm|đảm bảo|chắc chắn|an toàn tuyệt đối|cam kết)/i,
 };
 
