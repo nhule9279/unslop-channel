@@ -8,8 +8,8 @@ import { GATE_JUDGMENTS, gateJudgments } from "../src/judgments.ts";
 
 const keys = Object.keys(en) as MsgKey[];
 
-// Spec test 2. Marked todo until the Vietnamese catalog lands (plan step 3); it must then pass with no todo.
-test("every English key has a Vietnamese entry with the same parameters", { todo: "vi catalog is written in plan step 3" }, () => {
+// Spec test 2.
+test("every English key has a Vietnamese entry with the same parameters", () => {
   const missing = keys.filter((k) => vi[k] === undefined);
   assert.deepEqual(missing, []);
   for (const k of keys) assert.deepEqual(paramsOf(vi[k]!).sort(), paramsOf(en[k]).sort(), k);
