@@ -18,13 +18,17 @@ For the sampled videos only (about 12, the same sample as `fetch.transcriptSampl
 
 1. `extension/transcript-tab.ts` (panel side):
    - Opens `https://www.youtube.com/watch?v=<id>&hl=en` with `tabs.create({ url, active: false })`. The tab never takes focus.
-   - Waits for the tab to finish loading.
+   - Mutes the tab right away with `tabs.update(id, { muted: true })`, which needs no permission.
+   - Waits for the tab to finish loading, then checks that the tab's URL is still a `www.youtube.com/watch` page. A consent or verification redirect (for example `consent.youtube.com`) stops the transcript reads, as a refusal does.
    - Sends `{ type: "unslop-transcript" }` with `tabs.sendMessage` and waits at most 20 s for the answer.
    - Closes the tab with `tabs.remove` in a `finally` block, so the tab is closed even when the read fails or the check is stopped.
 2. `extension/page-relay.ts` (content script, already declared for `https://www.youtube.com/*`) answers `unslop-transcript` only when the sender is this extension and the tab's own page is a watch page. It:
    - presses the page's "Show transcript" button, using the same steps as the CLI's `pressShowTranscript`, moved to a shared module;
+   - pauses the video first, so a background tab never plays sound or wastes bandwidth;
+   - waits until the page is ready (the player and the description are rendered) before it looks for the button, and gives a background tab, which the browser slows down, up to 12 s for that, as the CLI does;
    - waits for the panel's segments and returns them as timed lines `{ t, text }`;
-   - answers `{ reason }` when the page has no transcript button, or shows a consent or verification page.
+   - answers `{ reason }` when the ready page has no transcript button. Only that answer counts as "no captions".
+   - No answer at all (the content script is missing, the message fails or the 20 s timeout passes) counts as **not read**, never as "no captions".
 3. The cues become `transcriptSource: "browser"`, exactly as from the CLI's browser read. From the existing rules, that source is capped at Low risk.
 4. Pacing and refusals:
    - One tab at a time, at least 1.5 s apart.
