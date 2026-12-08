@@ -16,6 +16,8 @@ export interface WatchPage {
   views?: number;
   /** Caption tracks the page lists. needsToken: YouTube only serves this track to a verified browser. */
   captionTracks: { language: string; auto: boolean; needsToken: boolean; url?: string }[];
+  /** The player says it will not play the video here (a sign-in or bot check): the page then lists no captions, whatever the video has. */
+  notPlayable?: true;
   storyboardSpec?: string;
   /** Token for the first page of comments, when comments are open. */
   commentsToken?: string;
@@ -47,6 +49,7 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
   if (!details.videoId) return undefined;
   const micro = obj(obj(player.microformat).playerMicroformatRenderer);
   const published = text(micro.publishDate) ?? text(micro.uploadDate);
+  const status = text(obj(player.playabilityStatus).status);
   const tracks = obj(obj(player.captions).playerCaptionsTracklistRenderer).captionTracks;
   const data = jsonAfter(html, "var ytInitialData = ");
   const section = findAll(data, "itemSectionRenderer").find((s) => obj(s).sectionIdentifier === "comment-item-section");
@@ -65,11 +68,18 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
       const track = obj(t);
       return { language: text(track.languageCode) ?? "", auto: track.kind === "asr", needsToken: /[?&]exp=xpe/.test(text(track.baseUrl) ?? ""), url: /^https:\/\/www\.youtube\.com\/api\/timedtext\?/.test(text(track.baseUrl) ?? "") ? text(track.baseUrl) : undefined };
     }),
+    ...(status && status !== "OK" ? { notPlayable: true as const } : {}),
     storyboardSpec: text(obj(obj(player.storyboards).playerStoryboardSpecRenderer).spec),
     commentsToken,
     ...(!commentsToken && commentsTurnedOff(data) ? { commentsOff: true as const } : {}),
     config: pageConfig(html),
   };
+}
+
+/** What the page says about the video's captions, or undefined when a page that does not play says nothing about them. */
+export function captionsOf(page: WatchPage): "none" | "locked" | "open" | undefined {
+  if (!page.captionTracks.length) return page.notPlayable ? undefined : "none";
+  return page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
 }
 
 export async function fetchWatchPage(fetcher: PageFetcher, id: string): Promise<WatchPage | undefined> {

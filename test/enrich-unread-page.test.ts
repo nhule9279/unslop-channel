@@ -51,3 +51,15 @@ test("a programming error inside the reader is not hidden", async () => {
   const broken = { ...opts, onProgress: () => { throw new RangeError("bug"); } };
   await assert.rejects(enrichSample(snapshot, pages, null, broken), RangeError);
 });
+
+test("a sampled page that does not play leaves the video's captions unknown, never none", async () => {
+  const pages: PageFetcher = async (url) => {
+    const id = new URL(url).searchParams.get("v")!;
+    const player = { playabilityStatus: { status: id === "vid00000001" ? "LOGIN_REQUIRED" : "OK" }, videoDetails: { videoId: id, title: `Read ${id}` } };
+    return { ok: true, status: 200, text: async () => `<script>var ytInitialPlayerResponse = ${JSON.stringify(player)};</script>` };
+  };
+  const out = await enrichSample(snapshot, pages, null, opts);
+  const byId = new Map(out.videos.map((v) => [v.id, v]));
+  assert.equal(byId.get("vid00000001")?.captions, undefined);
+  assert.equal(byId.get("vid00000002")?.captions, "none");
+});

@@ -4,7 +4,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
 import { framesInSheet, hashSheet, parseStoryboardSpec, pickLevel, sheetsToRead } from "./storyboard.ts";
 import type { ImageFetcher } from "./thumbnails.ts";
-import { fetchComments, fetchWatchPage } from "./watch.ts";
+import { captionsOf, fetchComments, fetchWatchPage } from "./watch.ts";
 
 export interface EnrichOptions {
   frames: boolean;
@@ -140,7 +140,7 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       // The page is read now; a listed title or view count may come from a cached upload history.
       if (page.title) v.title = page.title;
       if (page.views !== undefined) v.views = page.views;
-      v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
+      v.captions = captionsOf(page);
       if (opts.frames && images && page.storyboardSpec && !v.frames) {
         const cached = opts.cache ? cachedFrames(v.id, opts.maxSheets) : undefined;
         if (cached) {

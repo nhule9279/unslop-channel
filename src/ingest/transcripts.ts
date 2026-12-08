@@ -2,7 +2,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import { cacheGet, cachePut } from "../platform.ts";
 import type { Cue } from "./files.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
-import { fetchWatchPage, type WatchPage } from "./watch.ts";
+import { captionsOf, fetchWatchPage, type WatchPage } from "./watch.ts";
 import { NO_BUTTON, pressShowTranscript, readPanel, type PanelRow } from "./transcript-panel.ts";
 
 /**
@@ -280,7 +280,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
       try {
         const page = await fetchWatchPage(pages, v.id);
         // A page that could not be read says nothing about captions: leave it to the browser, never call it "no captions".
-        if (page) v.captions = !page.captionTracks.length ? "none" : page.captionTracks.every((t) => t.needsToken) ? "locked" : "open";
+        if (page) v.captions = captionsOf(page);
         const cues = page && v.captions === "open" ? await readCaptionCues(pages, page) : undefined;
         const text = cues ? clean(cues.map((c) => c.text).join(" ")) : undefined;
         if (usable(text)) {
