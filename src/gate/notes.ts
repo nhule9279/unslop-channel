@@ -1,4 +1,5 @@
 import type { DraftNote } from "../types.ts";
+import { translator, type Lang } from "../i18n.ts";
 
 /**
  * What a draft check cannot determine, and what applies if it is true. Fixed wording:
@@ -24,12 +25,13 @@ export interface NoteFacts {
   figures: number;
 }
 
-export function draftNotes(known: NoteFacts): DraftNote[] {
+export function draftNotes(known: NoteFacts, lang: Lang = "en"): DraftNote[] {
+  const { t } = translator(lang);
   const notes: DraftNote[] = [];
-  if (!known.voice) notes.push({ id: "note.voice", text: NOTE_TEXT.voice });
-  if (!known.presenter) notes.push({ id: "note.presenter", text: NOTE_TEXT.presenter });
-  if (!known.footage) notes.push({ id: "note.footage", text: NOTE_TEXT.footage });
-  if (known.noSources) notes.push({ id: "note.sources", text: known.figures >= 5 ? `${NOTE_TEXT.sources} The script has ${known.figures} figures or dates.` : NOTE_TEXT.sources });
-  if (!known.disclosure) notes.push({ id: "note.disclosure", text: NOTE_TEXT.disclosure });
+  if (!known.voice) notes.push({ id: "note.voice", text: t("note.voice") });
+  if (!known.presenter) notes.push({ id: "note.presenter", text: t("note.presenter") });
+  if (!known.footage) notes.push({ id: "note.footage", text: t("note.footage") });
+  if (known.noSources) notes.push({ id: "note.sources", text: known.figures >= 5 ? `${t("note.sources")} ${t("note.sourcesFigures", { n: known.figures })}` : t("note.sources") });
+  if (!known.disclosure) notes.push({ id: "note.disclosure", text: t("note.disclosure") });
   return notes;
 }

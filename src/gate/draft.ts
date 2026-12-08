@@ -5,11 +5,12 @@ import { bannedPhrases, type Config } from "../config.ts";
 import type { Doc } from "../checks/scripts.ts";
 import { docxToText } from "../ingest/docx.ts";
 import { captionsToCues, captionsToText, readTextDir, type Cue } from "../ingest/files.ts";
-import { GATE_JUDGMENTS, attachVerdicts } from "../judgments.ts";
+import { gateJudgments, attachVerdicts } from "../judgments.ts";
 import { domainOf, words } from "../text.ts";
 import { verdictOf } from "../types.ts";
 import type { Declarations, DraftReport, DraftStage, Fix, GateCheck, GateStatus, JudgmentVerdict, Stage } from "../types.ts";
 import { VERSION } from "../version.ts";
+import { tr } from "../i18n.ts";
 import { annotate, segmentsFromCues, segmentsFromText, strengthsOf, type Annotation } from "./annotate.ts";
 import { gateCut, type CutManifest } from "./cut.ts";
 import { adSuitability, competitorCheck, sameTemplateCheck, titleChecks, type Competitor } from "./content.ts";
@@ -163,11 +164,12 @@ function pitchChecks(input: DraftInput, title: string, config: Config): GateChec
   if (input.vs?.length) p.competitors = [...(p.competitors ?? []), ...input.vs.map((url) => ({ url }))];
   if (!input.pitch && !p.idea && !p.competitors?.length) return null;
   p.workingTitle = p.workingTitle ?? title;
+  const { t } = tr(config);
   return gatePitch(p, config).map((c) => {
-    if (c.id === "pitch.idea" && !p.idea?.trim()) return notChecked(c, "No idea was given. Pass --idea with the video's question in one sentence to check it.");
-    if (c.id === "pitch.competitors" && !(p.competitors ?? []).some((x) => /^https?:\/\//.test(x.url ?? ""))) return notChecked(c, "No competing videos were given. Pass --vs <link> for each of the 1-3 closest videos.");
-    if (c.id === "pitch.advantage" && !p.advantage?.statement?.trim() && !p.advantage?.type) return notChecked(c, "No advantage over the competing videos was given (pitch.yaml or draft.yaml).");
-    if (c.id === "pitch.swap-test" && !p.swapTest?.trim()) return notChecked(c, "The swap test was not answered (pitch.yaml or draft.yaml).");
+    if (c.id === "pitch.idea" && !p.idea?.trim()) return notChecked(c, t("draft.skip.idea"));
+    if (c.id === "pitch.competitors" && !(p.competitors ?? []).some((x) => /^https?:\/\//.test(x.url ?? ""))) return notChecked(c, t("draft.skip.competitors"));
+    if (c.id === "pitch.advantage" && !p.advantage?.statement?.trim() && !p.advantage?.type) return notChecked(c, t("draft.skip.advantage"));
+    if (c.id === "pitch.swap-test" && !p.swapTest?.trim()) return notChecked(c, t("draft.skip.swap"));
     return c;
   });
 }
@@ -176,16 +178,17 @@ function scriptChecks(input: DraftInput, narrationText: string, inferred: Source
   const sources = input.sources ?? (inferred && inferred.length ? inferred : null);
   const checks = gateScript({ markdown: narrationText, sources, previous: input.previous }, config);
   const fromLinks = !input.sources && sources !== null;
+  const { t } = tr(config);
   return checks.map((c) => {
-      if (c.id === "script.narration" && c.status === "block") return notChecked(c, "The script has no text to check.");
-      if (c.id === "script.sources" && sources === null) return notChecked(c, "No source table and no links in the script. Sources are not required; see the note.");
+      if (c.id === "script.narration" && c.status === "block") return notChecked(c, t("draft.skip.noText"));
+      if (c.id === "script.sources" && sources === null) return notChecked(c, t("draft.skip.noSources"));
       if (!fromLinks) return c;
-      if (c.id === "script.sources") return { ...c, status: "info" as const, message: `${sources!.length} link(s) found in the script; they are used as the source list.`, fix: undefined, evidence: [] };
-      if (c.id === "script.sources.verified") return notChecked(c, "The sources come from links in the script, so whether each was read in full is not known.");
-      if (c.id === "script.verbatim") return notChecked(c, "The sources come from links in the script, with no quotes to compare against.");
-      if (c.id === "script.figures") return notChecked(c, "The sources come from links in the script, so figures are not matched against a source table.");
+      if (c.id === "script.sources") return { ...c, status: "info" as const, message: t("draft.linksAsSources", { n: sources!.length }), fix: undefined, evidence: [] };
+      if (c.id === "script.sources.verified") return notChecked(c, t("draft.skip.linksVerified"));
+      if (c.id === "script.verbatim") return notChecked(c, t("draft.skip.linksVerbatim"));
+      if (c.id === "script.figures") return notChecked(c, t("draft.skip.linksFigures"));
       // Links found in a script are not a source list someone chose to keep, so only "every link is an encyclopedia page" is worth saying.
-      if (c.id === "script.sources.depth" && c.status === "warn") return { ...c, status: "pass" as const, message: `The links come from ${c.metrics?.domains ?? 1} site(s).`, fix: undefined };
+      if (c.id === "script.sources.depth" && c.status === "warn") return { ...c, status: "pass" as const, message: t("draft.linkSites", { n: Number(c.metrics?.domains ?? 1) }), fix: undefined };
       // Inferred input never stops a draft: only measured rules and hard rules on stated facts do.
       if (c.id.startsWith("script.sources") && c.status === "block") return { ...c, status: "warn" as const };
       return c;
@@ -198,14 +201,15 @@ function cutChecks(input: DraftInput, d: Declarations, config: Config): GateChec
   const m = declaredManifest(file, d);
   const segments = (file?.segments ?? []).some((s) => (s.seconds ?? 0) > 0);
   const voiceKnown = ["human", "directed-ai", "stock-ai", "cloned-real-person"].includes(m.voice?.kind ?? "");
+  const { t } = tr(config);
   return gateCut(m, config)
     .map((c) => {
-      if ((c.id === "cut.reuse" || c.id === "cut.rights") && !segments) return notChecked(c, "The footage and its length were not listed, so reuse and rights were not measured.");
-      if (c.id === "cut.likeness" && m.realPersonLikeness === undefined) return notChecked(c, "Whether a real person's likeness appears was not stated.");
-      if (c.id === "cut.disclosure" && m.realisticSyntheticContent === undefined) return notChecked(c, "Whether the video shows realistic synthetic content was not stated; see the note.");
-      if (c.id === "cut.avatar" && !m.presenter?.likenessOf) return notChecked(c, "Whose face the AI avatar shows was not stated; see the note.");
-      if (c.id === "cut.voice" && !voiceKnown) return notChecked(c, "Whether the voice is directed for this channel was not stated.");
-      if (c.id === "cut.look" && m.look?.followsChannelStyle === undefined) return notChecked(c, "Whether the cut follows the channel's style guide was not stated.");
+      if ((c.id === "cut.reuse" || c.id === "cut.rights") && !segments) return notChecked(c, t("draft.skip.footage"));
+      if (c.id === "cut.likeness" && m.realPersonLikeness === undefined) return notChecked(c, t("draft.skip.likeness"));
+      if (c.id === "cut.disclosure" && m.realisticSyntheticContent === undefined) return notChecked(c, t("draft.skip.disclosure"));
+      if (c.id === "cut.avatar" && !m.presenter?.likenessOf) return notChecked(c, t("draft.skip.avatar"));
+      if (c.id === "cut.voice" && !voiceKnown) return notChecked(c, t("draft.skip.voice"));
+      if (c.id === "cut.look" && m.look?.followsChannelStyle === undefined) return notChecked(c, t("draft.skip.look"));
       return c;
     })
     .filter((c) => c.id !== "cut.approvals" || file);
@@ -222,6 +226,7 @@ const verdictText = (s: GateStatus) => (s === "skipped" ? ("Not checked" as cons
 /** One report for a draft: every stage that has enough input runs; the rest are Not checked. Pure. */
 export function checkDraft(input: DraftInput, config: Config, verdicts: JudgmentVerdict[] = []): DraftReport {
   const declared: Declarations = { ...config.draft, ...(input.declared ?? {}) };
+  const L = tr(config).t;
   const script = input.script;
   const t = !input.title?.trim() && input.knownTitle ? { ...input.knownTitle, firstLineUsed: false } : inferTitle(script, input.name, input.title, input.pitch?.workingTitle);
   const title = { value: t.value, from: t.from };
@@ -250,32 +255,33 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     const secs = (input.channelSeconds ?? []).filter((x) => x > 0);
     if (lengthCheck && secs.length >= 3) {
       const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
-      lengthCheck.message += ` The channel's last ${secs.length} videos run ${mmss(Math.min(...secs))} to ${mmss(Math.max(...secs))}.`;
+      lengthCheck.message += " " + L("draft.channelLengths", { n: secs.length, min: mmss(Math.min(...secs)), max: mmss(Math.max(...secs)) });
     }
   }
   if (input.previous !== undefined && !input.previous.length && script && !input.link)
-    stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No earlier scripts or channel transcripts were found to compare with.", evidence: [] });
+    stageChecks.script?.push({ id: "script.outline", title: L("content.outline.title"), kind: "measured", status: "skipped", message: L("draft.outline.noEarlier"), evidence: [] });
   if (input.previous === undefined && script && !input.link)
-    stageChecks.script?.push({ id: "script.outline", title: "Not the channel's outline with the subject swapped", kind: "measured", status: "skipped", message: "No channel to compare with. Pass --channel @handle, set channel.handle in unslop.config.yaml, or pass --previous with earlier scripts.", evidence: [] });
+    stageChecks.script?.push({ id: "script.outline", title: L("content.outline.title"), kind: "measured", status: "skipped", message: L("draft.outline.noChannel"), evidence: [] });
   // Comparisons of a linked video with its channel join the stage they belong to.
   for (const c of input.extraChecks ?? []) {
     const stage = c.id.split(".")[0] as Stage;
     stageChecks[stage] = [...(stageChecks[stage] ?? []), c];
   }
   const reasons: Record<Stage, string> = {
-    pitch: "no idea or competing videos given (--idea, --vs or pitch.yaml)",
-    script: input.noScriptReason ?? (input.link ? "the video has no captions that could be read" : "no script file found (.md, .txt, .docx, .srt or .vtt)"),
-    cut: "no video yet; nothing about the voice, presenter or footage was stated",
+    pitch: L("draft.reason.pitch"),
+    script: input.noScriptReason ?? (input.link ? L("draft.reason.noCaptions") : L("draft.reason.noScript")),
+    cut: L("draft.reason.cut"),
   };
   const stages: DraftStage[] = (["pitch", "script", "cut"] as Stage[]).map((stage) => {
     const c = stageChecks[stage];
     if (!c) return { stage, verdict: "Not checked", reason: reasons[stage] };
     const w = worst(c);
-    return w === "skipped" ? { stage, verdict: "Not checked", reason: "every check at this stage needs input that was not given" } : { stage, verdict: verdictText(w) };
+    return w === "skipped" ? { stage, verdict: "Not checked", reason: L("draft.reason.allNeedInput") } : { stage, verdict: verdictText(w) };
   });
   const checks = (["pitch", "script", "cut"] as Stage[]).flatMap((s) => stageChecks[s] ?? []).map((c) => ({ ...c, verdict: verdictText(c.status) }));
 
-  const judgments = attachVerdicts([...GATE_JUDGMENTS.pitch!, ...GATE_JUDGMENTS.script!, ...GATE_JUDGMENTS.cut!].map((j) => (j.id === "script-packaging-delivers" && promise ? { ...j, trigger: promise } : j)), verdicts);
+  const gj = gateJudgments(config.lang);
+  const judgments = attachVerdicts([...gj.pitch!, ...gj.script!, ...gj.cut!].map((j) => (j.id === "script-packaging-delivers" && promise ? { ...j, trigger: promise } : j)), verdicts);
   // Answers to the reviewer questions are shown beside the result and never change it: only code-checked rules set it.
   const result: DraftReport["result"] = worst(checks);
   const annotation = script ? annotateScript(script, narration, input.sources ?? inferred, input.previous, config) : undefined;
@@ -289,8 +295,8 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
     disclosure: !!declared.aiLabel || m?.realisticSyntheticContent !== undefined,
     noSources: !!script && !input.sources && !(inferred && inferred.length),
     figures: figuresIn(narration).length,
-  });
-  if (input.link) notes.push({ id: "note.thumbnail", text: "The thumbnail's text and meaning are not measured: code does not read pictures. A reviewer should check that it promises only what the video shows." });
+  }, config.lang);
+  if (input.link) notes.push({ id: "note.thumbnail", text: L("note.thumbnail") });
   const ads = script || input.link ? adSuitability({ title: title.value, description: input.description, script: script ? narration : undefined, factual: config.channel.genre === "factual" || !!input.sources || !!inferred?.length }) : undefined;
 
   const fixes: Omit<Fix, "rank">[] = checks
@@ -301,12 +307,12 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
       return { signalId: c.id, title: c.title, kind: c.kind, level: c.status === "block" ? ("fail" as const) : ("review" as const), fix: c.fix!, evidence: c.evidence.slice(0, 3), ...(where ? { where } : {}) };
     });
 
-  const limits = ['"No flags" means none of the rules checked here fired. It is not a guarantee about monetization; only YouTube decides that.', "Notes are what the tool could not determine. They never change the result."];
+  const limits = [L("draft.limit.noFlags", { noFlags: L("verdict.noFlags") }), L("draft.limit.notes")];
   const pending = judgments.filter((j) => !j.verdict).length;
-  if (pending) limits.push(`${pending} judgment item(s) need a second pair of eyes: someone who did not make this draft.`);
-  if (input.channelName) limits.push(`The draft was compared with the published videos of ${input.channelName}.`);
+  if (pending) limits.push(L("draft.limit.pending", { n: pending }));
+  if (input.channelName) limits.push(L("draft.limit.channel", { name: input.channelName }));
   limits.push(...(input.competitorLimits ?? []));
-  if (input.link) limits.push("The linked video was read from its public page on this machine. Only a hash of its thumbnail is kept, never the picture.");
+  if (input.link) limits.push(L("draft.limit.link"));
 
   return {
     tool: "unslop-channel",
