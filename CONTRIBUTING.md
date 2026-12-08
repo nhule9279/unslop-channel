@@ -33,13 +33,15 @@ node dist/cli.js check --from examples/channels/original-channel.json
 For extension development:
 
 ```bash
-npm run build:extension  # Builds and bundles the browser extension
-npx playwright-core install chromium
+npm run build:extension  # Chrome/Edge and Firefox builds, plus the two release zips
+npx playwright-core install chromium firefox
 ```
 
-The extension artifacts are in `dist-extension/chromium/`. Load that directory as an unpacked extension in Chrome or Edge (`chrome://extensions/` → "Load unpacked").
+The extension folders are `dist-extension/chromium/` (Chrome and Edge) and `dist-extension/firefox/` (Firefox). The zips sit next to them: `dist-extension/unslop-channel-chromium.zip` and `dist-extension/unslop-channel-firefox.zip`. A release attaches those zips. There is no store listing.
 
-`npm test` includes the browser parity test and an unpacked-extension load test. Both need the extension build and Playwright's Chromium. In CI they fail if Chromium does not launch. On a machine where Chromium or the extension build is missing, those tests are skipped.
+Load the Chromium folder unpacked in Chrome or Edge (`chrome://extensions/` or `edge://extensions/`, Developer mode, Load unpacked). Developer mode shows a warning; that is expected for a manual install. Load the Firefox folder as a temporary add-on (`about:debugging#/runtime/this-firefox`, Load Temporary Add-on, `manifest.json`). Firefox removes a temporary add-on when it restarts.
+
+`npm test` includes the Chromium parity test, the Firefox parity test (the Firefox build, compared with Node) and an unpacked-extension load test. They need the extension build and Playwright's Chromium and Firefox. In CI they fail if a browser does not launch or the build is missing. On a machine where a browser or the build is missing, that test is skipped. The Chromium parity test is not turned off by the Firefox one.
 
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
 

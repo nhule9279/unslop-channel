@@ -19,28 +19,57 @@
       margin-bottom: 16px;
       background: #fff;
     }
-    #status.loading {
+    #channel-ref {
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    #status-line {
+      padding: 8px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+    }
+    #status-line:empty {
+      display: none;
+    }
+    #status-line.loading {
       background: #e3f2fd;
       color: #1976d2;
     }
-    #status.error {
+    #status-line.error {
       background: #ffebee;
       color: #c62828;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     button {
       background: #1976d2;
       color: white;
-      border: none;
+      border: 1px solid #1976d2;
       padding: 10px 20px;
       border-radius: 4px;
       cursor: pointer;
       font-size: 14px;
+      width: 100%;
+    }
+    button.secondary {
+      background: #fff;
+      color: #1976d2;
+    }
+    button.danger {
+      background: #fff;
+      color: #c62828;
+      border-color: #c62828;
     }
     button:hover {
-      background: #1565c0;
+      filter: brightness(0.95);
     }
     button:disabled {
       background: #ccc;
+      border-color: #ccc;
+      color: #fff;
       cursor: not-allowed;
     }
     #report {
@@ -48,14 +77,11 @@
       padding: 16px;
       border-radius: 4px;
       white-space: pre-wrap;
-      font-family: 'Courier New', monospace;
+      font-family: ui-monospace, "Courier New", monospace;
       font-size: 13px;
       overflow-x: auto;
     }
     #report:empty {
-      display: none;
-    }
-    .hidden {
       display: none;
     }
   </style>
@@ -63,7 +89,14 @@
 <body>
   <div id="status">
     <div id="channel-ref"></div>
-    <button id="check-btn">Check this channel</button>
+    <div id="status-line"></div>
+    <div class="actions">
+      <button id="check-btn" type="button">Check this channel</button>
+      <button id="download-md" class="secondary" type="button" disabled>Download Markdown</button>
+      <button id="download-json" class="secondary" type="button" disabled>Download JSON</button>
+      <button id="options-btn" class="secondary" type="button">Options</button>
+      <button id="clear-data" class="danger" type="button">Clear data</button>
+    </div>
   </div>
   <div id="report"></div>
   <script type="module" src="panel.js"></script>

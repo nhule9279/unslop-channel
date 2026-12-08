@@ -14,6 +14,7 @@ For faceless channels, AI avatar channels, and on-camera creators who use AI for
 - **No API key needed.** A free YouTube Data API key is optional and unlocks the full channel.
 - **Results are computed by code.** The same input always gives the same result. Your AI agent explains it; it does not make it up. There is no score out of 100: each flag names its videos and says how far calibration backs it.
 - **Works in any agent.** One engine behind a CLI, an MCP server and standard `SKILL.md` skills for Claude Code, Codex, Grok and others.
+- **Also in the browser.** Chrome, Edge and Firefox, installed by hand from a zip. See [Browser extension](#browser-extension).
 - **Checked on real channels.** 10 so far, on top of a golden set built from YouTube's own allowed and not-allowed examples.
 
 ```bash
@@ -219,6 +220,39 @@ Then ask: *"Check my channel @handle"* or *"Check my draft in drafts/my-video"*.
 
 To make your agent run the gate without being asked, paste [examples/AGENTS-snippet.md](examples/AGENTS-snippet.md) into your production repo.
 
+## Browser extension
+
+The same check, in Chrome, Edge and Firefox, when you do not want a terminal. A toolbar button opens a side panel (a sidebar in Firefox). On a YouTube channel or video page, **Check this channel** runs the check in your browser. The report matches the CLI for the same data. The extension is read-only: it does not post, like, comment or sign in, and requests are sent with cookies omitted.
+
+Nothing is uploaded. There is no account and no telemetry. An optional YouTube Data API key can be saved on the extension's options page. It stays in the extension's local storage and is sent only to the official API, the same way as `YOUTUBE_API_KEY` for the CLI. Leave it empty and the extension reads public pages. **Clear data** deletes the key, the saved report and the cache. **Download Markdown** and **Download JSON** save the report in the same two formats as the CLI.
+
+There is no store listing. The two zips are attached to the [GitHub release](https://github.com/nhule9279/unslop-channel/releases) when a version is published. You can also build the same folders yourself:
+
+```bash
+npm run build:extension
+```
+
+That writes `dist-extension/chromium/` (Chrome and Edge), `dist-extension/firefox/` (Firefox), and the two zips next to them: `unslop-channel-chromium.zip` and `unslop-channel-firefox.zip`. Each zip has `manifest.json` at its root.
+
+### Chrome and Edge
+
+1. Download `unslop-channel-chromium.zip` from the GitHub release, or use the `dist-extension/chromium/` folder from the build.
+2. Unzip it. `manifest.json` is in that folder, not inside another folder.
+3. Open `chrome://extensions` in Chrome, or `edge://extensions` in Edge.
+4. Turn on **Developer mode**. Chrome and Edge warn that an extension loaded this way is not from the Chrome Web Store or Edge Add-ons, and that a developer-mode extension can be harmful. That warning is expected for a manual install. Unslop asks to read YouTube, YouTube's image host and, when you set a key, `www.googleapis.com`, plus the extension's own storage.
+5. Click **Load unpacked** and choose the unzipped folder.
+6. Open a YouTube channel or video page and click the Unslop button. The side panel opens.
+
+### Firefox
+
+1. Download `unslop-channel-firefox.zip` from the GitHub release, or use the `dist-extension/firefox/` folder from the build.
+2. Unzip it if you want the folder. Firefox can also load the zip itself.
+3. Open `about:debugging#/runtime/this-firefox`.
+4. Click **Load Temporary Add-on** and choose `manifest.json` in the unzipped folder, or choose the zip.
+5. Open a YouTube channel or video page and open the Unslop sidebar from the toolbar button or the sidebar menu.
+
+A temporary Firefox add-on is removed when Firefox restarts. Load it again after a restart. That is how a temporary add-on works.
+
 ## Your data
 
 - Everything runs locally. Nothing is uploaded, and there is no telemetry.
@@ -229,6 +263,7 @@ To make your agent run the gate without being asked, paste [examples/AGENTS-snip
 - A saved snapshot (`snapshot` command) holds the frame hashes, the comment text and the transcripts that were read. For an `@handle` or a video link, one extra request reads that public page to find the channel ID; a channel ID needs no lookup. This page read is outside the official API. If that matters to you, pass the channel ID or set an API key.
 - With `YOUTUBE_API_KEY`, the video list comes from the official YouTube Data API on `googleapis.com`. Thumbnails, preview frames and comments are read as above unless turned off. The key is read from the environment and never written to disk. Run `npx unslop-channel setup` for a step-by-step guide to a free key.
 - The gate reads local files and needs no network at all.
+- The browser extension keeps its optional API key, the last report and its cache in the extension's local storage. Clear data empties that storage. Nothing from it is uploaded.
 - Read-only: Unslop never posts, edits or changes anything on a channel.
 
 ## What it will not do

@@ -45,17 +45,21 @@ jobs:
         run: npm ci
       - if: steps.check.outputs.publish == 'true'
         run: npm run typecheck
+      - name: Install Playwright Chromium and Firefox
+        if: steps.check.outputs.publish == 'true'
+        run: npx playwright-core install --with-deps chromium firefox
+      - name: Build the extension zips
+        if: steps.check.outputs.publish == 'true'
+        run: npm run build:extension
       - if: steps.check.outputs.publish == 'true'
         run: npm test
-      - if: steps.check.outputs.publish == 'true'
-        run: npm run build
       - if: steps.check.outputs.publish == 'true'
         run: npm publish --access public
       - name: Tag and GitHub release
         if: steps.check.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.check.outputs.version }}" --target "$GITHUB_SHA" --title "v${{ steps.check.outputs.version }}" --generate-notes
+        run: gh release create "v${{ steps.check.outputs.version }}" dist-extension/unslop-channel-chromium.zip dist-extension/unslop-channel-firefox.zip --target "$GITHUB_SHA" --title "v${{ steps.check.outputs.version }}" --generate-notes
 
   # Lists the released version on the official MCP Registry (registry.modelcontextprotocol.io).
   # The registry stores only server.json; it checks that the npm package of the same version

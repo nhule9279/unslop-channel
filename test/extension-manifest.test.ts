@@ -72,6 +72,12 @@ test("panel.html loads the bundle as a module", () => {
   assert.match(html, /<script type="module" src="panel\.js"><\/script>/);
 });
 
+test("manifest has an options page", () => {
+  const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf-8"));
+  assert.strictEqual(manifest.options_ui.page, "options.html");
+  assert.strictEqual(manifest.options_ui.open_in_tab, true);
+});
+
 test("manifest version matches package.json", () => {
   const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf-8"));
   const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
