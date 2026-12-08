@@ -17,4 +17,4 @@ Link to `design/specs/...`, or "small change".
 
 ## Reviewer
 
-Cross-review by: `agent:claude` / `agent:grok`
+Cross-review by: the Claude review workflow
