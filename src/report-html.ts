@@ -47,7 +47,7 @@ function notMeasured(r: ChannelReport, t: T): string {
   return t(r.partial ? "html.notMeasuredPartial" : "html.notMeasuredFew", { notEnoughData: t("verdict.notEnoughData") });
 }
 
-/** One line under the verdict when YouTube blocked or lost part of the reads (#44). Never hidden. */
+/** One line under the verdict when part of the reads did not complete (#44). Never hidden. */
 export function partialHtml(r: ChannelReport, t: T = en()): string {
   return r.partial ? `<p class="partial"><b>${t("report.partialLabel")}</b> ${esc(t("report.partialText", { reasons: r.partialReasons!.join(" ") }))}</p>` : "";
 }
