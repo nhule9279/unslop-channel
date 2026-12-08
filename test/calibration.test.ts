@@ -42,7 +42,9 @@ test("titles: exact duplicate titles are flagged even when they are few", () => 
   assert.equal(s.level, "info");
   assert.equal(s.metrics!.duplicateTitles, 5);
   assert.match(s.summary, /5 videos have exactly the same title as another one/);
-  assert.equal(r.overall.verdict, "No flags");
+  // No transcripts in this fixture: nothing fired, and the result says the scripts were not compared (#123).
+  assert.equal(r.summary.rulesFlagged, 0);
+  assert.equal(r.overall.notEnough, "no-scripts");
   assert.deepEqual(duplicateTitles(["A b", "a  B", "c"]), [0, 1]);
 });
 
@@ -66,7 +68,8 @@ for (const name of ["sales-links", "own-books-and-watch-next", "same-link-every-
 test("false positive guard: real per-video sources still count, and the control channel has no flags", () => {
   const r = run("control-real-sources");
   assert.equal(signal(r, "human-signals").metrics!.sourceCitingShare, 1);
-  assert.equal(r.overall.verdict, "No flags");
+  assert.equal(r.summary.rulesFlagged, 0);
+  assert.equal(r.overall.notEnough, "no-scripts", "no transcripts in this fixture (#123)");
   const none = sourceContext({ channel: { id: "x", title: "x" }, source: "file", videos: [] });
   assert.equal(citesSources("Sources: County Gazette, 14 March 1962", none), true);
   assert.equal(citesSources("Read the study: https://journal.example/paper/12", none), true);

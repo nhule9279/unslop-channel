@@ -255,7 +255,14 @@ export interface ChannelReport {
   dataSource: string;
   videosAnalyzed: number;
   transcriptsAnalyzed: number;
-  overall: { verdict: Verdict; level: Level; worstSignal: string | null; summary: string };
+  overall: {
+    verdict: Verdict;
+    level: Level;
+    worstSignal: string | null;
+    summary: string;
+    /** Why the result is "Not enough data": too few videos, a partial read, or no transcripts to compare (#123). */
+    notEnough?: "few-videos" | "partial" | "no-scripts";
+  };
   /** Compact result for agents: read this first. */
   summary: ChannelSummary;
   signals: SignalResult[];

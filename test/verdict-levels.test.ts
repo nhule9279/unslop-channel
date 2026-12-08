@@ -115,6 +115,23 @@ test("Not enough data for too few videos or a partial read with nothing fired; o
   assert.deepEqual(clean.counts, { high: 0, low: 0 });
 });
 
+// Spec test 5b (#123): script repetition is the strongest signal, so with no usable transcripts nothing reads as "No flags".
+test("Not enough data when no transcripts could be compared and nothing fired; a finding still stands", () => {
+  const base = snap("original-channel.json");
+  const noScripts = auditChannel({ ...base, videos: base.videos.map(({ transcript: _t, transcriptCues: _c, transcriptSource: _s, ...v }) => v) });
+  assert.equal(noScripts.signals.find((s) => s.id === "script-repetition")?.level, "skipped");
+  assert.equal(noScripts.verdict, "Not enough data");
+  assert.equal(noScripts.partial, undefined);
+  assert.match(noScripts.overall.summary, /transcripts/i);
+  assert.match(headline(noScripts), /^Not enough data: no transcripts to compare/);
+  assert.match(headline(noScripts, translator("vi").t), /^Chưa đủ dữ liệu: /);
+  // A problem found without transcripts is still reported as found.
+  const t = snap("templated-channel.json");
+  const flagged = auditChannel({ ...t, videos: t.videos.map(({ transcript: _t, transcriptCues: _c, transcriptSource: _s, ...v }) => v) });
+  assert.equal(flagged.signals.find((s) => s.id === "script-repetition")?.level, "skipped");
+  assert.equal(flagged.verdict, "Needs fixing");
+});
+
 // Spec test 6.
 test("--exit-code keeps its numbers: 0 No flags, 0 Not enough data, 1 low risk only, 2 any high risk", () => {
   const run = (...args: string[]) => spawnSync(process.execPath, [CLI, ...args, "--exit-code", "--format", "json"], { encoding: "utf8", timeout: 30000 }).status;

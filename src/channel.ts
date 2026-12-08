@@ -130,6 +130,12 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   const partialReasons = snapshot.incomplete?.length ? snapshot.incomplete : undefined;
   const partialClean = !!partialReasons && level === "pass";
   if (partialClean) level = "skipped";
+  // Script repetition is the strongest signal. When fewer than two transcripts were read at all (not supplied, not
+  // attempted, or none came back), a clean result on the other rules is not "No flags" (#123). Transcripts that were read
+  // but are too short to compare (jingles, one-line shorts) keep "No flags". A problem found without transcripts still stands.
+  const noScriptsClean = enough && !partialClean && level === "pass" && docs.length < 2;
+  if (noScriptsClean) level = "skipped";
+  const notEnough = !enough ? "few-videos" : partialClean ? "partial" : noScriptsClean ? "no-scripts" : undefined;
 
   const limits = [t("channel.limit.alignment"), t("channel.limit.mostSerious"), t("channel.limit.calibration")];
   if (partialReasons) limits.unshift(t(partialClean ? "channel.limit.partialClean" : "channel.limit.partial", { reasons: partialReasons.join(" ") }));
@@ -148,6 +154,8 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     ? t("channel.summary.notEnough", { n: snapshot.videos.length, min: config.minVideos, noFlags })
     : partialClean
     ? t("channel.summary.partial", { noFlags })
+    : noScriptsClean
+    ? t("channel.summary.noScripts", { noFlags }) + (notes.length ? " " + t("channel.summary.oneNote", { title: notes[0]!.title.toLowerCase() }) : "")
     : !worst
     ? t("channel.summary.noResult")
     : level === "pass"
@@ -186,7 +194,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     dataSource: snapshot.source,
     videosAnalyzed: recent.length,
     transcriptsAnalyzed: docs.length,
-    overall: { verdict: resultOf(level), level, worstSignal: worst?.id ?? null, summary },
+    overall: { verdict: resultOf(level), level, worstSignal: worst?.id ?? null, summary, ...(notEnough ? { notEnough } : {}) },
     summary: summaryObj,
     signals: publicSignals,
     topFixes,
