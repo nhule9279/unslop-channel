@@ -42,9 +42,9 @@ An unknown value is an error that names the supported languages. Supported at la
 
 ### 3. What is translated
 
-Everything a person reads in the report: headings, verdict line, the three fixes and their evidence, every rule's result line, limits, notes, the genre line, the draft check's side notes and result sheet, `explain` text (how, basis, known false positives, calibration note), and CLI error messages that tell the user what to do.
+Everything a person reads in the report: headings, verdict line, the three fixes and their evidence, every rule's result line, limits, notes, the genre line, the draft check's side notes and result sheet, `explain` text (how, basis, known false positives, calibration note).
 
-Not translated: quoted text from the user's own script, titles and comments (shown as written), channel and video names, URLs, signal ids.
+Not translated: CLI and MCP error messages (CONTRIBUTING ground rule: English for code, docs, skills and error messages), quoted text from the user's own script, titles and comments (shown as written), channel and video names, URLs, signal ids.
 
 ### 4. Who writes the Vietnamese
 
@@ -57,7 +57,7 @@ Claude writes the first `vi` catalog. The maintainer reviews it, as a native spe
 3. **No leftover English.** Rendering the golden set with `--lang vi` and removing quoted user text, ids and URLs leaves no sentence from the `en` catalog.
 4. **Default unchanged.** Output without `--lang` is byte-identical to today's output for the golden set.
 5. **Number format.** `vi` renders `0.035` share as `3,5%` and `1200` as `1.200`.
-6. **Bad value.** `--lang fr` exits with an error that lists `en, vi`.
+6. **Bad value.** `--lang fr` exits with an English error that lists `en, vi`.
 
 ## Steps (plan follows after approval)
 
