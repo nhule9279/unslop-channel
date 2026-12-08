@@ -75,6 +75,7 @@ Script repetition is the signal with the strongest basis in policy, and until no
 - [x] A file the creator provides always wins over fetched captions.
 - [x] No sign-in, no forged verification token, no proxy, no video or audio download. When nothing can be read the script line says "Not measured" with the reason.
 - [x] Fetched captions are Low risk at most, never High risk, until the thresholds are recalibrated on automatic captions.
+- [x] The browser extension reads the same sample by opening each video page in a background tab, one at a time, muted and paused, and closes it; the panel says so before the check. Low risk at most, as in the CLI (#127, [spec](design/specs/2026-12-08-extension-transcripts.md))
 - [ ] One confirmed live run on a home connection, then calibration on the 600-channel set.
 - [ ] Compare structure and meaning as well as wording: the calibration run found that shared wording alone does not separate the groups.
 - [ ] Split the scoring core into its own package (`unslop-core`) so that a browser extension can reuse it.
