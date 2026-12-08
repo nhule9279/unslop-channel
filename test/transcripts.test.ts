@@ -223,7 +223,7 @@ test("a partial snapshot never gets No flags: the report says it could not check
   assert.deepEqual(partial.summary.partial, ["the upload history: YouTube answered HTTP 429."]);
   assert.equal(clean.summary.partial, undefined);
   assert.deepEqual(partial.partialReasons, ["the upload history: YouTube answered HTTP 429."]);
-  assert.match(partial.overall.summary, /could not be checked fully because YouTube blocked or lost part of the reads.*not a "No flags" result\. Run again later/);
+  assert.match(partial.overall.summary, /could not be checked fully because part of the reads did not complete.*not a "No flags" result\. Run again later/);
   assert.match(partial.limits[0]!, /^Partial check:/);
   const md = channelReportMarkdown(partial);
   assert.match(md.split("\n").slice(0, 6).join(" "), /Partial check/);

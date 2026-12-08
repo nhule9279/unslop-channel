@@ -260,7 +260,7 @@ export interface ChannelReport {
   summary: ChannelSummary;
   signals: SignalResult[];
   topFixes: Fix[];
-  /** True when YouTube blocked or lost part of the reads. A partial report never says "No flags". */
+  /** True when part of the reads did not complete. A partial report never says "No flags". */
   partial?: boolean;
   /** What was missing, in plain words, when partial. */
   partialReasons?: string[];
@@ -272,7 +272,7 @@ export interface ChannelReport {
 export interface ChannelSummary {
   verdict: Verdict;
   counts: SeverityCounts;
-  /** Set when YouTube blocked or lost part of the reads: say so first, and never present the result as "No flags". */
+  /** Set when part of the reads did not complete: say so first, and never present the result as "No flags". */
   partial?: string[];
   rulesMeasured: number;
   rulesFlagged: number;

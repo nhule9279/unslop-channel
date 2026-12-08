@@ -108,7 +108,7 @@ test("Not enough data for too few videos or a partial read with nothing fired; o
   assert.match(headline(few), /^Not enough data: too few videos/);
   const partial = auditChannel({ ...base, incomplete: ["comments: YouTube showed a consent or verification page."] });
   assert.equal(partial.verdict, "Not enough data");
-  assert.match(headline(partial), /^Not enough data: YouTube blocked/);
+  assert.match(headline(partial), /^Not enough data: part of the check could not be read/);
   const clean = auditChannel(base);
   assert.ok(clean.signals.some((s) => s.level === "skipped"), "the original example has a rule not measured");
   assert.equal(clean.verdict, "No flags");

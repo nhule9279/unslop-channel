@@ -41,8 +41,8 @@ test("a partial check says so under the verdict and never reads No flags, on the
   const clean = snap("original-channel.json");
   const partial = auditChannel({ ...clean, incomplete: ["the upload history: YouTube answered HTTP 429."] });
   const html = renderChannelHtml(partial);
-  assert.match(html, /<p class="partial"><b>Partial check:<\/b> YouTube blocked or lost part of the reads \(the upload history: YouTube answered HTTP 429\.\)/);
-  assert.equal(headline(partial), "Not enough data: YouTube blocked part of the check");
+  assert.match(html, /<p class="partial"><b>Partial check:<\/b> Part of the reads did not complete \(the upload history: YouTube answered HTTP 429\.\)/);
+  assert.equal(headline(partial), "Not enough data: part of the check could not be read");
   assert.doesNotMatch(verdictLine(partial) + postText(partial, { name: true, read: true, fixing: true }), /No flags/);
   assert.doesNotMatch(renderChannelHtml(auditChannel(clean)), /class="partial"/);
   assert.match(renderChannelFragment(partial), /<p class="partial"><b>Partial check:<\/b>/);
