@@ -188,7 +188,7 @@ export const en = {
   "html.card.ofRules": "of {n} measured rules flagged",
   "html.card.footer": "Checked with Unslop, open source · {date} · v{version}",
   "html.card.notYouTube": "Not YouTube data. Not affiliated with YouTube.",
-  "html.post.footer": "Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/nhule9279/unslop-channel",
+  "html.post.footer": "Checked with Unslop, open source, run on my own computer. Not YouTube data, not affiliated with YouTube. github.com/udify-hq/unslop-channel",
   "html.read.listed": "videos listed",
   "html.read.checked": "checked closely",
   "html.read.scripts": "scripts compared",

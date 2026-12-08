@@ -2,11 +2,11 @@
 
 [English](../../README.md)
 
-[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![npm downloads](https://img.shields.io/npm/dm/unslop-channel?style=flat-square)](https://www.npmjs.com/package/unslop-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unslop-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unslop-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![unslop-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unslop-channel)
 
 **Phát hiện những thứ có thể khiến kênh YouTube faceless hoặc kênh có dùng AI bị tắt kiếm tiền, trước khi bạn đăng video.**
 
-[![Hai báo cáo HTML của Unslop cho hai kênh hư cấu, đặt cạnh nhau: bên trái là Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 trong 5 quy tắc đã đo báo lỗi, kèm việc cần sửa đầu tiên và các video liên quan; bên phải là No flags trên 5 quy tắc đã đo, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng quy tắc và cho biết hiệu chỉnh ủng hộ quy tắc đó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
+[![Hai báo cáo HTML của Unslop cho hai kênh hư cấu, đặt cạnh nhau: bên trái là Needs fixing · 1 high risk, 3 low risk, Fix first: mass-production patterns, 4 trong 5 quy tắc đã đo báo lỗi, kèm việc cần sửa đầu tiên và các video liên quan; bên phải là No flags trên 5 quy tắc đã đo, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng quy tắc và cho biết hiệu chỉnh ủng hộ quy tắc đó đến đâu](https://raw.githubusercontent.com/udify-hq/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
 
 Dành cho kênh faceless, kênh dùng avatar AI, và cả những nhà sáng tạo lên hình nhưng dùng AI để viết kịch bản, làm hình ảnh hoặc giọng đọc. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối bật kiếm tiền cho những kênh có các video na ná nhau, dựa vào một công thức lặp đi lặp lại, hoặc dùng lại nội dung mà không thêm gì của mình. Unslop đối chiếu kênh của bạn và từng bản nháp video với các chính sách đã công bố đó, rồi chỉ ra ba việc cần sửa trước, kèm bằng chứng.
 
@@ -174,14 +174,14 @@ Các skill lo phần quy trình; phần đo và tính kết quả do engine làm
 Cách nhanh nhất là dán câu này vào agent của bạn và để nó tự cài:
 
 ```text
-Install the channel-check and video-gate skills from https://github.com/nhule9279/unslop-channel, then check my channel @yourchannel.
+Install the channel-check and video-gate skills from https://github.com/udify-hq/unslop-channel, then check my channel @yourchannel.
 ```
 
 <details>
 <summary><strong>Claude Code</strong></summary>
 
 ```text
-/plugin marketplace add nhule9279/unslop-channel
+/plugin marketplace add udify-hq/unslop-channel
 /plugin install unslop-channel@unslop
 ```
 
@@ -193,7 +193,7 @@ Lệnh này cài hai skill `channel-check` và `video-gate` cùng với MCP serv
 <summary><strong>Codex, Grok, Cursor, Gemini CLI và các agent khác đọc được Agent Skills</strong></summary>
 
 ```bash
-npx skills@latest add nhule9279/unslop-channel
+npx skills@latest add udify-hq/unslop-channel
 ```
 
 Các skill gọi CLI qua `npx`, nên không cần cài gì thêm.
@@ -201,7 +201,7 @@ Các skill gọi CLI qua `npx`, nên không cần cài gì thêm.
 Mỗi skill chỉ là một thư mục có file `SKILL.md`, nên chép thẳng vào cũng được. Ví dụ, Grok Build đọc `~/.grok/skills/` và `~/.agents/skills/`:
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
+git clone https://github.com/udify-hq/unslop-channel && cp -r unslop-channel/skills/* ~/.agents/skills/
 ```
 
 </details>
@@ -219,7 +219,7 @@ git clone https://github.com/nhule9279/unslop-channel && cp -r unslop-channel/sk
 
 Tools: `audit_channel`, `check_video_draft`, `compare_scripts`, `explain_signal`. Tất cả đều chỉ đọc.
 
-Server có trên [Glama](https://glama.ai/mcp/servers/nhule9279/unslop-channel), nơi bạn có thể xem các tool và điểm chất lượng của nó trước khi cài, và có trên MCP Registry chính thức với tên `io.github.nhule9279/unslop-channel`.
+Server có trên [Glama](https://glama.ai/mcp/servers/udify-hq/unslop-channel), nơi bạn có thể xem các tool và điểm chất lượng của nó trước khi cài, và có trên MCP Registry chính thức với tên `io.github.udify-hq/unslop-channel`.
 
 </details>
 
@@ -233,7 +233,7 @@ Vẫn là lần kiểm tra đó, nhưng chạy trên Chrome, Edge và Firefox, c
 
 Không có gì được tải lên. Không cần tài khoản, không có telemetry. YouTube Data API key là tùy chọn, lưu ở trang options của tiện ích. Key chỉ nằm trong local storage của tiện ích và chỉ được gửi tới API chính thức, giống như `YOUTUBE_API_KEY` của CLI. Để trống thì tiện ích đọc các trang công khai. YouTube từ chối các yêu cầu "trang tiếp theo" (toàn bộ lịch sử video và bình luận) khi chúng đến từ trang của tiện ích, nên tiện ích gửi vài yêu cầu đó từ một tab youtube.com bạn đang mở, qua một đoạn script nhỏ trên các trang youtube.com: cùng yêu cầu, nguồn gửi đúng là của YouTube, không kèm cookie, không đổi header nào. Nếu chưa mở tab youtube.com nào, hoặc tab đó được mở trước khi bạn cài hay cập nhật tiện ích, báo cáo sẽ nói rõ và nhắc bạn mở hoặc tải lại tab. **Clear data** xóa key, báo cáo đã lưu và cache. **Download Markdown** và **Download JSON** lưu báo cáo theo đúng hai định dạng của CLI.
 
-Tiện ích chưa có trên store. Hai file zip được đính kèm vào [GitHub release](https://github.com/nhule9279/unslop-channel/releases) mỗi khi một phiên bản được phát hành. Bạn cũng có thể tự build ra đúng các thư mục đó:
+Tiện ích chưa có trên store. Hai file zip được đính kèm vào [GitHub release](https://github.com/udify-hq/unslop-channel/releases) mỗi khi một phiên bản được phát hành. Bạn cũng có thể tự build ra đúng các thư mục đó:
 
 ```bash
 npm run build:extension
@@ -296,7 +296,7 @@ ingest  ->  checks  ->  result  ->  report
 - `skills/` chứa hai quy trình `SKILL.md` và các bảng tiêu chí đánh giá của chúng.
 
 ```bash
-git clone https://github.com/nhule9279/unslop-channel && cd unslop-channel
+git clone https://github.com/udify-hq/unslop-channel && cd unslop-channel
 npm install
 npm test          # Node 22.18+ (các test chạy TypeScript trực tiếp)
 npm run build
@@ -323,7 +323,7 @@ Unslop mượn ý tưởng, không mượn câu chữ, từ các dự án chốn
 
 ## Đóng góp
 
-Bạn nhận một kết quả đánh dấu mà bạn cho là sai? Hãy mở một [wrong call report](https://github.com/nhule9279/unslop-channel/issues/new?template=wrong-call.md). Những trường hợp báo sai đã được xác nhận sẽ trở thành test fixture.
+Bạn nhận một kết quả đánh dấu mà bạn cho là sai? Hãy mở một [wrong call report](https://github.com/udify-hq/unslop-channel/issues/new?template=wrong-call.md). Những trường hợp báo sai đã được xác nhận sẽ trở thành test fixture.
 
 Những chỗ phù hợp nhất để bắt đầu là: kênh fixture làm lộ ra một trường hợp báo nhầm, các ngưỡng, câu chữ của bảng tiêu chí và bản dịch. Xem [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
