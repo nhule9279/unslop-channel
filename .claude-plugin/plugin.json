@@ -1,6 +1,6 @@
 {
   "name": "unslop-channel",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Unslop: AI Channel Check. A pre-publish originality gate and channel check for faceless and AI-assisted YouTube channels. Results are computed by code, locally.",
   "author": {
     "name": "nhule9279",
@@ -14,7 +14,7 @@
   "mcpServers": {
     "unslop-channel": {
       "command": "npx",
-      "args": ["-y", "unslop-channel@0.5.0", "mcp"]
+      "args": ["-y", "unslop-channel@0.6.0", "mcp"]
     }
   }
 }
