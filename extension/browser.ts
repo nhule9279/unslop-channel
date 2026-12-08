@@ -29,6 +29,11 @@ export interface ExtensionApi {
     openOptionsPage(): Promise<void> | void;
     getManifest?(): { sandbox?: { pages?: string[] } };
   };
+  // Firefox only: a small popup window for each transcript read, since it does not draw a background tab (#127). Needs no permission.
+  windows?: {
+    create(props: { url: string; type: "popup"; focused: boolean; width: number; height: number; left?: number; top?: number }): Promise<{ id?: number; tabs?: { id?: number }[] }>;
+    remove(windowId: number): Promise<void>;
+  };
   tabs: {
     query(query: { active?: boolean; currentWindow?: boolean; url?: string }): Promise<Array<{ id?: number; url?: string; active?: boolean }>>;
     sendMessage(tabId: number, message: unknown): Promise<unknown>;
@@ -56,9 +61,12 @@ export function extensionApi(scope: Scope = globalThis as Scope): ExtensionApi {
   throw new Error("Extension APIs are not available");
 }
 
-/** Chrome and Edge draw a video page in a background tab; Firefox does not, so it cannot read transcripts there (#127). */
-export function readsTranscriptTabs(api: ExtensionApi): boolean {
-  return !api.sidebarAction;
+/**
+ * Chrome and Edge draw a video page in a background tab. Firefox draws it neither in a background tab
+ * nor in a minimized window, only in a window on screen, so there each video opens in a small popup window (#127).
+ */
+export function transcriptWay(api: ExtensionApi): "tab" | "window" {
+  return api.sidebarAction ? "window" : "tab";
 }
 
 /**
