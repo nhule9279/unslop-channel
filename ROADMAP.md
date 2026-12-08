@@ -52,7 +52,7 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-check-draft.md)).
 Approved 2026-12-08 ([spec](design/specs/2026-12-08-report-language.md)). Issue #98.
 
 - [x] Every sentence of the reports in one message catalog, English unchanged word for word
-- [x] Vietnamese catalog, reviewed by a native speaker: Chưa thấy lỗi, Cần sửa, Dừng lại
+- [x] Vietnamese catalog, reviewed by a native speaker: Chưa thấy lỗi, Cần sửa, Chưa đủ dữ liệu; each finding Rủi ro cao or Rủi ro thấp
 - [x] `--lang vi` on the CLI, `lang` in the config and on the MCP tools; the HTML report and MCP view hold both languages with an EN | VI switch
 
 ### 2b. Full history, frames and comments without a key

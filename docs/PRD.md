@@ -324,7 +324,7 @@ Spec: [design/specs/2026-12-08-report-language.md](../design/specs/2026-12-08-re
 The channel and draft reports can be read in Vietnamese with `--lang vi` (CLI, MCP, library). Language changes the words only; results are identical. Translations ship in the package, reviewed by a native speaker; no translation happens at run time. English stays the default. The HTML report and the MCP view carry both languages with a switch in the page.
 
 - `--lang en|vi` on `check` (channels, drafts and gate stages) and `explain`; `lang` in the config file; `lang` on the MCP tools. An unknown code is an error that lists the supported ones.
-- Verdicts in Vietnamese: Chưa thấy lỗi (No flags), Cần sửa (Fix first), Dừng lại (Stop).
+- Results in Vietnamese: Chưa thấy lỗi (No flags), Cần sửa (Needs fixing), Chưa đủ dữ liệu (Not enough data). Each finding is Rủi ro cao (High risk) or Rủi ro thấp (Low risk).
 - JSON keeps its English field names and values (verdict, level, status) in every language, so scripts and agents read it the same way; only sentences change.
 - The HTML report holds every language in one file with an EN | VI switch made of CSS only; `--lang` picks the one shown first. Markdown, JSON and terminal output stay one language per run.
 - Error messages stay in English.

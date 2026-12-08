@@ -75,7 +75,7 @@ CLI (Markdown, terminal lines), HTML reports, the MCP summary and inline view, t
 | `result.fixFirstLine` | new | Fix first: {finding} | Sửa trước: {finding} |
 | `verdict.noFlags`, `verdict.notMeasured`, `verdict.notChecked`, `verdict.info` | unchanged | | |
 
-Every text that says "Stop" as a verdict (help, `explain`, report sentences) is reworded in the same step; spec test 7 finds any left.
+Every text that says "Stop" as a verdict (help, `explain`, report sentences) is reworded in the same step; spec test 8 finds any left.
 
 ## Order of work
 
