@@ -149,7 +149,7 @@ Kết quả là **No flags**, **Needs fixing** hoặc **Not enough data**, mỗi
 - Một link chỉ được tính là nguồn khi nó dẫn tới tài liệu tham khảo bên ngoài dành cho chính video đó. Link shop, link mạng xã hội, link "watch next", trang web của chính bạn, và cùng một link dán dưới mọi video thì không được tính.
 - Cảnh quay stock có giấy phép, có lời dẫn của chính bạn đè lên, không bị tính là dùng lại.
 - Giọng AI, hình ảnh AI hay người dẫn là avatar AI không phải là dấu hiệu. Unslop không phải công cụ phát hiện AI; các chính sách nói về nội dung, không nói về công cụ.
-- Chỉ những quy tắc do code kiểm tra mới có thể đánh trượt một kênh hoặc chặn một bản nháp. Đánh giá của người duyệt có thể đưa ra cảnh báo, không bao giờ chặn.
+- Chỉ những quy tắc do code kiểm tra mới có thể đánh trượt một kênh hoặc chặn một bản nháp. Khi kiểm tra bản nháp, câu trả lời cho các câu hỏi dành cho người duyệt (của bạn, của người duyệt hay của agent) được hiển thị cạnh kết quả và không bao giờ thay đổi kết quả. Ở các lệnh từng bước (`check pitch|script|cut`), một đánh giá có thể đưa ra cảnh báo, không bao giờ chặn.
 
 Mỗi điều trên đều có một test dùng dữ liệu hư cấu trong `test/`.
 
