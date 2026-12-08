@@ -26,6 +26,7 @@ test("a channel that needs fixing shows the result, the count, Fix first and eve
   assert.match(html, new RegExp(`<b>${report.summary.rulesFlagged}</b><span>of ${report.summary.rulesMeasured} measured rules flagged`));
   assert.match(html, /Fix first: /);
   for (const s of report.signals) assert.ok(html.includes(s.title), `row for ${s.title}`);
+  assert.match(html, /Backed by calibration/, "each rule shows its calibration label");
   assert.match(html, /class="rule h"/);
   assert.match(html, /href="https:\/\/youtu\.be\/tmpl\d+"/);
 });
