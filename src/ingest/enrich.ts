@@ -112,11 +112,23 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
   let done = 0;
   let fromCache = 0;
   let commentsFromCache = 0;
+  let unread = 0;
   const now = opts.now ?? Date.now();
   for (const picked of sample) {
     const v = byId.get(picked.id)!;
     try {
-      const page = await fetchWatchPage(pages, v.id);
+      let page;
+      try {
+        page = await fetchWatchPage(pages, v.id);
+      } catch (err) {
+        // fetch rejects with a TypeError when the request fails before YouTube answers, for
+        // example a Short's watch page whose redirect to /shorts/ a browser blocks (#121).
+        // Only that video is unread; the result is marked partial below.
+        if (!(err instanceof TypeError)) throw err;
+        unread++;
+        opts.onProgress?.(++done, sample.length);
+        continue;
+      }
       if (!page) {
         done++;
         continue;
@@ -160,6 +172,11 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       break;
     }
     opts.onProgress?.(++done, sample.length);
+  }
+  if (unread) {
+    const what = `${unread} of ${sample.length} video pages could not be loaded (the request failed before YouTube answered).`;
+    notes.push(`Sampled videos: ${what} Their dates, frames and comments were not read. Nothing was retried.`);
+    incomplete.push(`sampled videos: ${what} Their dates, frames and comments were not read.`);
   }
   if (fromCache) notes.push(`Preview frames of ${fromCache} ${fromCache === 1 ? "video" : "videos"} came from this machine's cache; run with --no-cache to read them again.`);
   if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days); run with --no-cache to read them again.`);
