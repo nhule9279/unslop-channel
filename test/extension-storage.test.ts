@@ -7,7 +7,7 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { API_KEY_STORAGE_KEY } from "../extension/api-key.ts";
 import { LAST_REPORT_KEY, lastReportFromStorage, reportFile } from "../extension/report-download.ts";
-import { cacheStorageKey, clearExtensionData, fillCacheMap, memoryCache } from "../extension/storage-cache.ts";
+import { cacheStorageKey, cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "../extension/storage-cache.ts";
 import type { ExtensionApi } from "../extension/browser.ts";
 
 test("cache get and put use the same kind and id the core uses", () => {
@@ -55,6 +55,76 @@ test("clear data empties storage and the memory cache", async () => {
   await clearExtensionData(api, store);
   assert.equal(store.size, 0);
   assert.deepStrictEqual(saved, {});
+});
+
+test("clear data waits for a cache write still in flight, so the write cannot land after the clear", async () => {
+  const saved: Record<string, unknown> = {};
+  let finishWrite: () => void = () => {};
+  const api = {
+    storage: {
+      local: {
+        get: async () => ({}),
+        set: (items: Record<string, unknown>) =>
+          new Promise<void>((resolve) => {
+            finishWrite = () => {
+              Object.assign(saved, items);
+              resolve();
+            };
+          }),
+        clear: async () => {
+          for (const key of Object.keys(saved)) delete saved[key];
+        },
+      },
+    },
+  } as unknown as ExtensionApi;
+  const store = new Map<string, string>();
+  const writer = cacheWriter(() => api);
+  memoryCache(store, writer.persist).put("frames", "vid", "{}");
+  const cleared = clearExtensionData(api, store, writer.settled);
+  finishWrite();
+  await cleared;
+  assert.deepStrictEqual(saved, {});
+  assert.equal(store.size, 0);
+});
+
+test("clear data also waits for a cache write that starts while it is waiting", async () => {
+  const saved: Record<string, unknown> = {};
+  const finish: Array<() => void> = [];
+  const api = {
+    storage: {
+      local: {
+        get: async () => ({}),
+        set: (items: Record<string, unknown>) =>
+          new Promise<void>((resolve) => {
+            finish.push(() => {
+              Object.assign(saved, items);
+              resolve();
+            });
+          }),
+        clear: async () => {
+          for (const key of Object.keys(saved)) delete saved[key];
+        },
+      },
+    },
+  } as unknown as ExtensionApi;
+  const writer = cacheWriter(() => api);
+  writer.persist("frames", "a", "{}");
+  const cleared = clearExtensionData(api, new Map(), writer.settled);
+  writer.persist("frames", "b", "{}");
+  finish[0]?.();
+  await new Promise((resolve) => setImmediate(resolve));
+  finish[1]?.();
+  await cleared;
+  assert.deepStrictEqual(saved, {});
+});
+
+test("a cache write that fails does not stop clear data", async () => {
+  const api = {
+    storage: { local: { get: async () => ({}), set: async () => { throw new Error("quota"); }, clear: async () => {} } },
+  } as unknown as ExtensionApi;
+  const writer = cacheWriter(() => api);
+  writer.persist("frames", "vid", "{}");
+  await clearExtensionData(api, new Map(), writer.settled);
 });
 
 test("a stored report is kept only when ref, markdown and json are all text", () => {

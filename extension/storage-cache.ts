@@ -25,6 +25,33 @@ export function memoryCache(store: Map<string, string>, persist: (kind: string, 
   };
 }
 
+/**
+ * Writes cache entries to local storage and remembers the ones still in flight,
+ * so Clear data can wait for them: a write that lands after the clear would
+ * bring a cache entry back.
+ */
+export function cacheWriter(api: () => ExtensionApi): {
+  persist: (kind: string, id: string, text: string) => void;
+  settled: () => Promise<void>;
+} {
+  const pending = new Set<Promise<void>>();
+  return {
+    persist(kind, id, text) {
+      const write: Promise<void> = api()
+        .storage.local.set({ [cacheStorageKey(kind, id)]: text })
+        .catch(() => {
+          // A cache that cannot be written only makes the next run slower.
+        })
+        .finally(() => pending.delete(write));
+      pending.add(write);
+    },
+    async settled() {
+      // A write can start while we wait (a check still running), so wait until none is left.
+      while (pending.size > 0) await Promise.all([...pending]);
+    },
+  };
+}
+
 /** Copy cache entries out of a storage dump. The API key and the saved report are not cache entries. */
 export function fillCacheMap(store: Map<string, string>, all: Record<string, unknown>): void {
   store.clear();
@@ -33,8 +60,16 @@ export function fillCacheMap(store: Map<string, string>, all: Record<string, unk
   }
 }
 
-/** Empty the extension's local storage and the in-memory copy of the cache. */
-export async function clearExtensionData(api: ExtensionApi, store: Map<string, string>): Promise<void> {
+/**
+ * Empty the extension's local storage and the in-memory copy of the cache.
+ * Cache writes still in flight finish first, so none can land after the clear.
+ */
+export async function clearExtensionData(
+  api: ExtensionApi,
+  store: Map<string, string>,
+  writesSettled: () => Promise<void> = async () => {},
+): Promise<void> {
+  await writesSettled();
   await api.storage.local.clear();
   store.clear();
 }
