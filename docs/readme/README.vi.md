@@ -6,13 +6,13 @@
 
 **Phát hiện những gì có thể khiến kênh YouTube faceless hoặc có hỗ trợ AI bị tước quyền kiếm tiền, trước khi bạn xuất bản.**
 
-[![Unslop report for a fictional channel: verdict Stop, policy alignment 0 of 100, and the three things to fix first with the evidence for each](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
+[![Hai báo cáo HTML của Unslop cho các kênh hư cấu, đặt cạnh nhau: bên trái, Stop: sửa script repetition trước, 4 trong 5 rule đo được bị đánh dấu, kèm bản sửa đầu tiên và các video đứng sau nó; bên phải, No flags trên 5 rule đo được, không có gì cần sửa trước. Mỗi báo cáo liệt kê từng rule và calibration đứng sau nó đến đâu](https://raw.githubusercontent.com/nhule9279/unslop-channel/main/assets/hero.png)](#bạn-nhận-được-gì)
 
 Dành cho kênh faceless, kênh avatar AI, và các creator xuất hiện trên camera sử dụng AI cho kịch bản, hình ảnh hoặc giọng nói. YouTube không cấm kênh faceless, giọng AI, hình ảnh AI hay avatar AI. YouTube từ chối kiếm tiền hóa các kênh có video giống nhau, dựa vào công thức lặp đi lặp lại, hoặc tái sử dụng nội dung mà không thêm giá trị gì. Unslop kiểm tra kênh của bạn và từng bản nháp video dựa trên các chính sách đã công bố đó, và cho bạn biết ba điều cần sửa trước, kèm bằng chứng.
 
 - **Miễn phí, và chạy trên máy của bạn.** Không cần tài khoản, không cần nhà cung cấp dữ liệu trả phí, không có telemetry.
 - **Không cần API key.** API key miễn phí của YouTube Data API là tùy chọn và mở khóa toàn bộ kênh.
-- **Điểm số được tính bằng code.** Cùng một đầu vào luôn cho cùng một điểm số. AI agent của bạn giải thích kết quả; nó không bịa ra.
+- **Kết quả được tính bằng code.** Cùng một đầu vào luôn cho cùng một kết quả. AI agent của bạn giải thích kết quả; nó không bịa ra. Không có điểm số trên thang 100: mỗi cờ nêu tên các video của nó và nói calibration đứng sau nó đến đâu.
 - **Hoạt động với bất kỳ agent nào.** Một engine đằng sau CLI, MCP server và các `SKILL.md` chuẩn cho Claude Code, Codex, Grok và các agent khác.
 - **Dùng được trên trình duyệt.** Chrome, Edge và Firefox, cài bằng tay từ file zip. Xem [Tiện ích trình duyệt](#tiện-ích-trình-duyệt).
 - **Được kiểm tra trên các kênh thật.** 10 kênh cho đến nay, trên nền tảng golden set được xây dựng từ các ví dụ được phép và không được phép của chính YouTube.
@@ -28,8 +28,7 @@ Một báo cáo một trang. Báo cáo này dành cho một kênh hư cấu tái
 ```text
 # Unslop channel check: Cosmic Countdown (fictional example)
 
-Stop · 12 videos, 12 transcripts
-Policy alignment: 0/100 (Unslop estimate, not YouTube data)
+Stop · 4 of 5 measured rules flagged · 12 videos, 12 transcripts
 
 ## Fix these first
 
@@ -95,7 +94,7 @@ Transcript không cần thiết lập gì. Các file của bạn luôn được 
 
 Bạn có thể dán `@handle`, channel ID (`UC...`), bất kỳ URL kênh nào, hoặc link đến một trong các video của kênh.
 
-Kết quả dẫn đầu với số đếm ("9 of 12 recent titles share one template") và verdict: **No flags**, **Fix first** hoặc **Stop**. Số policy alignment 0-100 là ước tính của Unslop, hiển thị thứ hai. Đó là signal đo được **tệ nhất**, không phải trung bình, bởi vì một lĩnh vực chính sách là đủ để mất quyền kiếm tiền. Một signal yếu đứng một mình (tiêu đề, thumbnail, cảnh quay tái sử dụng, khiếu nại người xem) được hiển thị dưới dạng ghi chú và không đặt kết quả: nó chỉ được tính khi script cũng lặp lại, hoặc khi hai signal yếu được đánh dấu cùng nhau. Kênh có ít hơn 5 video nhận "Not measured", không bao giờ "No flags".
+Kết quả dẫn đầu với số đếm ("9 of 12 recent titles share one template") và verdict: **No flags**, **Fix first** hoặc **Stop**. Không có điểm số: trên 59 cặp kênh bị tước quyền kiếm tiền và kênh còn kiếm tiền, ghép theo độ phổ biến, một con số 0-100 không phân biệt được hai nhóm, nên báo cáo dẫn đầu bằng những gì tìm thấy và những gì cần sửa. Kết quả do cờ nghiêm trọng nhất quyết định, không phải trung bình, bởi vì một lĩnh vực chính sách là đủ để mất quyền kiếm tiền. Mỗi rule nói calibration đứng sau nó đến đâu: **Backed by calibration** (mass-production hiện nay), **Early signal** (thumbnail giống nhau), **Policy rule** (expert persona), **Not calibrated yet** (các rule còn lại), hoặc **Being calibrated** (still frame, chỉ được báo cáo). Một signal yếu đứng một mình (tiêu đề, thumbnail, cảnh quay tái sử dụng, khiếu nại người xem) được hiển thị dưới dạng ghi chú và không đặt kết quả: nó chỉ được tính khi script cũng lặp lại, hoặc khi hai signal yếu được đánh dấu cùng nhau. Kênh có ít hơn 5 video nhận "Not measured", không bao giờ "No flags".
 
 YouTube nói rằng các nhà đánh giá của họ có thể tập trung vào các video mới nhất và được xem nhiều nhất của kênh, nên đó là mẫu mà Unslop lấy. Xem [docs/policy-map.md](../policy-map.md) để biết cách mỗi kiểm tra ánh xạ đến chính sách đã công bố, và những gì chưa được biết.
 
@@ -118,9 +117,9 @@ npx unslop-channel check cut    drafts/my-video   # nó có phải của bạn, 
 
 Mỗi giai đoạn trả về **No flags**, **Fix first** hoặc **Stop**, và với `--exit-code` lệnh thoát với code 0, 1 hoặc 2, vì vậy nó cũng hoạt động trong CI. Không có cờ đó, một lần chạy hoàn thành luôn thoát 0, và 3 có nghĩa là chính lần chạy đó thất bại. Không có "pass": "No flags" có nghĩa là không có rule nào được kiểm tra kích hoạt, không phải là bảo đảm. Sửa một pitch mất vài phút; sửa video đã render mất một lần render.
 
-## Tại sao bạn có thể tin tưởng con số này
+## Tại sao bạn có thể tin tưởng kết quả
 
-**Measured hoặc judged, luôn được ghi nhãn.** Bất cứ điều gì có thể đếm được đều được đếm bằng code. Các câu hỏi cần người đánh giá ("video này có thêm gì mới không?") được liệt kê dưới dạng judgment item với rubric cố định, được trả lời bởi agent của bạn hoặc một người, và hiển thị riêng. Chúng không bao giờ thay đổi điểm số.
+**Chỉ những gì code đo được.** Bất cứ điều gì có thể đếm được đều được đếm bằng code, và kiểm tra kênh không báo cáo gì khác. Các câu hỏi cần người đánh giá ("video này có thêm gì mới không?") được lên kế hoạch cho phiên bản hosted. Video gate vẫn liệt kê judgment item của riêng nó cho người đánh giá bản nháp, hiển thị tách khỏi các kiểm tra measured.
 
 **Được xây dựng để tránh cảnh báo sai.** Các mẫu bề mặt dễ đọc sai, vì vậy:
 
@@ -269,11 +268,11 @@ Firefox không cấp quyền truy cập trang lúc cài. Trước lần kiểm t
 ## Cách nó được xây dựng
 
 ```text
-ingest  ->  checks  ->  score  ->  report
+ingest  ->  checks  ->  result  ->  report
 ```
 
 - `src/ingest/` đọc một kênh (feed và trang công khai, Data API, hoặc snapshot JSON) và các file nháp.
-- `src/checks/` và `src/gate/` là các pure function nhỏ: data vào, score và evidence ra. Không có mạng, không có model.
+- `src/checks/` và `src/gate/` là các pure function nhỏ: data vào, result và evidence ra. Không có mạng, không có model.
 - `src/channel.ts` và `src/gate/index.ts` kết hợp chúng: signal tệ nhất thắng (cờ tiêu đề hoặc thumbnail đơn lẻ chỉ là ghi chú), ba sửa chữa hàng đầu được xếp hạng.
 - `src/report.ts` render Markdown, JSON hoặc trang HTML tự chứa.
 - `src/cli.ts` và `src/mcp.ts` là các shell mỏng trên cùng các function.
@@ -299,7 +298,7 @@ Kế hoạch được sắp xếp nằm trong [ROADMAP.md](../../ROADMAP.md), v�
 - [ ] Skill `fix-plan`: biến báo cáo kênh thành kế hoạch cho mười video tiếp theo
 - [ ] Policy change watch
 - [ ] Hosted MCP cho các ứng dụng chat không có terminal, dưới dạng dịch vụ trả phí. CLI, MCP server và các skill vẫn miễn phí và mã nguồn mở
-- [ ] Dataset mở về điểm số và kết quả, chỉ opt-in
+- [ ] Dataset mở về kết quả và kết cục, chỉ opt-in
 
 ## Prior art
 
