@@ -1,4 +1,5 @@
 import type { DraftHistory, DraftMetrics, DraftReport, HistoryFix, Verdict } from "../types.ts";
+import { translator, type Lang } from "../i18n.ts";
 
 /**
  * The local history of a draft's checks, for the before and after on a rerun (#92). Pure: the
@@ -112,9 +113,10 @@ export function withHistory(report: DraftReport, earlier: HistoryRun[], now: Dat
 }
 
 /** "Nothing left to fix" or "1 of 3 fixes left". Never a promise about the video. */
-export function historyHeadline(h: DraftHistory): string {
+export function historyHeadline(h: DraftHistory, lang: Lang = "en"): string {
+  const { t } = translator(lang);
   const left = h.open.length + h.new.length;
-  if (!left) return "Nothing left to fix";
+  if (!left) return t("history.none");
   const all = left + h.fixed.length;
-  return `${left} of ${all} fix${all === 1 ? "" : "es"} left`;
+  return t("history.left", { left, all });
 }

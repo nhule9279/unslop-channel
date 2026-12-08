@@ -335,7 +335,7 @@ export function checkDraft(input: DraftInput, config: Config, verdicts: Judgment
           segments: annotation.segments,
           marks: annotation.marks,
           measures: { compared: annotation.compared, sharedShare: annotation.sharedShare, ...(annotation.sharedWith ? { sharedWith: annotation.sharedWith } : {}), figures: annotation.figures, stockPhrases: annotation.stockPhrases, newOpening: annotation.newOpening },
-          strengths: strengthsOf(annotation, checks),
+          strengths: strengthsOf(annotation, checks, config.lang),
         }
       : {}),
   };

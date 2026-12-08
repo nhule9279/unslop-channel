@@ -433,7 +433,13 @@ export const en = {
   "content.promise": "The title makes a strong promise (\"{text}\"): check that the script backs it with evidence.",
   "ads.note": "YouTube decides ad suitability from context. This is a word and topic check, not a prediction.",
   "ads.reason.language": "language: the word lists are English only so far",
-  "ads.profanityParts": "Profanity in {n} of {parts} parts of the script.",
+  "ads.profanityParts": "Profanity in {n} of {parts} parts of the script.",  "strength.phrasing": "{pct}% of the script's words are in no passage of {n|the earlier script|the # earlier scripts}",
+  "strength.opening": "The opening shares no phrasing with any of {n|the earlier script's opening|the # earlier openings}",
+  "strength.newest": "newest",
+  "strength.title": "The title is not on the template of the channel's {n} newest titles",
+  "strength.thumbnail": "The thumbnail looks like none of the channel's {n} newest thumbnails",
+  "history.none": "Nothing left to fix",
+  "history.left": "{left} of {all|# fix|# fixes} left",
 } as const satisfies Record<string, string>;
 
 
