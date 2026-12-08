@@ -2,7 +2,11 @@
 
 Everything to paste into the Chrome Web Store Developer Dashboard for version 0.6.0. The images in this folder are made from the built extension by `scripts/store-shots.mjs`; the reports in them come from the two fictional example channels in `examples/channels/`.
 
-Package to upload: `unslop-channel-chromium.zip` from the [v0.6.0 release](https://github.com/nhule9279/unslop-channel/releases/tag/v0.6.0) (`manifest.json` at the zip root).
+Package to upload: `unslop-channel-chromium.zip` from the [v0.6.0 release](https://github.com/udify-hq/unslop-channel/releases/tag/v0.6.0) (`manifest.json` at the zip root).
+
+## Account
+
+Publish from Udify LLC's Chrome Web Store developer account, with **Udify** as the publisher name. The account's contact email must be verified, and as a company the account will likely be declared a **trader** under the EU Digital Services Act, which shows the company's address, email and phone on the listing.
 
 ## Store listing tab
 
@@ -38,7 +42,7 @@ Private by design
 What it is not
 Unslop is not affiliated with or endorsed by YouTube or Google. It cannot see your YouTube Studio, your revenue or YouTube's internal decisions, and a clean result is not a promise of monetization. Use it to find what to fix, and read the published policies themselves.
 
-Open source (Apache-2.0): https://github.com/nhule9279/unslop-channel
+Open source (Apache-2.0): https://github.com/udify-hq/unslop-channel
 ```
 
 ### Mô tả (Tiếng Việt)
@@ -65,7 +69,7 @@ Riêng tư ngay từ thiết kế
 Tiện ích không phải là
 Unslop không liên kết với và không được YouTube hay Google bảo trợ. Tiện ích không xem được YouTube Studio, doanh thu hay quyết định nội bộ của YouTube, và kết quả sạch không phải lời hứa được bật kiếm tiền. Hãy dùng nó để biết cần sửa gì, và đọc chính các chính sách đã công bố.
 
-Mã nguồn mở (Apache-2.0): https://github.com/nhule9279/unslop-channel
+Mã nguồn mở (Apache-2.0): https://github.com/udify-hq/unslop-channel
 ```
 
 ### Graphic assets
@@ -85,8 +89,8 @@ All screenshots are 1280×800 PNG.
 
 ### Additional fields
 
-- **Homepage URL**: https://github.com/nhule9279/unslop-channel
-- **Support URL**: https://github.com/nhule9279/unslop-channel/issues
+- **Homepage URL**: https://github.com/udify-hq/unslop-channel
+- **Support URL**: https://github.com/udify-hq/unslop-channel/issues
 - **Mature content**: off
 
 ## Privacy practices tab
@@ -136,7 +140,7 @@ Tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL**: https://github.com/nhule9279/unslop-channel/blob/main/PRIVACY.md
+**Privacy policy URL**: https://github.com/udify-hq/unslop-channel/blob/main/PRIVACY.md
 
 ## Distribution tab
 
