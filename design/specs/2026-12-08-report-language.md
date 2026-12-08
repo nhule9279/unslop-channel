@@ -2,7 +2,7 @@
 
 Issue: #98.
 
-Status: draft, waiting for the maintainer's approval. Blocked on Decision 1 (verdict wording) before the `vi` catalog is written.
+Status: draft, waiting for the maintainer's approval.
 
 PRD: new requirement, proposed below as **R8. Report language**. Related: R7 (report redesign), 6.3 Surfaces, R6 (browser extension). No threshold or signal changes, so no calibration gate.
 
@@ -37,7 +37,7 @@ An unknown value is an error that names the supported languages. Supported at la
 - Checks and gates stop building English sentences inline. They return a message `{ key, params }` in place of the finished sentence, and the report builder turns it into text in the chosen language before anything is returned or serialized. Keys and params never appear in the JSON output, so the JSON shape stays as it is today and test 4 holds after each step. For the HTML report and the MCP view, which need both languages, the builder renders the report once per language from the same measured result, and the page holds both renderings.
 - The renderers (`report.ts`, `report-html.ts`, `report-draft-html.ts`, `mcp-app.ts`, `cli-output.ts`) look up the key in the chosen catalog. A missing Vietnamese entry falls back to English, never to an empty string.
 - Numbers use the reader's format: `vi` writes `3,5%` and `1.200`. Dates are `07/12/2026` in `vi`.
-- Fixed terms get one agreed translation, listed in a glossary at the top of the catalog: verdicts (wording chosen by the maintainer, see Decisions), rule names, calibration labels, policy names. YouTube's own policy names keep the English term in brackets the first time they appear, so a reader can search for them.
+- Fixed terms get one agreed translation, listed in a glossary at the top of the catalog: verdicts (No flags → Chưa thấy lỗi, Fix first → Cần sửa, Stop → Dừng lại; see Decisions), rule names, calibration labels, policy names. YouTube's own policy names keep the English term in brackets the first time they appear, so a reader can search for them.
 - Renderers stop comparing display strings (today `report.ts` colors a cell by testing `c === "Fix first"`). They test the level instead.
 
 ### 3. What is translated
@@ -76,5 +76,5 @@ This is one issue but several pull requests: step 2 is a large mechanical change
 
 ## Decisions
 
-1. **Verdict wording.** The first proposal (Không có cờ / Cần sửa trước / Dừng) was rejected by the maintainer as not natural. The chosen wording is recorded here before the catalog is written.
+1. **Verdict wording (maintainer, 2026-12-08).** No flags → **Chưa thấy lỗi**, Fix first → **Cần sửa**, Stop → **Dừng lại**. "Chưa thấy lỗi" says what was measured (nothing found yet) and makes no promise. The first proposal (Không có cờ / Cần sửa trước / Dừng) was rejected as not natural.
 2. **Language switch in the HTML report (maintainer, 2026-12-08).** The HTML report holds both languages in one file and has a switch (EN | VI) at the top. `--lang` sets which language shows first. The switch only shows or hides text already in the file: no script loads anything, nothing leaves the machine, and the page still works as one self-contained file. The choice is not remembered between files. Markdown, JSON and the terminal output stay one language per run. The MCP view gets the same switch. The switch is CSS only: two radio inputs and `:checked` rules hide one language's blocks, so the page needs no script. Tested by test 8.
