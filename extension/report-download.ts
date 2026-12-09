@@ -13,6 +13,8 @@ export interface StoredReport {
   views?: Record<string, string>;
   /** The full HTML report, the same file as `--format html`. Missing in reports saved by an earlier version. */
   html?: string;
+  /** When the check ran, YYYY-MM-DD: the date in "Since your last check on ..." (#148). */
+  checkedAt?: string;
 }
 
 export interface ReportFile {
@@ -47,6 +49,7 @@ export function lastReportFromStorage(all: Record<string, unknown>): StoredRepor
   const views = report.views;
   if (views && typeof views === "object" && Object.values(views).every((v) => typeof v === "string")) stored.views = { ...views };
   if (typeof report.html === "string" && report.html) stored.html = report.html;
+  if (typeof report.checkedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(report.checkedAt)) stored.checkedAt = report.checkedAt;
   return stored;
 }
 

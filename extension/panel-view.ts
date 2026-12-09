@@ -4,8 +4,8 @@
  * switch can show either; a report stored by an earlier version is rebuilt from its JSON in English.
  */
 import { verdictLine } from "../src/report-html.ts";
-import { calibrationText } from "../src/report.ts";
-import { fixFirstLine, fixLabel, levelText } from "../src/verdict-text.ts";
+import { checkedCount, chipText, creatorOrder, trustNote, whatWeSaw } from "../src/creator-view.ts";
+import { fixFirstLine } from "../src/verdict-text.ts";
 import { inLang, LANGS, translator, type Lang } from "../src/i18n.ts";
 import type { ChannelReport, Evidence, Level } from "../src/types.ts";
 
@@ -55,13 +55,21 @@ export function langSwitch(current: Lang): string {
   ).join("")}</div>`;
 }
 
+/** What changed since the last check of the same channel, and when that check ran (YYYY-MM-DD). */
+export interface SinceLast {
+  date: string;
+  fixed: number;
+  open: number;
+  new: number;
+}
+
 /** The result view in every language, from the live report (which can be built again in another language). */
-export function resultViews(report: ChannelReport): Record<Lang, string> {
-  return Object.fromEntries(LANGS.map((l) => [l, resultHtml(inLang(report, l), l)])) as Record<Lang, string>;
+export function resultViews(report: ChannelReport, since?: SinceLast): Record<Lang, string> {
+  return Object.fromEntries(LANGS.map((l) => [l, resultHtml(inLang(report, l), l, since)])) as Record<Lang, string>;
 }
 
 /** The result view: verdict block, rules, fixes. All text is escaped. */
-export function resultHtml(r: ChannelReport, lang: Lang = "en"): string {
+export function resultHtml(r: ChannelReport, lang: Lang = "en", since?: SinceLast): string {
   const { t } = translator(lang);
   const s = r.summary;
   const level = r.overall.level;
@@ -72,29 +80,36 @@ export function resultHtml(r: ChannelReport, lang: Lang = "en"): string {
   const big = s.rulesMeasured && s.rulesFlagged
     ? `<div class="big"><b>${s.rulesFlagged}</b><span>${esc(t("html.card.ofRules", { n: s.rulesMeasured }))}${counts ? `<br>${esc(counts)}` : ""}</span></div>`
     : "";
-  const band = `<div class="verdict" data-v="${verdictField(level)}" lang="${lang}"><div class="top"><div class="kicker">${esc(r.channel.title)}</div>${langSwitch(lang)}</div><h2>${esc(result ?? "")}</h2>${big}${partial}${first ? `<p class="first">${esc(first)}</p>` : ""}</div>`;
+  const { checked, total } = checkedCount(r);
+  const checkedLine = `<p class="checked"><a href="#every">${esc(t("creator.checkedOf", { n: checked, m: total }))}</a></p>`;
+  const sinceLine = since ? `<p class="since">${esc(t("panel.sinceLast", { date: since.date, fixed: since.fixed, open: since.open, new: since.new }))}</p>` : "";
+  const band = `<div class="verdict" data-v="${verdictField(level)}" lang="${lang}"><div class="top"><div class="kicker">${esc(r.channel.title)}</div>${langSwitch(lang)}</div><h2>${esc(result ?? "")}</h2>${big}${partial}${first ? `<p class="first">${esc(first)}</p>` : ""}${checkedLine}${sinceLine}</div>`;
 
-  // Flagged rules first (high risk, then low risk), then no flags, then the rest, each in report order.
-  const rank = { h: 0, l: 1, ok: 2, n: 3 };
-  const rows = [...r.signals]
-    .sort((a, b) => rank[levelClass(a.level)] - rank[levelClass(b.level)])
-    .map((x) => `<li class="rule ${levelClass(x.level)}" title="${esc(x.summary)}"><span class="dot" aria-hidden="true"></span><span class="name">${esc(x.title)}${x.calibration ? `<small>${esc(calibrationText(x.calibration, t))}</small>` : ""}</span><span class="chip">${esc(levelText(x.level, t))}</span></li>`)
-    .join("");
-  const rules = `<h3 class="sec">${esc(t("panel.rules"))}</h3><ul class="rules">${rows}</ul>`;
-
+  const signal = (id: string) => r.signals.find((x) => x.id === id);
   const fixes = r.topFixes.length
     ? `<h3 class="sec">${esc(t("report.fixFirst"))}</h3><ol class="fixes">${r.topFixes
-        .map(
-          (f) =>
-            `<li class="fix ${levelClass(f.level)}"><div class="fix-hd"><b>${esc(f.title)}</b><span class="chip">${esc(fixLabel(f, t))}</span></div><p>${esc(f.fix)}</p>${
-              f.evidence.length ? `<ul class="ev">${f.evidence.slice(0, 3).map(evidenceItem).join("")}</ul>` : ""
-            }</li>`,
-        )
+        .map((f) => {
+          const x = signal(f.signalId);
+          const note = x ? trustNote(x, t) : "";
+          return `<li class="fix ${levelClass(f.level)}"><div class="fix-hd"><b>${esc(f.title)}</b><span class="chip">${esc(chipText(f.level, t))}</span></div><p>${esc(f.fix)}</p>${note ? `<p class="trust">${esc(note)}</p>` : ""}${
+            f.evidence.length ? `<ul class="ev">${f.evidence.slice(0, 3).map(evidenceItem).join("")}</ul>` : ""
+          }</li>`;
+        })
         .join("")}</ol>`
     : "";
 
+  // Every check, open: high risk, low risk, info, no flags, then not checked (#148).
+  const rows = creatorOrder(r.signals)
+    .map((x) => {
+      const saw = whatWeSaw(x, t);
+      const again = x.level === "skipped" ? `<button type="button" class="again" data-check-again>${esc(t("panel.checkAgain"))}</button>` : "";
+      return `<li class="rule ${levelClass(x.level)}"><div class="rule-hd"><span class="dot" aria-hidden="true"></span><span class="name">${esc(x.title)}</span><span class="chip">${esc(chipText(x.level, t))}</span></div>${saw ? `<p class="saw">${esc(saw)}</p>` : ""}${again}</li>`;
+    })
+    .join("");
+  const rules = `<h3 class="sec" id="every">${esc(t("report.everyRule"))}</h3><ul class="rules">${rows}</ul>`;
+
   const read = `<p class="read">${esc(t("panel.read", { videos: s.read.videosChecked, transcripts: s.read.transcripts }))} ${esc(t("panel.notPrediction"))}</p>`;
-  return `${band}<div class="result-body" lang="${lang}">${rules}${fixes}${read}</div>`;
+  return `${band}<div class="result-body" lang="${lang}">${fixes}${rules}${read}</div>`;
 }
 
 /** Which step a progress message belongs to, and the "3 of 12" in it when there is one. */
