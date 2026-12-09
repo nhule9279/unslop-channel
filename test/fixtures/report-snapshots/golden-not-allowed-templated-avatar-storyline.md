@@ -2,17 +2,17 @@
 
 **Needs fixing · 2 low risk** · 2 of 4 measured rules flagged · 8 videos, 8 transcripts · data: file
 
-Fix first: Title templating
+Fix first: Same title pattern
 
-Most serious: title templating.
+Most serious: same title pattern.
 
 ## Fix these first
 
-1. **Title templating** (Low risk, measured): Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.
+1. **Same title pattern** (Low risk, measured): Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.
    - Abandoned Lamb Rescued From the Storm Will Make You Cry
    - Abandoned Foal Rescued From the Storm Will Make You Cry
    - Abandoned Baby Seal Rescued From the Storm Will Make You Cry
-2. **Script repetition** (Low risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
+2. **Same script, new topic** (Low risk, measured): Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.
    - "Abandoned Baby Elephant Rescued From the Storm Will Make You Cry" and "Abandoned Baby Seal Rescued From the Storm Will Make You Cry" (47% of masked 5-word sequences are shared)
    - "Abandoned Puppy Rescued From the Storm Will Make You Cry" and "Abandoned Kitten Rescued From the Storm Will Make You Cry" (44% of masked 5-word sequences are shared)
    - "Abandoned Puppy Rescued From the Storm Will Make You Cry" and "Abandoned Fawn Rescued From the Storm Will Make You Cry" (44% of masked 5-word sequences are shared)
@@ -21,14 +21,14 @@ Most serious: title templating.
 
 | Rule | Result | Calibration | What was found |
 |---|---|---|---|
-| Title templating | Low risk | Not calibrated yet | 8 of 8 recent titles share one template, and the scripts behind them also repeat. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
+| Same title pattern | Low risk | Not calibrated yet | 8 of 8 recent titles share one template, and the scripts behind them also repeat. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
-| Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
-| Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | Low risk | Not calibrated yet | 8 of 8 scripts read like another one with the subject swapped. On average a script shares 45% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
-| Mass-production patterns | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
-| Expert persona on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
-| Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
+| Same shots reused | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
+| Mostly still images | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
+| Same script, new topic | Low risk | Not calibrated yet | 8 of 8 scripts read like another one with the subject swapped. On average a script shares 45% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
+| Mass-produced uploads | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
+| Expert claims on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
+| Viewers complain | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: story (words like "story" in 8 of 8 sampled videos). 0 of 8 descriptions cite sources; the About page is empty or very short. Sources are not expected for this genre, so this is not counted against the channel. |
 
 ## Limits

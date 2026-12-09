@@ -81,6 +81,7 @@ export function checkScripts(docs: Doc[], config: Config): CheckResult {
     return {
       ...base,
       level: "skipped",
+      skipReason: tooShort ? "short-transcripts" : "no-transcripts",
       strength: null,
       summary: t(tooShort ? "scripts.needsShort" : "scripts.needs", { n: usable.length, short: tooShort, min: MIN_SCRIPT_WORDS }),
       evidence: [],

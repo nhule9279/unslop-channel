@@ -90,9 +90,9 @@ test("headline counts high risk first, the Fix first line names the high-risk fi
   // The channel report: the same headline in Markdown, on the page and on the share card, and the new Fix first line.
   const ch = auditChannel(snap("templated-channel.json"));
   assert.equal(headline(ch), "Needs fixing · 1 high risk, 3 low risk");
-  assert.match(channelReportMarkdown(ch), /\*\*Needs fixing · 1 high risk, 3 low risk\*\*[^\n]*\n\nFix first: Mass-production patterns\n/);
+  assert.match(channelReportMarkdown(ch), /\*\*Needs fixing · 1 high risk, 3 low risk\*\*[^\n]*\n\nFix first: Mass-produced uploads\n/);
   const html = renderChannelHtml(ch, { date: "2026-01-01" });
-  assert.match(html, /<h1>Needs fixing<span class="cnt">1 high risk, 3 low risk<\/span><\/h1><p class="first">Fix first: Mass-production patterns<\/p>/);
+  assert.match(html, /<h1>Needs fixing<span class="cnt">1 high risk, 3 low risk<\/span><\/h1><p class="first">Fix first: Mass-produced uploads<\/p>/);
   assert.match(html, /"headline":"Needs fixing · 1 high risk, 3 low risk"/);
   // The draft report leads with its first fix in the same words.
   const slop = checkDraft(loadDraftFiles(root("examples/drafts/slop-draft"), { reason: "test" }), DEFAULT_CONFIG);
@@ -171,7 +171,7 @@ test("no Stop and no Fix first verdict is left in any report, help text, catalog
   }
   for (const lang of LANGS) {
     const { t } = translator(lang);
-    for (const k of Object.keys(en) as MsgKey[]) if (k !== "result.fixFirstLine" && k !== "report.fixFirst") assert.doesNotMatch(t(k), /\bStop\b|\bFix first\b/, `${lang} ${k}`);
+    for (const k of Object.keys(en) as MsgKey[]) if (k !== "result.fixFirstLine" && k !== "report.fixFirst" && k !== "chip.fail") assert.doesNotMatch(t(k), /\bStop\b|\bFix first\b/, `${lang} ${k}`);
   }
   const help = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" }).stdout;
   assert.match(help, /Needs fixing/);

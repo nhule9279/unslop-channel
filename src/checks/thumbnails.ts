@@ -38,7 +38,7 @@ export function checkThumbnails(videos: Video[], config: Config, scriptRepetitio
   };
   const hashed = videos.filter((v) => isHash(v.thumbnailHash));
   if (hashed.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: t("thumbs.needs", { n: hashed.length }), evidence: [], metrics: { thumbnails: hashed.length } };
+    return { ...base, level: "skipped", skipReason: "no-thumbnails", strength: null, summary: t("thumbs.needs", { n: hashed.length }), evidence: [], metrics: { thumbnails: hashed.length } };
   }
   const group = largestThumbnailGroup(hashed.map((v) => v.thumbnailHash!), cfg.maxDistance);
   const share = group.length >= 3 ? group.length / hashed.length : 0;

@@ -1,7 +1,7 @@
 import type { ChannelReport, Evidence, Level } from "./types.ts";
 import { bilingualFragment, bilingualPage } from "./bilingual.ts";
 import { inLang, reportLang, translator, type Lang, type MsgKey, type Translator } from "./i18n.ts";
-import { calibrationText } from "./report.ts";
+import { checkedCount, chipText, creatorOrder, trustNote, whatWeSaw } from "./creator-view.ts";
 import { fixFirstLine, resultHeadline } from "./verdict-text.ts";
 
 /**
@@ -36,6 +36,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const videoUrl = (ref: string) => (/^[\w-]{11}$/.test(ref) ? `https://www.youtube.com/watch?v=${ref}` : null);
 const RESULT_KEY: Record<Level, [MsgKey, string]> = { pass: ["verdict.noFlags", "p"], review: ["severity.low", "f"], fail: ["severity.high", "s"], info: ["verdict.info", "i"], skipped: ["verdict.notMeasured", "i"] };
 const result = (level: Level, t: T): [string, string] => [t(RESULT_KEY[level][0]), RESULT_KEY[level][1]];
+/** Where "How does Unslop check?" points: the README section on what backs each rule. */
+export const HOW_WE_CHECK_URL = "https://github.com/udify-hq/unslop-channel#why-you-can-trust-the-result";
 const isMeasured = (level: Level) => level === "pass" || level === "review" || level === "fail";
 
 function today(): string {
@@ -121,11 +123,11 @@ h1{font-size:clamp(32px,4.2vw,48px);margin:4px 0 0;text-wrap:balance}
 .count span{font-size:14px;max-width:16em;line-height:1.35}
 .rules{padding:clamp(24px,4vw,48px) max(4vw,16px)}
 .rules h3{font-size:19px;margin:0 0 10px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,11em);gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .lab{font-size:15px;line-height:1.3}.lab small{display:block;color:var(--mut);font-size:13px}
 .chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px;white-space:nowrap;justify-self:start}
 .chip.p{background:var(--soft)}.chip.s{background:#ffd9d2;color:#6b1306}.chip.f{background:#ffeab8;color:#4a3000}.chip.i{color:var(--mut);border:1px solid var(--line)}
-.cal{font-size:13px;color:var(--mut);text-align:right}.cal.b{color:var(--ink);font-weight:600}
+.checked{margin:8px 0 0;font-size:14px}.checked a{color:inherit}.trust{margin:4px 0 0;color:var(--mut);font-style:italic}
 .read{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-bottom:1px solid var(--line)}
 .read div{padding:16px max(2vw,16px);border-right:1px solid var(--line)}
 .read b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1}
@@ -167,7 +169,7 @@ details{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}summar
 details li{margin:6px 0;color:var(--mut);max-width:80ch}
 footer{font-size:14px;color:var(--mut);padding-block:20px;border-top:1px solid var(--line)}
 @media(max-width:860px){.top,.share{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.cal{grid-column:1/-1;text-align:left}table{font-size:14px}}
+@media(max-width:600px){table{font-size:14px}}
 .partial{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.12);max-width:44ch}
 @media print{.share,[id$=copyfix],.langbar{display:none}}
 `;
@@ -233,23 +235,26 @@ function channelPage(r: ChannelReport, options: HtmlOptions = {}): string {
     ...(s.read.comments ? [[String(s.read.comments), t("html.read.comments")]] : []),
     [s.read.apiKey ? t("html.read.key") : t("html.read.noKey"), s.read.apiKey ? "YouTube Data API" : t("html.read.publicPages")],
   ];
-  const rows = r.signals
-    .map((x) => {
-      const [label, cls] = result(x.level, t);
-      const cal = x.calibration ? calibrationText(x.calibration, t) : "";
-      return `<div class="row"><div class="lab">${esc(x.title)}<small>${esc(x.policyArea)}</small></div><span class="chip ${cls}">${label}</span><span class="cal${x.calibration === "backed" ? " b" : ""}">${esc(cal)}</span></div>`;
-    })
+  const rows = creatorOrder(r.signals)
+    .map((x) => `<div class="row"><div class="lab">${esc(x.title)}<small>${esc(x.policyArea)}</small></div><span class="chip ${result(x.level, t)[1]}">${esc(chipText(x.level, t))}</span></div>`)
     .join("");
+  const signal = (id: string) => r.signals.find((x) => x.id === id);
+  const fixNote = (id: string) => {
+    const x = signal(id);
+    const note = x ? trustNote(x, t) : "";
+    return note ? `<p class="trust">${esc(note)}</p>` : "";
+  };
+  const { checked, total } = checkedCount(r);
   const fixes = r.topFixes.length
     ? `<h2>${r.topFixes.length === 1 ? t("html.fixOne") : t("html.fixN", { n: r.topFixes.length })}</h2><p class="lead">${t("html.fixLead")}</p><div class="fixes">${r.topFixes
         .map(
           (f, i) =>
-            `<div class="fix"><input type="checkbox" id="fix${i}" data-fix="${i}"><label for="fix${i}"><h3>${f.rank}. ${esc(f.title)} <em>${result(f.level, t)[0]}</em></h3></label><p>${esc(f.fix)}</p><div class="vids">${f.evidence.map((e) => evidenceHtml(e, thumbs)).join("")}</div></div>`,
+            `<div class="fix"><input type="checkbox" id="fix${i}" data-fix="${i}"><label for="fix${i}"><h3>${f.rank}. ${esc(f.title)} <em>${esc(chipText(f.level, t))}</em></h3></label><p>${esc(f.fix)}</p>${fixNote(f.signalId)}<div class="vids">${f.evidence.map((e) => evidenceHtml(e, thumbs)).join("")}</div></div>`,
         )
         .join("")}</div><p><button class="btn ghost" id="copyfix" type="button">${t("html.copyChecklist")}</button> <span class="toast" id="fixtoast" role="status"></span></p>`
     : `<h2>${t("html.nothingFirst")}</h2><div class="calm"><b>${level === "skipped" ? t("html.tooLittle") : t("report.nothingToFix")}</b><span>${level === "skipped" ? esc(r.overall.summary) : t("html.runAgain")}</span></div>`;
-  const table = r.signals
-    .map((x) => `<tr><td>${esc(x.title)}</td><td><span class="tag ${result(x.level, t)[1]}">${result(x.level, t)[0]}</span>${x.calibration ? `<br><small>${esc(calibrationText(x.calibration, t))}</small>` : ""}</td><td>${esc(x.summary)}</td></tr>`)
+  const table = creatorOrder(r.signals)
+    .map((x) => `<tr><td>${esc(x.title)}</td><td><span class="tag ${result(x.level, t)[1]}">${esc(chipText(x.level, t))}</span></td><td>${esc(whatWeSaw(x, t))}</td></tr>`)
     .join("");
   const data = reportData(r, date, t);
   // Inside a <script> block only "<" can end it early, so it is escaped as <.
@@ -263,12 +268,15 @@ ${REPORT_CSS}</style></head>
 <header class="top">
 <div class="field"><div class="ch">${esc(r.channel.title)}<small>${esc(t("html.checkedOn", { date, version: r.version }))}</small></div>
 <h1>${headlineHtml(r, t)}</h1>${fixFirstHtml(r, t)}${partialHtml(r, t)}${level === "pass" || level === "skipped" ? `<p style="margin:0;max-width:36ch">${esc(r.overall.summary)}</p>` : ""}
-${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}.${s.rulesFlagged ? " " + t("html.namesVideos") : ""}</span></div>` : ""}</div>
+${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}.${s.rulesFlagged ? " " + t("html.namesVideos") : ""}</span></div>` : ""}<p class="checked"><a href="#every">${esc(t("creator.checkedOf", { n: checked, m: total }))}</a></p></div>
 <div class="rules"><h3>${t("html.rulesHeading")}</h3>${rows}</div>
 </header>
 <section class="read" aria-label="${t("html.whatRead")}">${read.map(([a, b]) => `<div><b>${esc(a!)}</b><span>${esc(b!)}</span></div>`).join("")}</section>
 <main>
 <section class="band"><div class="wrap">${fixes}</div></section>
+<section class="band" id="every"><div class="wrap"><h2>${t("report.everyRule")}</h2><p class="lead">${t("html.everyLead")}</p>
+<div class="tbl"><table><thead><tr><th>${t("report.col.check")}</th><th>${t("report.col.status")}</th><th>${t("report.col.saw")}</th></tr></thead><tbody>${table}</tbody></table></div>
+<details><summary>${t("html.limitsSummary")}</summary><ul>${r.limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details></div></section>
 <section class="band share-band"><div class="wrap"><h2>${t("html.share.heading")}</h2><p class="lead">${t("html.share.lead")}</p>
 <div class="share"><canvas id="card" width="1200" height="630" aria-label="${t("html.share.preview")}"></canvas>
 <div><fieldset><legend>${t("html.share.legend")}</legend>
@@ -279,11 +287,8 @@ ${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.
 <div class="acts"><button class="btn" id="save" type="button">${t("html.share.save")}</button><button class="btn ghost" id="copytxt" type="button">${t("html.share.copy")}</button></div>
 <p class="toast" id="sharetoast" role="status"></p>
 <p class="note">${t("html.share.note")}</p></div></div></div></section>
-<section class="band"><div class="wrap"><h2>${t("report.everyRule")}</h2><p class="lead">${t("html.everyLead")}</p>
-<div class="tbl"><table><thead><tr><th>${t("report.col.rule")}</th><th>${t("report.col.result")}</th><th>${t("report.col.found")}</th></tr></thead><tbody>${table}</tbody></table></div>
-<details><summary>${t("html.limitsSummary")}</summary><ul>${r.limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details></div></section>
 </main>
-<footer><div class="wrap">${esc(t("html.footer", { version: r.version }))}</div></footer>
+<footer><div class="wrap">${esc(t("html.footer", { version: r.version }))} · <a href="${HOW_WE_CHECK_URL}" target="_blank" rel="noopener">${esc(t("html.howWeCheck"))}</a></div></footer>
 <script type="application/json" id="data">${json}</script>
 <script>
 {
@@ -319,15 +324,11 @@ function channelFragment(r: ChannelReport, options: HtmlOptions = {}): string {
   const thumbs = options.thumbnails ?? {};
   const s = r.summary;
   const { t } = translator(options.lang ?? reportLang(r));
-  const rows = r.signals
-    .filter((x) => x.level !== "skipped")
-    .map((x) => {
-      const [label, cls] = result(x.level, t);
-      return `<div class="row"><div class="lab">${esc(x.title)}</div><span class="chip ${cls}">${label}</span><span class="cal${x.calibration === "backed" ? " b" : ""}">${esc(x.calibration ? calibrationText(x.calibration, t) : "")}</span></div>`;
-    })
+  const rows = creatorOrder(r.signals)
+    .map((x) => `<div class="row"><div class="lab">${esc(x.title)}</div><span class="chip ${result(x.level, t)[1]}">${esc(chipText(x.level, t))}</span></div>`)
     .join("");
   const fixes = r.topFixes.length
-    ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${esc(f.title)}</b> <em class="chip ${result(f.level, t)[1]}">${result(f.level, t)[0]}</em><p>${esc(f.fix)}</p><div class="vids">${f.evidence.slice(0, 2).map((e) => evidenceHtml(e, thumbs)).join("")}</div></li>`).join("")}</ol>`
+    ? `<ol class="mfix">${r.topFixes.map((f) => `<li><b>${esc(f.title)}</b> <em class="chip ${result(f.level, t)[1]}">${esc(chipText(f.level, t))}</em><p>${esc(f.fix)}</p><div class="vids">${f.evidence.slice(0, 2).map((e) => evidenceHtml(e, thumbs)).join("")}</div></li>`).join("")}</ol>`
     : `<p class="mcalm">${t("report.nothingToFix")} ${t("html.notGuarantee")}</p>`;
   return `<div class="mtop"><div class="field"><div class="ch">${esc(r.channel.title)}</div><h1>${headlineHtml(r, t)}</h1>${fixFirstHtml(r, t)}${partialHtml(r, t)}${s.rulesMeasured ? `<div class="count"><b>${s.rulesFlagged}</b><span>${t("html.card.ofRules", { n: s.rulesMeasured })}</span></div>` : ""}</div><div class="rules">${rows}</div></div>
 <div class="mbody">${fixes}<div class="acts"><button class="btn" id="open" type="button">${t("html.openFull")}</button><button class="btn ghost" id="save" type="button">${t("html.saveCard")}</button>${r.topFixes.length ? `<button class="btn ghost" id="copyfix" type="button">${t("html.copyChecklist")}</button>` : ""}<span class="toast" id="toast" role="status"></span></div>

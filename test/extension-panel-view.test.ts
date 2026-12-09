@@ -7,6 +7,7 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { auditChannel, configurePlatform, render } from "../src/core.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
+import { canRetry } from "../src/creator-view.ts";
 import { langSwitch, levelClass, parseChannelReport, progressStep, resultHtml, resultViews, verdictField } from "../extension/panel-view.ts";
 import { LAST_REPORT_KEY, lastReportFromStorage, reportFile } from "../extension/report-download.ts";
 
@@ -27,7 +28,9 @@ test("a channel that needs fixing shows the result, the count, Fix first and eve
   assert.match(html, new RegExp(`<b>${report.summary.rulesFlagged}</b><span>of ${report.summary.rulesMeasured} measured rules flagged`));
   assert.match(html, /Fix first: /);
   for (const s of report.signals) assert.ok(html.includes(s.title), `row for ${s.title}`);
-  assert.match(html, /Backed by calibration/, "each rule shows its calibration label");
+  assert.doesNotMatch(html, /Backed by calibration|Policy rule|Not calibrated yet|Early signal|Being calibrated/, "no calibration label in the panel (#148)");
+  assert.match(html, /High risk · Fix first/);
+  assert.match(html, /Checked \d of \d checks/);
   assert.match(html, /class="rule h"/);
   assert.match(html, /href="https:\/\/youtu\.be\/tmpl\d+"/);
 });
@@ -63,7 +66,7 @@ test("rule colors and the verdict block follow the report's levels", () => {
   assert.equal(levelClass("review"), "l");
   assert.equal(levelClass("pass"), "ok");
   assert.equal(levelClass("skipped"), "n");
-  assert.equal(levelClass("info"), "n");
+  assert.equal(levelClass("info"), "i");
   assert.equal(verdictField("info"), "pass");
   assert.equal(verdictField("skipped"), "skipped");
 });
@@ -75,13 +78,26 @@ test("progress messages map to the three steps, with the transcript count", () =
   assert.deepStrictEqual(progressStep("Analyzing..."), { step: "analyzing" });
 });
 
-test("flagged rules come first, high risk before low risk", async () => {
+test("rows read high risk, low risk, info, no flags, then not checked (#148)", async () => {
   const report = parseChannelReport(await reportJson("templated-channel.json"));
   assert.ok(report);
-  const classes = [...resultHtml(report).matchAll(/class="rule (\w+)"/g)].map((m) => m[1]);
-  const order = { h: 0, l: 1, ok: 2, n: 3 } as Record<string, number>;
-  assert.deepStrictEqual(classes, [...classes].sort((a, b) => order[a]! - order[b]!));
-  assert.equal(classes[0], "h");
+  const html = resultHtml(report);
+  const shown = [...html.matchAll(/<span class="name">([^<]+)<\/span>/g)].map((m) => report.signals.find((s) => s.title === m[1].replace(/&amp;/g, "&"))!.level);
+  const order = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 } as Record<string, number>;
+  assert.equal(shown.length, report.signals.length);
+  assert.deepStrictEqual(shown, [...shown].sort((a, b) => order[a]! - order[b]!));
+  assert.equal(shown[0], "fail");
+});
+
+test("not checked rows give a plain reason and a Check again button; the since-last line shows when given (#148)", () => {
+  const report = parseChannelReport(readFileSync("test/fixtures/report-snapshots/example-original-channel.json", "utf-8"));
+  assert.ok(report);
+  const skipped = report.signals.filter((s) => canRetry(s)).length;
+  const html = resultHtml(report, "en", { date: "2026-12-02", fixed: 1, open: 0, new: 0 });
+  assert.equal((html.match(/data-check-again/g) ?? []).length, skipped);
+  assert.doesNotMatch(html, /--[a-z]/);
+  assert.match(html, /Since your last check on 2026-12-02: 1 fixed, 0 still open, 0 new\./);
+  assert.doesNotMatch(resultHtml(report), /Since your last check/);
 });
 
 test("the result is built in English and Vietnamese, with an EN | VI switch marking the shown one", async () => {
@@ -91,7 +107,7 @@ test("the result is built in English and Vietnamese, with an EN | VI switch mark
   assert.match(views.en, /<h2>Needs fixing<\/h2>/);
   assert.match(views.en, /data-lang="en"[^>]*aria-pressed="true"/);
   assert.match(views.vi, /<h2>Cần sửa<\/h2>/);
-  assert.match(views.vi, /Quy tắc/);
+  assert.match(views.vi, /Rủi ro cao · Sửa trước/);
   assert.match(views.vi, /Rủi ro cao/);
   assert.match(views.vi, /data-lang="vi"[^>]*aria-pressed="true"/);
   assert.match(langSwitch("vi"), /data-lang="en"[^>]*aria-pressed="false"/);

@@ -12,14 +12,14 @@ Nothing needs fixing in what was measured.
 
 | Rule | Result | Calibration | What was found |
 |---|---|---|---|
-| Title templating | No flags | Not calibrated yet | No title template is shared by three or more recent videos. |
+| Same title pattern | No flags | Not calibrated yet | No title template is shared by three or more recent videos. |
 | Look-alike thumbnails | Not measured | Early signal | Needs the thumbnails of at least 5 videos; read 0. |
-| Reused footage | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
-| Still frames | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
-| Script repetition | Not measured | Not calibrated yet | Needs transcripts or scripts for at least 2 videos; found 0 (6 more too short to compare, under 50 words). Pass them with --transcripts. |
-| Mass-production patterns | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
-| Expert persona on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
-| Viewer complaints | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
+| Same shots reused | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
+| Mostly still images | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
+| Same script, new topic | Not measured | Not calibrated yet | Needs transcripts or scripts for at least 2 videos; found 0 (6 more too short to compare, under 50 words). Pass them with --transcripts. |
+| Mass-produced uploads | No flags | Backed by calibration | Upload timing and descriptions do not look batch-produced. |
+| Expert claims on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
+| Viewers complain | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 6 of 6 descriptions cite sources; the About page says who makes the channel. |
 
 ## Limits

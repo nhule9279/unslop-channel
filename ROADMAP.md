@@ -2,7 +2,7 @@
 
 Where Unslop is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
 
-Last updated: 2026-12-08. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+Last updated: 2026-12-09. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
 
 ## Shipped
 
@@ -39,6 +39,7 @@ Approved 2026-12-07 ([spec](design/specs/2026-12-07-report-redesign.md)). The 0.
 - [x] New HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript (#75)
 - [x] The report inline in Claude, ChatGPT and editors through MCP Apps; the channel-check skill presents it (#76)
 - [x] Draft report: the script with times and marks on the first run, a before and after on a rerun, the 10 reviewer questions answered by the agent and never changing the result (#92, [spec](design/specs/2026-12-07-draft-report.md))
+- [x] Report for creators: the panel and HTML report lead with the answer and what to do, show every check open with one status chip ("Low risk · Worth fixing"), name rules in creators' words, say plainly why a check could not run (Check again in the panel) and what changed since the last check; calibration labels stay in Markdown and JSON, and a flag from a rule calibration does not back yet says it may be wrong (#148, [spec](design/specs/2026-12-09-report-for-creators.md))
 - [x] Result wording: No flags, Needs fixing or Not enough data, each finding High risk or Low risk, the headline counts them and a "Fix first:" line names the most serious (#107, [spec](design/specs/2026-12-08-verdict-levels.md))
 
 ### 3. Check a draft without a form

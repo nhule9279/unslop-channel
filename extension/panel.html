@@ -19,6 +19,8 @@
       --hbg: light-dark(#ffd9d2, rgba(255, 154, 133, 0.16));
       --l: light-dark(#9a6700, #ffd27a);
       --lbg: light-dark(#ffeab8, rgba(255, 210, 122, 0.16));
+      --i: light-dark(#3b5bdb, #a5b8ff);
+      --ibg: light-dark(#e7f1fb, rgba(165, 184, 255, 0.16));
       --ok: light-dark(#1a7f37, #b5f0cc);
       --okbg: light-dark(#dcf7e6, rgba(181, 240, 204, 0.16));
       --n: light-dark(#b0b0b0, #6b625c);
@@ -95,7 +97,13 @@
     .result-body { padding: 4px 16px 16px; }
     .sec { margin: 16px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mut); }
     .rules { list-style: none; margin: 0; padding: 2px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-    .rule { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+    .rule { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+    .rule-hd { display: flex; align-items: center; gap: 10px; }
+    .rule .saw { margin: 3px 0 0 18px; font-size: 12.5px; color: var(--ink); }
+    .rule .again { margin: 6px 0 0 18px; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ink); border-radius: 8px; background: none; }
+    .trust { font-style: italic; }
+    .checked { margin: 8px 0 0; font-size: 12.5px; } .checked a { color: inherit; }
+    .since { margin: 8px 0 0; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; background: var(--card); color: var(--ink); }
     .rule:first-child { border-top: 0; }
     .rule .name { flex: 1; }
     .rule .name small { display: block; font-size: 11.5px; color: var(--mut); }
@@ -103,8 +111,9 @@
     .chip { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
     .h .dot { background: var(--h); } .h .chip { background: var(--hbg); color: var(--h); }
     .l .dot { background: var(--l); } .l .chip { background: var(--lbg); color: var(--l); }
+    .i .dot { background: var(--i); } .i .chip { background: var(--ibg); color: var(--i); }
     .ok .dot { background: var(--ok); } .ok .chip { background: var(--okbg); color: var(--ok); }
-    .rule.n { color: var(--mut); } .n .dot { border: 1.5px solid var(--n); } .n .chip { color: var(--mut); }
+    .rule.n .name { color: var(--mut); } .n .dot { border: 1.5px solid var(--n); } .n .chip { color: var(--mut); }
 
     .fixes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: fix; }
     .fix { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); counter-increment: fix; }

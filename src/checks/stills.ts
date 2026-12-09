@@ -73,7 +73,7 @@ export function checkStills(videos: Video[], config: Config, genre?: string): Ch
   const base = { id: STILL_FRAMES_ID, title: t("stills.title"), policyArea: t("policy.repetitive"), kind: "measured" as const };
   const usable = videos.filter((v) => v.frames && v.frames.hashes.filter(isHash).length >= 10 && !(v.durationSeconds !== undefined && v.durationSeconds <= 60));
   if (usable.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: t("stills.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
+    return { ...base, level: "skipped", skipReason: "no-frames", strength: null, summary: t("stills.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
   }
   const measured = usable.map((v) => ({ v, h: heldImages(v.frames!, cfg, maxDistance, edgeSeconds) }));
   const slides = measured.filter(({ h }) => h.heldShare >= cfg.videoShare && h.distinct >= h.need);

@@ -100,7 +100,7 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 A link counts as a source only when it points to an outside reference for that video. Shop, social and "watch next" links, the channel's own site, and one link pasted under every video earn no credit.
 
-**Output.** A one-page report in Markdown, JSON or self-contained HTML: result (**No flags**, **Needs fixing** or **Not enough data**) with the counts of high-risk and low-risk findings ("Needs fixing · 1 high risk, 2 low risk") and the count of rules flagged, a "Fix first:" line naming the most serious finding, the three things to fix first with evidence, then every rule with its result and calibration label. JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not enough data**, never "No flags"; so does a result with nothing fired when fewer than two transcripts were read (#123). Each finding that fired is **High risk** or **Low risk** (#107); low risk still needs fixing.
+**Output.** A one-page report in Markdown, JSON or self-contained HTML: result (**No flags**, **Needs fixing** or **Not enough data**) with the counts of high-risk and low-risk findings ("Needs fixing · 1 high risk, 2 low risk") and the count of rules flagged, a "Fix first:" line naming the most serious finding, the three things to fix first with evidence, then every rule with its result and calibration label (in the HTML report: a status chip and a trust sentence instead of the label, #148). JSON adds a compact `summary` for agents. No score (R7). A channel with fewer than 5 videos (`minVideos`) gets **Not enough data**, never "No flags"; so does a result with nothing fired when fewer than two transcripts were read (#123). Each finding that fired is **High risk** or **Low risk** (#107); low risk still needs fixing.
 
 ### 6.2 Video gate
 
@@ -297,7 +297,7 @@ Spec: `design/specs/2026-12-07-browser-extension.md`, issue #29. Depends on #26 
 
 Goal: close gap 7 for creators without a terminal, for free, in their own browser.
 
-- A toolbar button opens a side panel on a YouTube channel or video page. "Check this channel" shows the same report as the CLI (R7): verdict, rules flagged, three fixes with evidence, every rule with its calibration label, limits, genre.
+- A toolbar button opens a side panel on a YouTube channel or video page. "Check this channel" shows the same report as the CLI (R7): verdict, rules flagged, three fixes with evidence, then every check shown open with a status chip and a plain reason when it could not be checked, a Check again button on those rows, and what changed since the last check of the same channel (#148); limits, genre.
 - Same engine and version as the npm package: the same snapshot gives the same result as `check --from`. No checks, thresholds or wording of its own.
 - Reads only public pages, as the CLI's no-key mode, from the user's browser, paced, stopping at the first refusal. No sign-in is needed. The extension's own requests send no cookies. Transcripts are read by opening each video page in a background tab, as a viewer would (in Firefox, which does not draw a background tab, a small muted popup window that does not take focus, #144); that tab or window uses the browser's YouTube session if there is one, and the panel says so before the check (#127). An API key is optional and stays in the extension.
 - Nothing leaves the machine: no server, no account, no telemetry; a button clears its data. Read-only on YouTube. Opening a video page to read its transcript can add it to the signed-in user's watch history or count a view, as when a person opens it.
@@ -311,7 +311,8 @@ Goal: close gap 7 for creators without a terminal, for free, in their own browse
 Spec: [design/specs/2026-12-07-report-redesign.md](../design/specs/2026-12-07-report-redesign.md). Issues #74, #75, #76.
 
 - No 0-100 score in any output. On 59 popularity-matched pairs (0.3.0) it did not separate demonetized from monetized channels (AUC 0.56).
-- Each rule carries a calibration label: Backed by calibration, Early signal, Policy rule, Not calibrated yet, Being calibrated.
+- Each rule carries a calibration label: Backed by calibration, Early signal, Policy rule, Not calibrated yet, Being calibrated. Markdown and JSON print it. The creator views (HTML report, side panel) do not: a flag from an Early signal or Not calibrated yet rule says "This check is new and may be wrong", and a Being calibrated rule says "Still in testing, not counted" (#148, [spec](../design/specs/2026-12-09-report-for-creators.md)).
+- Creator views (#148): the answer and up to three things to do first, then every check open, ordered high risk, low risk, info, no flags, not checked. One status chip per rule: High risk · Fix first, Low risk · Worth fixing, Info · Good to know, No flags · Looks fine, Not checked · Try again. Rule names in creators' words in English and Vietnamese, the same in every output.
 - The channel judgment questions leave the local product. They belong to the hosted version (R4), answered by the service's AI. The video gate keeps its judgment items.
 - A self-contained HTML report with a share card the reader fills, written and opened after a terminal run; `--deep` reads every sampled video's transcript.
 - In agents: a compact `summary` in JSON and MCP, and the report inline through MCP Apps where the host supports it.

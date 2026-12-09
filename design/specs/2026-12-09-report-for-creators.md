@@ -85,7 +85,7 @@ A `skipped` row says why in plain words, never a CLI flag, in the panel and the 
 
 In the panel each such row has a **Check again** button that runs the check again (pages already read come from the cache, so only the missing parts are fetched). The static HTML report has no button; it shows the reason only. The CLI hint (`--transcripts`, `--deep`) stays in Markdown and terminal output, where it can be used.
 
-Each check that returns `skipped` sets a new optional field `skipReason` on its signal, in `src/checks/` at the point where it skips: `"no-transcripts" | "no-frames" | "few-videos" | "blocked" | "not-attempted"`. The panel and HTML pick the sentence from that code; nothing parses the `summary` string. A skipped signal without `skipReason` falls back to its `summary` with any `--flag` hint left out. The field is additive in JSON and absent on signals that were measured.
+Each check that returns `skipped` sets a new optional field `skipReason` on its signal, in `src/checks/` at the point where it skips: `"few-videos" | "no-transcripts" | "short-transcripts" | "no-frames" | "no-thumbnails" | "no-comments" | "comments-off"` (amended in the code pull request: one code per real skip path; a blocked read already shows in the partial banner). The panel and HTML pick the sentence from that code; nothing parses the `summary` string. A skipped signal without `skipReason` falls back to its `summary` with any `--flag` hint left out. The field is additive in JSON and absent on signals that were measured.
 
 ### 6. Since your last check (panel)
 

@@ -14,7 +14,8 @@ import { runGuard } from "./run-guard.ts";
 import { openTabReader, tabTranscriptOptions, transcriptNote } from "./transcript-tab.ts";
 import { pacedFetch } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
-import { parseChannelReport, progressStep, resultHtml, resultViews } from "./panel-view.ts";
+import { parseChannelReport, progressStep, resultHtml, resultViews, type SinceLast } from "./panel-view.ts";
+import { sinceLast } from "../src/creator-view.ts";
 import { LANGS, type Lang } from "../src/i18n.ts";
 
 // Called by the unpacked-extension test from this extension page.
@@ -150,6 +151,11 @@ function boot(): void {
   };
 
   reportDiv.addEventListener("click", (event) => {
+    // #148: "Check again" on a rule that was not checked runs the whole check again; pages already read come from the cache.
+    if ((event.target as Element | null)?.closest?.("[data-check-again]")) {
+      if (!checkBtn.disabled && !checking) checkBtn.click();
+      return;
+    }
     const button = (event.target as Element | null)?.closest?.("[data-lang]");
     const next = button?.getAttribute("data-lang");
     if (!next || !(LANGS as readonly string[]).includes(next) || next === lang) return;
@@ -233,8 +239,11 @@ function boot(): void {
       });
   });
 
+  // The report on screen before a new check starts; the check's own `current` below is the run guard.
+  const shownReport = (): StoredReport | undefined => current;
   const checkChannel = async (): Promise<void> => {
     checking = true;
+    const lastChecked = shownReport();
     const current = runs.start();
     runIsCurrent = current;
     try {
@@ -270,12 +279,17 @@ function boot(): void {
       );
       setStatus("Analyzing...", "loading");
       const report = await auditChannel(snapshot);
+      // #148: what changed since the last check of this channel, when the panel still holds it.
+      const before = lastChecked?.checkedAt ? parseChannelReport(lastChecked.json) : undefined;
+      const delta = sinceLast(before, report);
+      const since: SinceLast | undefined = delta && lastChecked?.checkedAt ? { date: lastChecked.checkedAt, ...delta } : undefined;
       const saved: StoredReport = {
         ref,
         markdown: render(report, "md"),
         json: render(report, "json"),
-        views: resultViews(report),
+        views: resultViews(report, since),
         html: render(report, "html", lang),
+        checkedAt: new Date().toISOString().slice(0, 10),
       };
       if (!current()) {
         setStatus("Check stopped: the data was cleared while it ran.", "");

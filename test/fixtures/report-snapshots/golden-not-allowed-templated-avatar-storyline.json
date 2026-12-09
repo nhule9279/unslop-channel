@@ -19,7 +19,7 @@
     "verdict": "Needs fixing",
     "level": "review",
     "worstSignal": "title-templating",
-    "summary": "Most serious: title templating."
+    "summary": "Most serious: same title pattern."
   },
   "summary": {
     "verdict": "Needs fixing",
@@ -32,7 +32,7 @@
     "flagged": [
       {
         "rule": "title-templating",
-        "title": "Title templating",
+        "title": "Same title pattern",
         "result": "Low risk",
         "severity": "low",
         "calibration": "not-yet",
@@ -53,7 +53,7 @@
       },
       {
         "rule": "script-repetition",
-        "title": "Script repetition",
+        "title": "Same script, new topic",
         "result": "Low risk",
         "severity": "low",
         "calibration": "not-yet",
@@ -77,8 +77,8 @@
       }
     ],
     "fixes": [
-      "Title templating: Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
-      "Script repetition: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns."
+      "Same title pattern: Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm.",
+      "Same script, new topic: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns."
     ],
     "read": {
       "videosListed": 8,
@@ -91,7 +91,7 @@
   "signals": [
     {
       "id": "title-templating",
-      "title": "Title templating",
+      "title": "Same title pattern",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "review",
@@ -137,6 +137,7 @@
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-thumbnails",
       "summary": "Needs the thumbnails of at least 5 videos; read 0.",
       "evidence": [],
       "metrics": {
@@ -147,10 +148,11 @@
     },
     {
       "id": "visual-reuse",
-      "title": "Reused footage",
+      "title": "Same shots reused",
       "policyArea": "Reused Content; Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos; read 0.",
       "evidence": [],
       "metrics": {
@@ -161,10 +163,11 @@
     },
     {
       "id": "still-frames",
-      "title": "Still frames",
+      "title": "Mostly still images",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos longer than a minute; read 0.",
       "evidence": [],
       "metrics": {
@@ -175,7 +178,7 @@
     },
     {
       "id": "script-repetition",
-      "title": "Script repetition",
+      "title": "Same script, new topic",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "review",
@@ -220,7 +223,7 @@
     },
     {
       "id": "mass-production",
-      "title": "Mass-production patterns",
+      "title": "Mass-produced uploads",
       "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
       "kind": "measured",
       "level": "pass",
@@ -239,7 +242,7 @@
     },
     {
       "id": "sensitive-persona",
-      "title": "Expert persona on sensitive topics",
+      "title": "Expert claims on sensitive topics",
       "policyArea": "AI Personas Related to Sensitive Topics",
       "kind": "hard-rule",
       "level": "pass",
@@ -255,10 +258,11 @@
     },
     {
       "id": "viewer-complaints",
-      "title": "Viewer complaints",
+      "title": "Viewers complain",
       "policyArea": "Several (what viewers say, not a policy test)",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-comments",
       "summary": "Needs at least 5 videos with 5 or more public comments; read 0.",
       "evidence": [],
       "metrics": {
@@ -288,7 +292,7 @@
     {
       "rank": 1,
       "signalId": "title-templating",
-      "title": "Title templating",
+      "title": "Same title pattern",
       "kind": "measured",
       "level": "review",
       "severity": "low",
@@ -311,7 +315,7 @@
     {
       "rank": 2,
       "signalId": "script-repetition",
-      "title": "Script repetition",
+      "title": "Same script, new topic",
       "kind": "measured",
       "level": "review",
       "severity": "low",

@@ -182,7 +182,7 @@ test("one weak signal alone is a note and does not set the result; two weak sign
   assert.match(t.summary, /On its own this is a note/);
   assert.equal(alone.summary.rulesFlagged, 0);
   assert.equal(alone.overall.notEnough, "no-scripts");
-  assert.match(alone.overall.summary, /One note to read: title templating/);
+  assert.match(alone.overall.summary, /One note to read: same title pattern/);
   // The same titles with thumbnails that are all one picture: two weak signals agree, so the result is Needs fixing, with low risk only.
   const both = auditChannel({ channel: { id: "x", title: "T" }, source: "file", videos: titled.map((v) => ({ ...v, thumbnailHash: "00ff00ff00ff00ff" })) });
   assert.equal(both.signals.find((s) => s.id === "title-templating")!.level, "review");

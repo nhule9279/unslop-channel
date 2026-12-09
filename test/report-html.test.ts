@@ -7,6 +7,8 @@ import { test } from "node:test";
 import { auditChannel } from "../src/channel.ts";
 import { autoHtml, reportPath } from "../src/cli-output.ts";
 import { loadSnapshot } from "../src/ingest/files.ts";
+import { translator as translatorFor } from "../src/i18n.ts";
+import { channelReportMarkdown } from "../src/report.ts";
 import { SHARE_CARD_BANNED, headline, postText, renderChannelFragment, renderChannelHtml, verdictLine } from "../src/report-html.ts";
 
 const snap = (file: string) => loadSnapshot(new URL(`../examples/channels/${file}`, import.meta.url).pathname);
@@ -27,7 +29,7 @@ test("the verdict sets the page colour, and a clean channel says there is nothin
   const stop = renderChannelHtml(auditChannel(snap("templated-channel.json")));
   assert.match(stop, /<body data-v="fail">/);
   assert.match(stop, /Fix these 3 first/);
-  assert.match(stop, /Backed by calibration/);
+  assert.match(stop, /High risk · Fix first/);
   const clean = renderChannelHtml(auditChannel(snap("original-channel.json")));
   assert.match(clean, /<body data-v="pass">/);
   assert.match(clean, /Nothing to fix first/);
@@ -115,4 +117,24 @@ test("thumbnails: pairs of videos show both pictures, and only small JPEGs from 
   assert.match(thumbs["tmpl0000000"]!, /^data:image\/jpeg;base64,/);
   const html = renderChannelHtml(r, { thumbnails: thumbs });
   assert.match(html, /<span class="pair" aria-hidden="true"><img src="data:image\/jpeg;base64,[^"]+" alt=""><img src="data:image\/jpeg/);
+});
+
+// #148: the creator view of the HTML report.
+test("creator view: no calibration label, one chip per row, every check open right after the fixes", () => {
+  for (const f of ["templated-channel.json", "original-channel.json"]) {
+    const r = auditChannel(snap(f));
+    for (const lang of LANGS) {
+      const html = renderChannelHtml(r, { date: "2026-12-09", lang });
+      const page = html.slice(html.indexOf(`lang="${lang}"`));
+      const { t } = translatorFor(lang);
+      for (const k of ["calib.backed", "calib.early", "calib.policyRule", "calib.notYet", "calib.beingCalibrated"] as const) assert.doesNotMatch(html, new RegExp(`>${t(k)}<`), `${lang} ${k}`);
+      assert.match(page, new RegExp(t("chip.pass").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      const every = html.indexOf('id="every"'), share = html.indexOf("share-band");
+      assert.ok(every > 0 && every < share, "every check sits before the share card");
+      const section = html.slice(every, html.indexOf("</table>", every));
+      assert.doesNotMatch(section, /<details/);
+      assert.doesNotMatch(section, /--[a-z]/, "no CLI flag in the creator table");
+    }
+    assert.match(channelReportMarkdown(r), /Backed by calibration|Policy rule|Not calibrated yet/);
+  }
 });
