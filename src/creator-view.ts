@@ -38,6 +38,11 @@ export function whatWeSaw(s: Pick<SignalResult, "level" | "calibration" | "summa
   return note ? `${summary} ${note}` : summary;
 }
 
+/** Reasons a new read can change: the panel offers Check again only for these. Few videos or comments turned off stay as they are. */
+export function canRetry(s: Pick<SignalResult, "level" | "skipReason">): boolean {
+  return s.level === "skipped" && s.skipReason !== "few-videos" && s.skipReason !== "comments-off" && s.skipReason !== "short-transcripts";
+}
+
 const ORDER: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
 /** Rows in reading order: high risk, low risk, info, no flags, not checked; report order within each. */

@@ -7,6 +7,7 @@ import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { auditChannel, configurePlatform, render } from "../src/core.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
+import { canRetry } from "../src/creator-view.ts";
 import { langSwitch, levelClass, parseChannelReport, progressStep, resultHtml, resultViews, verdictField } from "../extension/panel-view.ts";
 import { LAST_REPORT_KEY, lastReportFromStorage, reportFile } from "../extension/report-download.ts";
 
@@ -91,7 +92,7 @@ test("rows read high risk, low risk, info, no flags, then not checked (#148)", a
 test("not checked rows give a plain reason and a Check again button; the since-last line shows when given (#148)", () => {
   const report = parseChannelReport(readFileSync("test/fixtures/report-snapshots/example-original-channel.json", "utf-8"));
   assert.ok(report);
-  const skipped = report.signals.filter((s) => s.level === "skipped").length;
+  const skipped = report.signals.filter((s) => canRetry(s)).length;
   const html = resultHtml(report, "en", { date: "2026-12-02", fixed: 1, open: 0, new: 0 });
   assert.equal((html.match(/data-check-again/g) ?? []).length, skipped);
   assert.doesNotMatch(html, /--[a-z]/);

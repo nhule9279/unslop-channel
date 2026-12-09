@@ -4,7 +4,7 @@
  * switch can show either; a report stored by an earlier version is rebuilt from its JSON in English.
  */
 import { verdictLine } from "../src/report-html.ts";
-import { checkedCount, chipText, creatorOrder, trustNote, whatWeSaw } from "../src/creator-view.ts";
+import { canRetry, checkedCount, chipText, creatorOrder, trustNote, whatWeSaw } from "../src/creator-view.ts";
 import { fixFirstLine } from "../src/verdict-text.ts";
 import { inLang, LANGS, translator, type Lang } from "../src/i18n.ts";
 import type { ChannelReport, Evidence, Level } from "../src/types.ts";
@@ -103,7 +103,7 @@ export function resultHtml(r: ChannelReport, lang: Lang = "en", since?: SinceLas
   const rows = creatorOrder(r.signals)
     .map((x) => {
       const saw = whatWeSaw(x, t);
-      const again = x.level === "skipped" ? `<button type="button" class="again" data-check-again>${esc(t("panel.checkAgain"))}</button>` : "";
+      const again = canRetry(x) ? `<button type="button" class="again" data-check-again>${esc(t("panel.checkAgain"))}</button>` : "";
       return `<li class="rule ${levelClass(x.level)}"><div class="rule-hd"><span class="dot" aria-hidden="true"></span><span class="name">${esc(x.title)}</span><span class="chip">${esc(chipText(x.level, t))}</span></div>${saw ? `<p class="saw">${esc(saw)}</p>` : ""}${again}</li>`;
     })
     .join("");

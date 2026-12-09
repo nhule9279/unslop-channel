@@ -1,7 +1,7 @@
 // Creator views (#148): chips, trust sentences, plain reasons, order, since-last. Invented data only.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkedCount, chipText, creatorOrder, sinceLast, trustNote, whatWeSaw } from "../src/creator-view.ts";
+import { canRetry, checkedCount, chipText, creatorOrder, sinceLast, trustNote, whatWeSaw } from "../src/creator-view.ts";
 import { LANGS, translator, type MsgKey } from "../src/i18n.ts";
 import { en } from "../src/messages/en.ts";
 import type { CalibrationLabel, Level } from "../src/types.ts";
@@ -61,4 +61,12 @@ test("checked count and since-last on the same channel only", () => {
 test("no promise words in chips, trust sentences or reasons (spec 10)", () => {
   const keys = Object.keys(en).filter((k) => /^(chip|trust|skip|creator)\./.test(k) || k === "panel.sinceLast");
   for (const l of LANGS) for (const k of keys) assert.doesNotMatch(translator(l).t(k as MsgKey), /\b(safe|guaranteed?|will be monetized)\b|an toàn|chắc chắn|đảm bảo/i, `${l} ${k}`);
+});
+
+test("Check again only where a new read can change the answer", () => {
+  assert.equal(canRetry({ level: "skipped", skipReason: "no-transcripts" }), true);
+  assert.equal(canRetry({ level: "skipped", skipReason: "no-frames" }), true);
+  assert.equal(canRetry({ level: "skipped", skipReason: "few-videos" }), false);
+  assert.equal(canRetry({ level: "skipped", skipReason: "comments-off" }), false);
+  assert.equal(canRetry({ level: "pass" }), false);
 });
