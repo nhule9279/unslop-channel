@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: report for creators (#148)</title>
+<style>
+:root{--ink:#111;--mut:#6b6b6b;--line:#e8e8e8;--soft:#f5f5f5;--h:#c4321f;--hbg:#ffd9d2;--l:#9a6700;--lbg:#ffeab8;--ok:#1a7f37;--okbg:#dcf7e6;--i:#3b5bdb;--ibg:#e7f1fb;--n:#6b6b6b;--nbg:#efefef}
+*{box-sizing:border-box}
+body{margin:0;background:#f0efec;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 24px 4px}header h1{margin:0 0 4px;font-size:20px}header p{margin:0;color:var(--mut);max-width:900px}
+.tabs{display:flex;gap:8px;padding:12px 24px}.tabs button{font:inherit;border:1px solid #ccc;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}.tabs button.on{background:#111;color:#fff;border-color:#111}
+.grid{display:flex;flex-wrap:wrap;gap:24px;padding:8px 24px 40px;align-items:flex-start}
+.col h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 8px}
+.panel{width:400px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}.hd b{font-size:15px}.hd span{font-size:12px;color:var(--mut)}
+.ans{padding:16px;border-bottom:1px solid var(--line)}.ans.f{background:#fff8e6}.ans.p{background:#effaf2}
+.kick{font-size:12.5px;color:var(--mut)}.ans h3{margin:2px 0 4px;font-size:22px}.ans p{margin:4px 0}
+.count{font-size:13px;color:var(--mut);text-decoration:underline dotted;cursor:pointer}
+.since{margin-top:8px;font-size:13px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.sec{font-size:13px;font-weight:700;margin:16px 16px 8px}
+.card{margin:0 16px 10px;border:1px solid var(--line);border-left:4px solid var(--l);border-radius:10px;padding:10px 12px}
+.card.fail{border-left-color:var(--h)}
+.card b{display:block;margin-bottom:4px}.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13px}.card dt{color:var(--mut)}.card dd{margin:0}
+.thumbs{display:flex;gap:6px;margin-top:6px}.thumbs i{width:64px;height:36px;border-radius:4px;background:linear-gradient(135deg,#d8d4cc,#b9b3a8);display:block}
+.rows{list-style:none;margin:0 16px 12px;padding:0;font-size:13px;border-top:1px solid var(--line)}
+.rows li{border-bottom:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start}
+.rows .nm{font-weight:600}.rows .saw{grid-column:1/3;color:#333}
+.chip{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.fail{background:var(--hbg);color:var(--h)}.chip.review{background:var(--lbg);color:var(--l)}.chip.info{background:var(--ibg);color:var(--i)}.chip.pass{background:var(--okbg);color:var(--ok)}.chip.skipped{background:var(--nbg);color:var(--n)}
+.trust{display:block;color:var(--mut);font-style:italic;margin-top:2px}
+.again{display:block;margin-top:4px;font:inherit;font-size:12px;border:1px solid #111;background:#fff;border-radius:6px;padding:2px 8px;cursor:pointer}
+.foot{padding:10px 16px 14px;color:var(--mut);font-size:12px}
+.foot a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+<h1>Mockup: report for creators (#148)</h1>
+<p>Side panel of the browser extension. The HTML report uses the same order and wording. Channels are fictional; numbers are made up. Scoring is unchanged: only layout and words differ.</p>
+</header>
+<div class="tabs"><button data-l="vi" class="on">Tiếng Việt</button><button data-l="en">English</button></div>
+<div class="grid" id="grid"></div>
+<script>
+const T={
+en:{flagged:"Channel with flags",clean:"Clean channel",panel:"Unslop",checked:"Checked 9 Dec 2026",needs:"Needs fixing",noflags:"No flags",
+ needsLine:"No high risk. 1 thing worth fixing.",cleanLine:"We found no sign of repeated or mass-produced content.",
+ count:(a,b)=>`Checked ${a} of ${b} checks`,since:"Since your last check on 2 Dec: 1 fixed, 1 still open, 0 new.",
+ todo:"What to do",saw:"What we saw",why:"Why it matters",act:"What to do",every:"Every check",
+ col:["Check","Status","What we saw"],again:"Check again",how:"How does Unslop check?",note:"Not a prediction of what YouTube will decide.",
+ chip:{fail:"🛑 High risk · Fix first",review:"⚠️ Low risk · Worth fixing",info:"ℹ️ Info · Good to know",pass:"✅ No flags · Looks fine",skipped:"⏸ Not checked · Try again"},
+ trustNew:"This check is new and may be wrong.",trustTest:"Still in testing, not counted.",
+ names:{production:"Mass-produced uploads",titles:"Same title pattern",human:"Signs of real human work",thumbs:"Look-alike thumbnails",persona:"Expert claims on sensitive topics",scripts:"Same script, new topic",footage:"Same shots reused",stills:"Mostly still images",comments:"Viewers complain"},
+ fix:{saw:"2 of the last 14 videos went up less than 10 minutes apart.",why:"YouTube's inauthentic content policy covers channels that publish in bulk.",act:"Space out your uploads by at least a few hours."},
+ f:{production:"2 of 14 videos uploaded less than 10 minutes apart",titles:"3 of 30 titles share “Signal and Noise, part #”. Series titles are normal.",human:"9 of 30 descriptions cite sources, 1 correction. A good sign.",stills:"1 of 12 videos is mostly still images.",scripts:"Couldn't read the captions. YouTube may be limiting reads; try again in about an hour.",footage:"Couldn't load the video frames.",comments:"Couldn't read the comments."},
+ c:{human:"12 of 30 descriptions cite sources. A good sign.",titles:"No shared title pattern.",stills:"No video is mostly still images."}},
+vi:{flagged:"Kênh có cờ",clean:"Kênh sạch",panel:"Unslop",checked:"Kiểm ngày 9/12/2026",needs:"Cần sửa",noflags:"Chưa thấy lỗi",
+ needsLine:"Không có rủi ro cao. Có 1 việc nên sửa.",cleanLine:"Chưa thấy dấu hiệu nội dung lặp hay sản xuất hàng loạt.",
+ count:(a,b)=>`Đã kiểm ${a} trên ${b} mục`,since:"Từ lần kiểm trước (2/12): 1 đã sửa, 1 còn mở, 0 mới.",
+ todo:"Việc nên làm",saw:"Thấy gì",why:"Vì sao quan trọng",act:"Làm gì",every:"Tất cả các mục kiểm",
+ col:["Mục kiểm","Trạng thái","Thấy gì"],again:"Kiểm lại",how:"Unslop kiểm thế nào?",note:"Đây không phải dự đoán quyết định của YouTube.",
+ chip:{fail:"🛑 Rủi ro cao · Sửa trước",review:"⚠️ Rủi ro thấp · Nên sửa",info:"ℹ️ Thông tin · Để bạn biết",pass:"✅ Không có cờ · Ổn",skipped:"⏸ Chưa kiểm được · Thử lại"},
+ trustNew:"Mục này còn mới, có thể báo nhầm.",trustTest:"Đang thử nghiệm, chưa tính vào kết quả.",
+ names:{production:"Đăng hàng loạt",titles:"Tiêu đề lặp khuôn",human:"Dấu hiệu có người làm thật",thumbs:"Ảnh bìa na ná nhau",persona:"Đóng vai chuyên gia ở chủ đề nhạy cảm",scripts:"Kịch bản lặp lại",footage:"Dùng lại cảnh quay",stills:"Video toàn ảnh tĩnh",comments:"Khán giả phàn nàn"},
+ fix:{saw:"2 trong 14 video gần nhất được đăng cách nhau chưa tới 10 phút.",why:"Chính sách nội dung không nguyên bản của YouTube nhắm tới kênh đăng hàng loạt.",act:"Giãn thời gian đăng, mỗi video cách nhau ít nhất vài giờ."},
+ f:{production:"2 trong 14 video đăng cách nhau dưới 10 phút",titles:"3 trong 30 tiêu đề dùng chung mẫu “Signal and Noise, part #”. Làm series là bình thường.",human:"9 trong 30 mô tả có ghi nguồn, 1 lần đính chính. Đây là điểm tốt.",stills:"1 trong 12 video chủ yếu là ảnh tĩnh.",scripts:"Chưa đọc được phụ đề. YouTube có thể đang tạm giới hạn; hãy thử lại sau khoảng 1 giờ.",footage:"Chưa tải được khung hình video.",comments:"Chưa đọc được bình luận."},
+ c:{human:"12 trong 30 mô tả có ghi nguồn. Đây là điểm tốt.",titles:"Không có mẫu tiêu đề chung.",stills:"Không video nào chủ yếu là ảnh tĩnh."}}};
+// [id, level, calibration]
+const FLAGGED=[["production","review","policy-rule"],["titles","info","not-yet"],["human","info","early"],["stills","info","being-calibrated"],["thumbs","pass","not-yet"],["persona","pass","policy-rule"],["scripts","skipped","not-yet"],["footage","skipped","not-yet"],["comments","skipped","not-yet"]];
+const CLEAN=[["human","info","early"],["stills","info","being-calibrated"],["production","pass","policy-rule"],["titles","pass","not-yet"],["thumbs","pass","not-yet"],["persona","pass","policy-rule"],["scripts","pass","not-yet"],["footage","pass","not-yet"],["comments","pass","not-yet"]];
+function trust(t,lvl,cal){if(lvl==="skipped"||lvl==="pass")return"";if(cal==="being-calibrated")return t.trustTest;if(lvl==="review"&&(cal==="early"||cal==="not-yet"))return t.trustNew;return""}
+function table(t,rows,found){return`<ul class="rows">${rows.map(([id,l,cal])=>{const tr=trust(t,l,cal),saw=found[id]||"";return`<li><span class="nm">${t.names[id]}</span><span class="chip ${l}">${t.chip[l]}</span>${saw||tr||l==="skipped"?`<div class="saw">${saw}${tr?`<span class="trust">${tr}</span>`:""}${l==="skipped"?`<button class="again">${t.again}</button>`:""}</div>`:""}</li>`}).join("")}</ul>`}
+function panel(t,kind){const fl=kind==="flagged",rows=fl?FLAGGED:CLEAN,measured=rows.filter(r=>r[1]!=="skipped").length;
+return`<div class="panel"><div class="hd"><b>${t.panel}</b><span>EN | VI</span></div>
+<div class="ans ${fl?"f":"p"}"><div class="kick">${fl?"Signal and Noise Lab":"Ocean Notes"} · ${t.checked}</div><h3>${fl?t.needs:t.noflags}</h3><p>${fl?t.needsLine:t.cleanLine}</p><span class="count">${t.count(measured,rows.length)}</span>${fl?`<div class="since">${t.since}</div>`:""}</div>
+${fl?`<div class="sec">${t.todo}</div><div class="card"><b>${t.names.production} <span class="chip review">${t.chip.review}</span></b><dl><dt>${t.saw}</dt><dd>${t.fix.saw}<div class="thumbs"><i></i><i></i></div></dd><dt>${t.why}</dt><dd>${t.fix.why}</dd><dt>${t.act}</dt><dd>${t.fix.act}</dd></dl></div>`:""}
+<div class="sec">${t.every}</div>${table(t,rows,fl?t.f:t.c)}
+<div class="foot">${t.note} · <a href="#">${t.how}</a></div></div>`}
+function draw(l){const t=T[l];document.getElementById("grid").innerHTML=["flagged","clean"].map(k=>`<div class="col"><h2>${t[k]}</h2>${panel(t,k)}</div>`).join("");document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.l===l))}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>draw(b.dataset.l));draw("vi");
+</script>
+</body>
+</html>
