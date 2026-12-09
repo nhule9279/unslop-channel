@@ -37,6 +37,7 @@ export const vi: Catalog = {
   "skip.no-thumbnails": "Chưa tải được ảnh bìa.",
   "skip.no-comments": "Chưa đọc được đủ bình luận.",
   "skip.comments-off": "Các video này đã tắt bình luận.",
+  "creator.checkedOf": "Đã kiểm {n} trên {m} mục",
   "panel.checkAgain": "Kiểm lại",
   "panel.sinceLast": "Từ lần kiểm trước ({date}): {fixed} đã sửa, {open} còn mở, {new} mới.",
   "html.howWeCheck": "Unslop kiểm thế nào?",

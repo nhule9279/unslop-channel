@@ -29,6 +29,7 @@ export const en = {
   "skip.no-thumbnails": "Couldn't load the thumbnails.",
   "skip.no-comments": "Couldn't read enough comments.",
   "skip.comments-off": "Comments are turned off on these videos.",
+  "creator.checkedOf": "Checked {n} of {m} checks",
   "panel.checkAgain": "Check again",
   "panel.sinceLast": "Since your last check on {date}: {fixed} fixed, {open} still open, {new} new.",
   "html.howWeCheck": "How does Unslop check?",
