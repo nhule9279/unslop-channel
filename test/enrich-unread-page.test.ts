@@ -32,6 +32,22 @@ test("a watch page that fails before YouTube answers marks that video unread and
   assert.match(out.incomplete![0], /1 of 3 video pages could not be loaded/);
 });
 
+test("a Short whose watch page fails before YouTube answers is read from its /shorts/ page", async () => {
+  const asked: string[] = [];
+  const pages: PageFetcher = async (url) => {
+    asked.push(url);
+    if (url.includes("watch?v=short000003")) throw new TypeError("NetworkError when attempting to fetch resource.");
+    const id = url.includes("/shorts/") ? url.split("/shorts/")[1]! : new URL(url).searchParams.get("v")!;
+    return { ok: true, status: 200, text: async () => watchHtml(id) };
+  };
+  const out = await enrichSample(snapshot, pages, null, opts);
+  const byId = new Map(out.videos.map((v) => [v.id, v]));
+  assert.equal(byId.get("short000003")?.description, "From the page");
+  assert.ok(asked.includes("https://www.youtube.com/shorts/short000003"));
+  assert.equal(asked.filter((u) => u.includes("/shorts/")).length, 1, "only the failed page is asked again");
+  assert.equal(out.incomplete, undefined);
+});
+
 test("a refusal still stops the sampled reads", async () => {
   let calls = 0;
   const pages: PageFetcher = async () => {
@@ -62,4 +78,18 @@ test("a sampled page that does not play leaves the video's captions unknown, nev
   const byId = new Map(out.videos.map((v) => [v.id, v]));
   assert.equal(byId.get("vid00000001")?.captions, undefined);
   assert.equal(byId.get("vid00000002")?.captions, "none");
+});
+
+test("a /shorts/ page that is refused after a failed watch page stops the reads, like any refusal", async () => {
+  const asked: string[] = [];
+  const pages: PageFetcher = async (url) => {
+    asked.push(url);
+    if (url.includes("watch?v=short000003")) throw new TypeError("Failed to fetch");
+    if (url.includes("/shorts/")) throw new Refused("YouTube answered HTTP 429.");
+    const id = new URL(url).searchParams.get("v")!;
+    return { ok: true, status: 200, text: async () => watchHtml(id) };
+  };
+  const out = await enrichSample(snapshot, pages, null, opts);
+  assert.equal(asked.length, 2, "nothing is asked after the refusal");
+  assert.match(out.incomplete![0], /stopped answering after 0 of 3/);
 });

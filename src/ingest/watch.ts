@@ -86,6 +86,15 @@ export async function fetchWatchPage(fetcher: PageFetcher, id: string): Promise<
   return parseWatchPage(id, await getPage(fetcher, `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`));
 }
 
+/**
+ * The same page for a Short, asked for at /shorts/ directly. A Short's watch page redirects there, and a
+ * browser extension cannot always follow that redirect without cookies (#121): Firefox 161 failed 5 of 15
+ * watch pages of one channel this way, and all 5 answered at /shorts/ with the player data and preview frames.
+ */
+export async function fetchShortsPage(fetcher: PageFetcher, id: string): Promise<WatchPage | undefined> {
+  return parseWatchPage(id, await getPage(fetcher, `https://www.youtube.com/shorts/${encodeURIComponent(id)}`));
+}
+
 /** Top-level comment text from one page of comments. Author names are not read. */
 export function parseComments(json: unknown, max: number): string[] {
   const mutations = obj(obj(obj(json).frameworkUpdates).entityBatchUpdate).mutations;

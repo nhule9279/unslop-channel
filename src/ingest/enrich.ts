@@ -4,7 +4,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
 import { framesInSheet, hashSheet, parseStoryboardSpec, pickLevel, sheetsToRead } from "./storyboard.ts";
 import type { ImageFetcher } from "./thumbnails.ts";
-import { captionsOf, fetchComments, fetchWatchPage } from "./watch.ts";
+import { captionsOf, fetchComments, fetchShortsPage, fetchWatchPage } from "./watch.ts";
 
 export interface EnrichOptions {
   frames: boolean;
@@ -123,11 +123,18 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       } catch (err) {
         // fetch rejects with a TypeError when the request fails before YouTube answers, for
         // example a Short's watch page whose redirect to /shorts/ a browser blocks (#121).
-        // Only that video is unread; the result is marked partial below.
+        // The /shorts/ page is then asked for once. If that fails too, only that video is unread;
+        // the result is marked partial below.
         if (!(err instanceof TypeError)) throw err;
-        unread++;
-        opts.onProgress?.(++done, sample.length);
-        continue;
+        try {
+          page = await fetchShortsPage(pages, v.id);
+        } catch (again) {
+          // A refusal here (a rate limit, a consent page) stops the reads like any other refusal.
+          if (!(again instanceof TypeError)) throw again;
+          unread++;
+          opts.onProgress?.(++done, sample.length);
+          continue;
+        }
       }
       if (!page) {
         done++;
