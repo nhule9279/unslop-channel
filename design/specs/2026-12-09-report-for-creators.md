@@ -64,16 +64,16 @@ One name per rule in every output (panel, HTML, Markdown, terminal, JSON `title`
 | Id key | Today (en) | New (en) | Today (vi) | New (vi) |
 |---|---|---|---|---|
 | `titles` | Title templating | Same title pattern | Tiêu đề theo khuôn | Tiêu đề lặp khuôn |
-| `thumbs` | Look-alike thumbnails | Look-alike thumbnails | Thumbnail na ná nhau | Ảnh bìa na ná nhau |
+| `thumbs` | Look-alike thumbnails | (unchanged) | Thumbnail na ná nhau | Ảnh bìa na ná nhau |
 | `footage` | Reused footage | Same shots reused | Cảnh quay dùng lại | Dùng lại cảnh quay |
 | `stills` | Still frames | Mostly still images | Hình tĩnh | Video toàn ảnh tĩnh |
-| `scripts` | Script repetition | Same script, new topic | Kịch bản lặp lại | Kịch bản lặp lại |
+| `scripts` | Script repetition | Same script, new topic | Kịch bản lặp lại | (unchanged) |
 | `production` | Mass-production patterns | Mass-produced uploads | Dấu hiệu sản xuất hàng loạt | Đăng hàng loạt |
-| `persona` | Expert persona on sensitive topics | Fake expert on sensitive topics | Đóng vai chuyên gia về chủ đề nhạy cảm | Đóng vai chuyên gia ở chủ đề nhạy cảm |
+| `persona` | Expert persona on sensitive topics | Expert claims on sensitive topics | Đóng vai chuyên gia về chủ đề nhạy cảm | Đóng vai chuyên gia ở chủ đề nhạy cảm |
 | `comments` | Viewer complaints | Viewers complain | Người xem phàn nàn | Khán giả phàn nàn |
-| `human` | Signs of real human work | Signs of real human work | Dấu hiệu có người thật làm | Dấu hiệu có người làm thật |
+| `human` | Signs of real human work | (unchanged) | Dấu hiệu có người thật làm | Dấu hiệu có người làm thật |
 
-The name change reaches Markdown and JSON `title` strings too. It is a display string, as in #107; scripts that match titles are told in the release notes.
+The same names replace the matching `explain.<id>.title` keys used by `explain`, in both catalogs. The English name for `persona` says "claims" because the check flags a claim of expertise, not proof that it is false. The name change reaches Markdown and JSON `title` strings too. It is a display string, as in #107; scripts that match titles are told in the release notes.
 
 ### 5. Not checked: a plain reason and a way to try again
 
@@ -85,7 +85,7 @@ A `skipped` row says why in plain words, never a CLI flag, in the panel and the 
 
 In the panel each such row has a **Check again** button that runs the check again (pages already read come from the cache, so only the missing parts are fetched). The static HTML report has no button; it shows the reason only. The CLI hint (`--transcripts`, `--deep`) stays in Markdown and terminal output, where it can be used.
 
-The reason comes from the existing `summary` of the skipped signal, mapped to a reason code. A new optional field `skipReason` on each skipped signal (`"no-transcripts" | "no-frames" | "few-videos" | "blocked" | "not-attempted"`) carries it, so the text is chosen by code, not parsed. Additive in JSON.
+Each check that returns `skipped` sets a new optional field `skipReason` on its signal, in `src/checks/` at the point where it skips: `"no-transcripts" | "no-frames" | "few-videos" | "blocked" | "not-attempted"`. The panel and HTML pick the sentence from that code; nothing parses the `summary` string. A skipped signal without `skipReason` falls back to its `summary` with any `--flag` hint left out. The field is additive in JSON and absent on signals that were measured.
 
 ### 6. Since your last check (panel)
 
@@ -123,6 +123,12 @@ The nine `*.title` keys change as in 4. `calib.*` and `report.col.calibration` s
 7. Panel: Check again button on skipped rows only; clicking it starts a new run (stand-in runner).
 8. Since-last line: same channel gives the counts; other channel or no stored report gives no line. Fictional reports only.
 9. vi catalog has every new key (existing catalog parity test).
+10. No chip, trust sentence or skip reason in either catalog contains a promise word ("safe", "guaranteed", "will be monetized", "an toàn", "chắc chắn", "đảm bảo").
+11. `skipReason`: every skip path in `src/checks/` sets it (one fictional fixture per path), measured signals have no such field, and the JSON of every golden case is unchanged apart from added `skipReason` keys.
+
+## Docs
+
+The code pull request updates README, README.vi, docs/PRD.md (R6 and R7 say the panel shows every rule with its calibration label; they will say Markdown and JSON carry it and the creator views show the trust sentence instead) and ROADMAP.md, then the Notion PRD and Roadmap.
 
 ## False positives this must not produce
 
