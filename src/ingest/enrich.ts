@@ -129,8 +129,8 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
         try {
           page = await fetchShortsPage(pages, v.id);
         } catch (again) {
-          // A refusal of this second ask leaves only this video unread: the watch page did not refuse.
-          if (!(again instanceof TypeError || again instanceof Refused)) throw again;
+          // A refusal here (a rate limit, a consent page) stops the reads like any other refusal.
+          if (!(again instanceof TypeError)) throw again;
           unread++;
           opts.onProgress?.(++done, sample.length);
           continue;

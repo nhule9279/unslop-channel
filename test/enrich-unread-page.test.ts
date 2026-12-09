@@ -80,16 +80,16 @@ test("a sampled page that does not play leaves the video's captions unknown, nev
   assert.equal(byId.get("vid00000002")?.captions, "none");
 });
 
-test("a /shorts/ page that is refused after a failed watch page leaves only that video unread", async () => {
+test("a /shorts/ page that is refused after a failed watch page stops the reads, like any refusal", async () => {
+  const asked: string[] = [];
   const pages: PageFetcher = async (url) => {
+    asked.push(url);
     if (url.includes("watch?v=short000003")) throw new TypeError("Failed to fetch");
-    if (url.includes("/shorts/")) throw new Refused("YouTube answered HTTP 404.");
+    if (url.includes("/shorts/")) throw new Refused("YouTube answered HTTP 429.");
     const id = new URL(url).searchParams.get("v")!;
     return { ok: true, status: 200, text: async () => watchHtml(id) };
   };
   const out = await enrichSample(snapshot, pages, null, opts);
-  const byId = new Map(out.videos.map((v) => [v.id, v]));
-  assert.equal(byId.get("vid00000002")?.description, "From the page");
-  assert.equal(byId.get("short000003")?.description, undefined);
-  assert.match(out.incomplete![0], /1 of 3 video pages could not be loaded/);
+  assert.equal(asked.length, 2, "nothing is asked after the refusal");
+  assert.match(out.incomplete![0], /stopped answering after 0 of 3/);
 });
