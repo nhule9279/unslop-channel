@@ -188,6 +188,12 @@ export function bannedPhrases(config: Config): string[] {
  * mass-production 19 / 4 (sign test p 0.003); thumbnail-similarity 8 / 2 (p 0.11, long-form only 6 / 0);
  * title-templating, visual-reuse, script-repetition and viewer-complaints did not separate; still frames
  * pointed the right way and are not scored yet (#71). sensitive-persona is a hard rule from the policy text.
+ * Run of 2026-12-09 (0.6.1, live on a home connection, transcripts read through Chrome, median 11 per channel):
+ * the same 60 pairs, all scorable. mass-production 19 / 4 again (p 0.003; High risk on 2 N, 0 M);
+ * thumbnail-similarity 8 / 2 (p 0.11); title-templating 29 / 21, visual-reuse 29 / 22, script-repetition on
+ * fetched captions 10 / 12, viewer-complaints 7 / 7: still no separation. still-frames slideshowShare N higher in
+ * 22 pairs, lower in 9 (p 0.03), but scored at reviewShare 0.3 it would flag 11 N and 3 M, mostly alone (a note),
+ * and move no N result while adding one M flag, so it stays Info. No label or threshold changed.
  */
 export const CALIBRATION: Record<string, { label: import("./types.ts").CalibrationLabel; note: string }> = {
   "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (19 pairs to 4)." },
