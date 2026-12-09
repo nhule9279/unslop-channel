@@ -108,7 +108,7 @@ export function checkTitles(videos: Video[], config: Config, scriptRepetitionLev
     kind: "measured" as const,
   };
   if (videos.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: t("common.needsVideos", { min: 5, n: videos.length }), evidence: [], metrics: { videos: videos.length } };
+    return { ...base, level: "skipped", skipReason: "few-videos", strength: null, summary: t("common.needsVideos", { min: 5, n: videos.length }), evidence: [], metrics: { videos: videos.length } };
   }
   const titles = videos.map((v) => v.title);
   const cluster = titleClusters(titles, cfg)[0] ?? [];

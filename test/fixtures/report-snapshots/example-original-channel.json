@@ -42,7 +42,7 @@
   "signals": [
     {
       "id": "title-templating",
-      "title": "Title templating",
+      "title": "Same title pattern",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "pass",
@@ -79,10 +79,11 @@
     },
     {
       "id": "visual-reuse",
-      "title": "Reused footage",
+      "title": "Same shots reused",
       "policyArea": "Reused Content; Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos; read 0.",
       "evidence": [],
       "metrics": {
@@ -93,10 +94,11 @@
     },
     {
       "id": "still-frames",
-      "title": "Still frames",
+      "title": "Mostly still images",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos longer than a minute; read 0.",
       "evidence": [],
       "metrics": {
@@ -107,7 +109,7 @@
     },
     {
       "id": "script-repetition",
-      "title": "Script repetition",
+      "title": "Same script, new topic",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "pass",
@@ -124,7 +126,7 @@
     },
     {
       "id": "mass-production",
-      "title": "Mass-production patterns",
+      "title": "Mass-produced uploads",
       "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
       "kind": "measured",
       "level": "pass",
@@ -143,7 +145,7 @@
     },
     {
       "id": "sensitive-persona",
-      "title": "Expert persona on sensitive topics",
+      "title": "Expert claims on sensitive topics",
       "policyArea": "AI Personas Related to Sensitive Topics",
       "kind": "hard-rule",
       "level": "pass",
@@ -159,10 +161,11 @@
     },
     {
       "id": "viewer-complaints",
-      "title": "Viewer complaints",
+      "title": "Viewers complain",
       "policyArea": "Several (what viewers say, not a policy test)",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-comments",
       "summary": "Needs at least 5 videos with 5 or more public comments; read 0.",
       "evidence": [],
       "metrics": {

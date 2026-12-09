@@ -33,7 +33,7 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
     .filter((v) => v.publishedAt && !Number.isNaN(Date.parse(v.publishedAt)))
     .sort((a, b) => Date.parse(a.publishedAt!) - Date.parse(b.publishedAt!));
   if (dated.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: t("production.needs", { n: dated.length }), evidence: [], metrics: { videos: dated.length } };
+    return { ...base, level: "skipped", skipReason: "few-videos", strength: null, summary: t("production.needs", { n: dated.length }), evidence: [], metrics: { videos: dated.length } };
   }
   const evidence: Evidence[] = [];
   let bursts = 0;

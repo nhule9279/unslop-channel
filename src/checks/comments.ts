@@ -42,7 +42,7 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
     const off = videos.filter((v) => v.commentsOff).length;
     const pagesRead = videos.filter((v) => v.commentsOff || v.comments !== undefined).length;
     const why = off ? " " + t("comments.off", { k: off, n: pagesRead }) : "";
-    return { ...base, level: "skipped", strength: null, summary: t("comments.needs", { n: read.length }) + why, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
+    return { ...base, level: "skipped", skipReason: off && off === pagesRead ? "comments-off" : "no-comments", strength: null, summary: t("comments.needs", { n: read.length }) + why, evidence: [], metrics: { videosWithComments: read.length, ...(off ? { videosCommentsOff: off } : {}) } };
   }
   const byKind: Record<string, number> = {};
   const evidence: Evidence[] = [];

@@ -106,7 +106,7 @@ export function checkFootage(videos: Video[], config: Config): CheckResult {
   };
   const usable = videos.filter((v) => v.frames && v.frames.hashes.filter(isHash).length >= 10);
   if (usable.length < 5) {
-    return { ...base, level: "skipped", strength: null, summary: t("footage.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
+    return { ...base, level: "skipped", skipReason: "no-frames", strength: null, summary: t("footage.needs", { n: usable.length }), evidence: [], metrics: { videosWithFrames: usable.length } };
   }
   const bodies = usable.map((v) => withoutEdges(v.frames!, cfg.edgeSeconds));
   const shares = reuseShares(bodies, cfg.maxDistance);

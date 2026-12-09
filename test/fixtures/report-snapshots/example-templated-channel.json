@@ -19,7 +19,7 @@
     "verdict": "Needs fixing",
     "level": "fail",
     "worstSignal": "mass-production",
-    "summary": "Most serious: mass-production patterns."
+    "summary": "Most serious: mass-produced uploads."
   },
   "summary": {
     "verdict": "Needs fixing",
@@ -32,7 +32,7 @@
     "flagged": [
       {
         "rule": "title-templating",
-        "title": "Title templating",
+        "title": "Same title pattern",
         "result": "Low risk",
         "severity": "low",
         "calibration": "not-yet",
@@ -80,7 +80,7 @@
       },
       {
         "rule": "script-repetition",
-        "title": "Script repetition",
+        "title": "Same script, new topic",
         "result": "Low risk",
         "severity": "low",
         "calibration": "not-yet",
@@ -104,7 +104,7 @@
       },
       {
         "rule": "mass-production",
-        "title": "Mass-production patterns",
+        "title": "Mass-produced uploads",
         "result": "High risk",
         "severity": "high",
         "calibration": "backed",
@@ -131,9 +131,9 @@
       }
     ],
     "fixes": [
-      "Mass-production patterns: Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
-      "Script repetition: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
-      "Title templating: Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm."
+      "Mass-produced uploads: Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+      "Same script, new topic: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
+      "Same title pattern: Give each video its own question or claim in the title, and make sure the script is not the same outline with the subject swapped. Run the check again with transcripts to confirm."
     ],
     "read": {
       "videosListed": 12,
@@ -146,7 +146,7 @@
   "signals": [
     {
       "id": "title-templating",
-      "title": "Title templating",
+      "title": "Same title pattern",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "review",
@@ -229,10 +229,11 @@
     },
     {
       "id": "visual-reuse",
-      "title": "Reused footage",
+      "title": "Same shots reused",
       "policyArea": "Reused Content; Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos; read 0.",
       "evidence": [],
       "metrics": {
@@ -243,10 +244,11 @@
     },
     {
       "id": "still-frames",
-      "title": "Still frames",
+      "title": "Mostly still images",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-frames",
       "summary": "Needs preview frames of at least 5 videos longer than a minute; read 0.",
       "evidence": [],
       "metrics": {
@@ -257,7 +259,7 @@
     },
     {
       "id": "script-repetition",
-      "title": "Script repetition",
+      "title": "Same script, new topic",
       "policyArea": "Generic or Repetitive Content",
       "kind": "measured",
       "level": "review",
@@ -302,7 +304,7 @@
     },
     {
       "id": "mass-production",
-      "title": "Mass-production patterns",
+      "title": "Mass-produced uploads",
       "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
       "kind": "measured",
       "level": "fail",
@@ -339,7 +341,7 @@
     },
     {
       "id": "sensitive-persona",
-      "title": "Expert persona on sensitive topics",
+      "title": "Expert claims on sensitive topics",
       "policyArea": "AI Personas Related to Sensitive Topics",
       "kind": "hard-rule",
       "level": "pass",
@@ -355,10 +357,11 @@
     },
     {
       "id": "viewer-complaints",
-      "title": "Viewer complaints",
+      "title": "Viewers complain",
       "policyArea": "Several (what viewers say, not a policy test)",
       "kind": "measured",
       "level": "skipped",
+      "skipReason": "no-comments",
       "summary": "Needs at least 5 videos with 5 or more public comments; read 0.",
       "evidence": [],
       "metrics": {
@@ -405,7 +408,7 @@
     {
       "rank": 1,
       "signalId": "mass-production",
-      "title": "Mass-production patterns",
+      "title": "Mass-produced uploads",
       "kind": "measured",
       "level": "fail",
       "severity": "high",
@@ -431,7 +434,7 @@
     {
       "rank": 2,
       "signalId": "script-repetition",
-      "title": "Script repetition",
+      "title": "Same script, new topic",
       "kind": "measured",
       "level": "review",
       "severity": "low",
@@ -457,7 +460,7 @@
     {
       "rank": 3,
       "signalId": "title-templating",
-      "title": "Title templating",
+      "title": "Same title pattern",
       "kind": "measured",
       "level": "review",
       "severity": "low",

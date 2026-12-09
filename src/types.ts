@@ -66,7 +66,12 @@ export interface SignalResult {
   metrics: Record<string, number | string | boolean>;
   /** How far the last calibration run backs this rule. Set when the report is assembled. */
   calibration?: CalibrationLabel;
+  /** Why the rule was not measured, set by the check that skipped (#148). Absent on measured rules. */
+  skipReason?: SkipReason;
 }
+
+/** Why a rule could not be measured. The creator views pick a plain sentence from it. */
+export type SkipReason = "few-videos" | "no-transcripts" | "short-transcripts" | "no-frames" | "no-thumbnails" | "no-comments" | "comments-off";
 
 /**
  * How far calibration on matched demonetized and monetized channels backs a rule.
