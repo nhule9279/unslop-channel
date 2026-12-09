@@ -11,10 +11,11 @@ import type { ChannelReport, Evidence, Level } from "../src/types.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/** Dot and chip color of one rule: coral for high risk, amber for low risk, mint for no flags, grey otherwise. */
-export function levelClass(level: Level): "h" | "l" | "ok" | "n" {
+/** Dot and chip color of one rule: coral for high risk, amber for low risk, blue for info, mint for no flags, grey otherwise. */
+export function levelClass(level: Level): "h" | "l" | "i" | "ok" | "n" {
   if (level === "fail") return "h";
   if (level === "review") return "l";
+  if (level === "info") return "i";
   if (level === "pass") return "ok";
   return "n";
 }

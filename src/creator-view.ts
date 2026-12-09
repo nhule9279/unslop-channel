@@ -31,8 +31,11 @@ const CLI_HINT = /\s*[^.]*--[a-z][\w-]*[^.]*\.?/g;
 /** "What we saw" for a row: the plain reason when not checked, else the summary and the trust sentence. */
 export function whatWeSaw(s: Pick<SignalResult, "level" | "calibration" | "summary" | "skipReason">, t: T): string {
   if (s.level === "skipped") return s.skipReason ? t(`skip.${s.skipReason}` as MsgKey) : s.summary.replace(CLI_HINT, "").trim();
+  // The calibration sentence the core adds to a capped rule says the same as the trust sentence, in jargon.
+  const cap = ` ${t("channel.uncalibratedCap", { low: t("severity.low"), high: t("severity.high") })}`;
+  const summary = s.summary.replace(cap, "");
   const note = trustNote(s, t);
-  return note ? `${s.summary} ${note}` : s.summary;
+  return note ? `${summary} ${note}` : summary;
 }
 
 const ORDER: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };

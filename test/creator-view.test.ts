@@ -37,6 +37,8 @@ test("not checked: a plain reason, never a CLI flag (spec 5)", () => {
   assert.equal(whatWeSaw({ level: "skipped", summary: "Needs transcripts; found 0. Pass them with --transcripts.", skipReason: "no-transcripts" }, t), t("skip.no-transcripts"));
   assert.equal(whatWeSaw({ level: "skipped", summary: "Needs transcripts; found 0. Pass them with --transcripts." }, t), "Needs transcripts; found 0.");
   assert.equal(whatWeSaw({ level: "review", calibration: "not-yet", summary: "3 of 30 titles share a pattern." }, t), "3 of 30 titles share a pattern. This check is new and may be wrong.");
+  const cap = t("channel.uncalibratedCap", { low: t("severity.low"), high: t("severity.high") });
+  assert.equal(whatWeSaw({ level: "review", calibration: "not-yet", summary: `12 of 12 thumbnails share a layout. ${cap}` }, t), "12 of 12 thumbnails share a layout. This check is new and may be wrong.");
   for (const k of Object.keys(en).filter((k) => k.startsWith("skip."))) for (const l of LANGS) assert.doesNotMatch(translator(l).t(k as MsgKey), /--/);
 });
 

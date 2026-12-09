@@ -65,7 +65,7 @@ test("rule colors and the verdict block follow the report's levels", () => {
   assert.equal(levelClass("review"), "l");
   assert.equal(levelClass("pass"), "ok");
   assert.equal(levelClass("skipped"), "n");
-  assert.equal(levelClass("info"), "n");
+  assert.equal(levelClass("info"), "i");
   assert.equal(verdictField("info"), "pass");
   assert.equal(verdictField("skipped"), "skipped");
 });
