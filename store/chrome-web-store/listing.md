@@ -1,8 +1,8 @@
 # Chrome Web Store listing: Unslop Channel Check
 
-Everything to paste into the Chrome Web Store Developer Dashboard for version 0.6.0. The images in this folder are made from the built extension by `scripts/store-shots.mjs`; the reports in them come from the two fictional example channels in `examples/channels/`.
+Everything to paste into the Chrome Web Store Developer Dashboard for version 0.6.3. The images in this folder are made from the built extension by `scripts/store-shots.mjs`; the reports in them come from the two fictional example channels in `examples/channels/`.
 
-Package to upload: `unslop-channel-chromium.zip` from the [v0.6.0 release](https://github.com/udify-hq/unslop-channel/releases/tag/v0.6.0) (`manifest.json` at the zip root).
+Package to upload: `unslop-channel-chromium.zip` from the [v0.6.3 release](https://github.com/udify-hq/unslop-channel/releases/tag/v0.6.3) (`manifest.json` at the zip root).
 
 ## Account
 
@@ -25,8 +25,8 @@ Unslop Channel Check reads a YouTube channel and tells you which of YouTube's pu
 
 How it works
 • Open a YouTube channel or one of its videos, click the Unslop button, and press "Check this channel" in the side panel.
-• The panel shows the verdict, how many measured rules are flagged, and which one to fix first.
-• Each rule says how far to trust it: backed by calibration, an early signal, not calibrated yet, or not measured on this channel.
+• The panel answers first, in plain words: whether the channel needs fixing, and what to fix first.
+• Each rule gets one status, such as "High risk · Fix first", "Low risk · Worth fixing" or "Not checked · Try again". A check that is still new says so.
 • Every finding names the videos behind it, with a plain-language fix.
 • Switch the result between English and Vietnamese. Download it as Markdown or JSON, or open the full report in a tab.
 
@@ -52,8 +52,8 @@ Unslop Channel Check đọc một kênh YouTube và cho biết kênh có thể g
 
 Cách dùng
 • Mở một kênh YouTube hoặc một video của kênh, bấm nút Unslop, rồi bấm "Check this channel" trong bảng bên cạnh.
-• Bảng cho biết kết luận, số quy tắc đo được bị báo lỗi, và việc nên sửa trước.
-• Mỗi quy tắc ghi rõ mức tin cậy: đã hiệu chỉnh, tín hiệu sớm, chưa hiệu chỉnh, hoặc chưa đo được trên kênh này.
+• Bảng trả lời trước, bằng lời dễ hiểu: kênh có cần sửa không, và nên sửa gì trước.
+• Mỗi quy tắc có một nhãn trạng thái, ví dụ "Rủi ro cao · Sửa trước", "Rủi ro thấp · Nên sửa" hoặc "Chưa kiểm được · Thử lại". Mục nào còn mới thì ghi rõ.
 • Mỗi phát hiện kèm các video làm căn cứ và cách sửa bằng lời dễ hiểu.
 • Chuyển kết quả giữa tiếng Anh và tiếng Việt. Tải về dạng Markdown hoặc JSON, hoặc mở báo cáo đầy đủ trong một tab.
 
