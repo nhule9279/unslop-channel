@@ -82,7 +82,7 @@ Script repetition is the signal with the strongest basis in policy, and until no
 - [x] Fetched captions are Low risk at most, never High risk, until the thresholds are recalibrated on automatic captions.
 - [x] The browser extension reads the same sample by opening each video page in a background tab, one at a time, muted and paused, and closes it; the panel says so before the check. Low risk at most, as in the CLI (#127, [spec](design/specs/2026-12-08-extension-transcripts.md))
 - [x] One confirmed live run on a home connection (2026-12-09: 60 matched pairs, a median of 11 transcripts per channel, read through Chrome).
-- [ ] Calibration of script repetition on fetched captions: on the 60 pairs it did not separate the groups (10 pairs to 12), so it stays Low risk at most. The rest of the 600-channel set is still to run.
+- [ ] Calibration of script repetition on fetched captions: on the 60 pairs it did not separate the groups (10 pairs to 12), so it stays Low risk at most. The other 480 channels ran through the YouTube Data API on 2026-12-10, without transcripts (no quota for them), so script repetition on fetched captions is still to calibrate.
 - [ ] Compare structure and meaning as well as wording: the calibration run found that shared wording alone does not separate the groups.
 - [ ] Split the scoring core into its own package (`unslop-core`) so that a browser extension can reuse it.
 
