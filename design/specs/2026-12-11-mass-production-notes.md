@@ -35,7 +35,7 @@ YouTube's policy is about content that is mass-produced or repetitive. A short, 
 4. **Code and config:**
    - `config.thresholds.boilerplateDescriptions.reviewShare` and `massProduction.perDayShareReview` stay in the config. They become note cuts, and their comments say so.
    - `src/explain.ts` and the `explain.mass-production.how` messages (en and vi) say which parts flag and which are notes only.
-   - The `capped` sentence ("two or three of them together...") then only applies when burst, many-per-day and a note appear together, so its wording is checked.
+   - The `capped` sentence ("two or three of them together...") is removed: only one part (5+ uploads a day) caps now, so there is nothing left to add up. A new sentence says that daily batches and boilerplate descriptions are notes only.
 
 ## Effect (calibration gate)
 

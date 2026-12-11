@@ -66,7 +66,7 @@ YouTube names the reasons a channel loses monetization. Unslop checks your chann
 | [**Unsatisfying or Off-putting Content**](https://support.google.com/youtube/answer/1311392) | Using AI to illustrate a story you invented | Manipulative emotional formulas, shock-value AI clips, realistic fake footage of real people or disasters | Checks the pitch for a real angle and that the video delivers what the title promises; reviewer rubric for shock formulas |
 | [**AI Personas Related to Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | An AI avatar hosting cooking or history videos | An AI "doctor", "lawyer" or "financial advisor" posing as a real expert | Flags expert claims on health, legal, financial and political topics |
 | [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Stylized animation; AI help with scripts, titles and thumbnails | Undisclosed realistic synthetic content; a real person made to say what they did not | Blocks a cut with undisclosed realistic content, a cloned voice or an avatar of a real person without permission |
-| [**Spam**](https://support.google.com/youtube/answer/2801973) | Regular uploads you made yourself | Mass automated production, scraped content, evading detection, deceptive clickbait | Flags burst uploads and boilerplate descriptions; never suggests a way to evade detection |
+| [**Spam**](https://support.google.com/youtube/answer/2801973) | Regular uploads you made yourself | Mass automated production, scraped content, evading detection, deceptive clickbait | Flags burst uploads and many uploads in one day (boilerplate descriptions are a note only); never suggests a way to evade detection |
 
 YouTube publishes no numbers for any of these: no similarity percentage, no video count, no upload limit. Unslop's thresholds are its own, are open, and are labelled as estimates. The full map with sources is in [docs/policy-map.md](docs/policy-map.md).
 
@@ -92,7 +92,7 @@ Transcripts need no setup. Your own files always win. For the rest, Unslop picks
 | Look-alike thumbnails: one layout reused across videos | Generic or Repetitive Content | measured |
 | Reused footage: the same shots in several videos, measured on preview frames | Reused Content, Generic or Repetitive Content | measured |
 | Script repetition: on your transcripts, or on public captions of about 12 videos spread over the history | Generic or Repetitive Content | measured |
-| Mass-production patterns: upload bursts, boilerplate descriptions | Generic or Repetitive Content, Spam policy | measured |
+| Mass-production patterns: upload bursts, many uploads in one day (daily batches and boilerplate descriptions are notes) | Generic or Repetitive Content, Spam policy | measured |
 | Expert persona on health, legal, financial or political topics | AI Personas Related to Sensitive Topics | hard rule |
 | Viewer complaints in public comments (lowest weight) | What viewers say, not a policy test | measured |
 | Signs of real human work: cited sources, corrections, About page. The report names the channel's genre (factual, story, music) and only asks factual channels for sources | Bonus; a note on factual channels without sources, never scored down | measured |

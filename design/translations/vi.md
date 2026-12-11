@@ -143,7 +143,7 @@ Flags, config names and file names (`--transcripts`, `maxDistance`, `pitch.yaml`
 | `production.dayBursts` | {k} of {n} videos went up {per} or more within 24 hours | {k} trong {n} video được đăng dồn, từ {per} video trở lên trong vòng 24 giờ |
 | `production.maxPerDay` | up to {n} uploads in one day | có ngày đăng tới {n} video |
 | `production.boiler` | {pct}% of descriptions say nothing specific to their video | {pct}% phần mô tả không có gì nói riêng về video đó |
-| `production.capped` | These signs do not add up: together they still count as one flag. | Các dấu hiệu này không cộng dồn: gộp lại vẫn chỉ tính là một. |
+| `production.notesOnly` | Daily batches and boilerplate descriptions are notes only: they do not count toward a flag. | Đăng thành đợt trong ngày và mô tả theo mẫu chỉ là ghi chú: không tính vào việc gắn cờ. |
 | `production.none` | Upload timing and descriptions do not look batch-produced. | Thời điểm đăng và phần mô tả không có vẻ làm hàng loạt. |
 | `production.fix` | Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from. | Đăng giãn ra và chỉ đăng những video đã được xem lại. Viết cho mỗi video một phần mô tả nói rõ video nói về điều gì và thông tin lấy từ đâu. |
 | `scripts.title` | Script repetition | Kịch bản lặp lại |
