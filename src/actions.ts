@@ -23,6 +23,7 @@ import { hashJpeg, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { defaultImageFetcher, thumbnailUrl } from "./ingest/thumbnails.ts";
 import { attachFetchedTranscripts, cuesToText, readCaptionCues, type TranscriptOptions } from "./ingest/transcripts.ts";
 import { defaultPages, fetchChannel, type Fetcher } from "./ingest/youtube.ts";
+import { newWaitState, waitNote } from "./ingest/pages.ts";
 import type { ChannelReport, ChannelSnapshot, Declarations, DraftReport, GateCheck, GateReport, JudgmentVerdict, Stage, Video } from "./types.ts";
 
 /** The operations behind both the CLI and the MCP server. */
@@ -68,6 +69,8 @@ export interface ChannelCheckInput {
   showBrowser?: boolean;
   /** Neither read nor write this machine's cache (transcripts and preview frames). */
   noCache?: boolean;
+  /** Least time between two requests to public YouTube pages, in seconds (--pace). Overrides fetch.paceSeconds. */
+  paceSeconds?: number;
   /** For tests: stand-ins for the network and the browser. */
   fetcher?: Fetcher;
   openBrowser?: TranscriptOptions["openBrowser"];
@@ -76,7 +79,11 @@ export interface ChannelCheckInput {
 
 /** Everything a channel check reads: the channel's public data, the user's transcript files, then transcripts for a sample of the rest. */
 export async function readChannel(input: ChannelCheckInput, config: Config): Promise<ChannelSnapshot> {
+  // One budget for waiting on 429s, shared by every read of this check (spec 2026-12-11-wait-on-429).
+  const wait = newWaitState({ onWait: input.onProgress });
+  const pace = { gapMs: (input.paceSeconds ?? config.fetch.paceSeconds) * 1000, wait };
   let snapshot = await fetchChannel(input.channel!, {
+    pace,
     apiKey: input.apiKey ?? process.env.YOUTUBE_API_KEY,
     maxVideos: input.maxVideos,
     history: config.fetch.history && !input.noHistory,
@@ -91,7 +98,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
   });
   if (input.transcriptsDir) snapshot = attachTranscripts(snapshot, input.transcriptsDir);
   if (config.fetch.transcripts && !input.noTranscripts)
-    snapshot = await attachFetchedTranscripts(snapshot, input.fetcher ?? defaultPages(), {
+    snapshot = await attachFetchedTranscripts(snapshot, input.fetcher ?? defaultPages(pace), {
       sample: config.fetch.transcriptSample,
       ...(input.deep ? { only: deepIds(snapshot, config) } : {}),
       cache: config.fetch.cache && !input.noCache,
@@ -101,7 +108,8 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
       openBrowser: input.openBrowser,
       onProgress: input.onProgress,
     });
-  return snapshot;
+  const waited = waitNote(wait);
+  return waited ? { ...snapshot, notes: [...(snapshot.notes ?? []), waited] } : snapshot;
 }
 
 /** The videos the channel check looks at closely: --deep reads a transcript for each of them. */

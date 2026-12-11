@@ -1,7 +1,8 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
-import { paced, Refused, type PageFetcher } from "./pages.ts";
+import { sampleVideos } from "../sample.ts";
+import { getPage, jsonAfter, newWaitState, paced, Refused, type PaceOptions, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
 import { fetchUploadsCached } from "./uploads.ts";
 
@@ -97,8 +98,18 @@ function notFound(ref: ChannelRef): string {
   return `No YouTube channel found at ${ref.pageUrl}. Check the link, or pass the @handle, the channel ID (UC...) or a link to one of its videos.`;
 }
 
+/** The channel's own description (its About text) from a public channel page, or undefined when the page does not carry it. */
+export function parseChannelAbout(html: string): string | undefined {
+  const meta = jsonAfter(html, '"channelMetadataRenderer":') as { description?: unknown } | undefined;
+  return typeof meta?.description === "string" ? meta.description : undefined;
+}
+
 /** Without a key, find the channel ID by reading one public YouTube page (the channel page, or a video page). */
 export async function resolveFromPage(ref: ChannelRef, fetcher: Fetcher): Promise<string> {
+  return (await readRefPage(ref, fetcher)).id;
+}
+
+async function readRefPage(ref: ChannelRef, fetcher: Fetcher): Promise<{ id: string; html: string }> {
   const url = ref.videoId ? `https://www.youtube.com/watch?v=${ref.videoId}` : (ref.pageUrl ?? `https://www.youtube.com/@${encodeURIComponent(ref.handle!)}`);
   const res = await fetcher(url);
   if (res.status === 404) throw new Error(notFound(ref));
@@ -108,14 +119,29 @@ export async function resolveFromPage(ref: ChannelRef, fetcher: Fetcher): Promis
     ? (html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
     : (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/));
   if (!m) throw new Error(`Could not find the channel ID from ${url}. Pass the channel ID (UC...) instead, or set YOUTUBE_API_KEY.`);
-  return m[1]!;
+  return { id: m[1]!, html };
 }
 
-export async function fetchFromFeed(ref: ChannelRef, fetcher: Fetcher): Promise<ChannelSnapshot> {
+/**
+ * The public feed, plus the About text from the channel page (#51). A handle or channel link is resolved by reading
+ * that page, so its About text comes free; for a channel ID or a video link the channel page is read only when
+ * `about` is asked for. A page that is refused or unreadable leaves the About text unknown.
+ */
+export async function fetchFromFeed(ref: ChannelRef, fetcher: Fetcher, opts: { about?: boolean } = {}): Promise<ChannelSnapshot> {
   // A channel ID needs no lookup: the feed is read directly.
-  const id = ref.id ?? (await resolveFromPage(ref, fetcher));
+  const looked = ref.id ? undefined : await readRefPage(ref, fetcher);
+  const id = ref.id ?? looked!.id;
   const xml = await get(fetcher, `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, "Reading the public channel feed");
-  return parseFeed(xml);
+  const snapshot = parseFeed(xml);
+  let about = looked && !ref.videoId ? parseChannelAbout(looked.html) : undefined;
+  if (about === undefined && opts.about) {
+    try {
+      about = parseChannelAbout(await getPage(fetcher, `https://www.youtube.com/channel/${id}`));
+    } catch {
+      // Unknown, not empty: the report then says nothing about the About page.
+    }
+  }
+  return about === undefined ? snapshot : { ...snapshot, channel: { ...snapshot.channel, about } };
 }
 
 export function parseIsoDuration(d: string): number | undefined {
@@ -193,6 +219,10 @@ export interface FetchOptions {
   imageFetcher?: ImageFetcher | null;
   /** Read the whole upload history from the public uploads playlist page (no-key mode). Default true. */
   history?: boolean;
+  /** Pace and 429 waits for the default page fetcher (ignored with a stand-in fetcher). */
+  pace?: PaceOptions;
+  /** Read the channel's About text from its public channel page (no-key mode). Default true, false with a stand-in page fetcher. */
+  about?: boolean;
   /** Read preview frames of the sampled videos. Default true. */
   frames?: boolean;
   /** Read the first page of public comments of the sampled videos. Default true. */
@@ -215,18 +245,18 @@ export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSn
   return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
 }
 
-/** Plain requests to public pages, spaced out, with nothing that identifies the user. */
-export function defaultPages(): Fetcher {
-  return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
+/** Plain requests to public pages, spaced out, with nothing that identifies the user. A 429 is waited out within the run's budget. */
+export function defaultPages(opts: PaceOptions = {}): Fetcher {
+  return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }), { gapMs: opts.gapMs ?? 500, wait: opts.wait ?? newWaitState() });
 }
 
 export async function fetchChannel(input: string, opts: FetchOptions = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
   const standIn = opts.fetcher !== undefined;
-  const fetcher: Fetcher = opts.fetcher ?? defaultPages();
-  let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
+  const fetcher: Fetcher = opts.fetcher ?? defaultPages(opts.pace);
   // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
   const wants = (flag: boolean | undefined) => flag ?? !standIn;
+  let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher, { about: wants(opts.about) });
   if (!opts.apiKey && wants(opts.history)) {
     try {
       opts.onProgress?.("Reading the upload history");
@@ -255,6 +285,10 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       mostViewedVideos: opts.mostViewedVideos ?? 10,
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
     });
-  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher) : snapshot;
+  // Only the sampled videos' thumbnails are compared (#39): reading every thumbnail of a long history cost up to 16 s.
+  // One more of each kind is read as a margin, for a draft check that leaves its own video out of the sample.
+  const { newest, mostViewed } = sampleVideos(snapshot.videos, { recentVideos: (opts.recentVideos ?? 20) + 1, mostViewedVideos: (opts.mostViewedVideos ?? 10) + 1 });
+  const sampled = new Set([...newest, ...mostViewed].map((v) => v.id));
+  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher, 6, sampled) : snapshot;
   return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }

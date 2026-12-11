@@ -28,6 +28,7 @@ export function channelFetchOptions(apiKey: string | undefined, fetcher: Fetcher
     history: true,
     frames: true,
     comments: true,
+    about: true,
     recentVideos: 20,
     mostViewedVideos: 10,
     cache: true,

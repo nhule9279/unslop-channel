@@ -7,6 +7,7 @@ import { autoHtml, openFile, reportPath } from "./cli-output.ts";
 import { parseArgs } from "node:util";
 import { channelCheck, compare, detectTarget, draftCheck, gate, readChannel, reportThumbnails } from "./actions.ts";
 import { loadConfig } from "./config-file.ts";
+import { parsePace } from "./config.ts";
 import { explanationMarkdown, findExplanations } from "./explain.ts";
 import { validateDeclarations } from "./gate/draft.ts";
 import { historyLine, verdictWord } from "./report-draft-html.ts";
@@ -82,6 +83,8 @@ Options
   --show-browser          Start that Chrome with a visible window, to watch it or to
                           answer a check from YouTube by hand
   --no-cache              Do not read or write the cache on this machine
+  --pace <seconds>        Least time between two requests to YouTube, 0.5 to 10 (default
+                          0.5). Use 2 when checking many channels one after another
   --feed-only             Only the public feed and thumbnails: none of the reads above
   --genre factual|story|music
                           What kind of channel this is, when the detected genre is wrong.
@@ -168,6 +171,7 @@ async function main(argv: string[]): Promise<number> {
       "no-search": { type: "boolean" },
       "show-browser": { type: "boolean" },
       "no-cache": { type: "boolean" },
+      pace: { type: "string" },
       fresh: { type: "boolean" },
       genre: { type: "string" },
       draft: { type: "boolean" },
@@ -195,6 +199,7 @@ async function main(argv: string[]): Promise<number> {
     noBrowser: values["no-browser"],
     showBrowser: values["show-browser"],
     noCache: values["no-cache"],
+    ...(values.pace !== undefined ? { paceSeconds: parsePace(values.pace) } : {}),
     // Progress goes to stderr so that a report piped from stdout stays clean.
     onProgress: process.stderr.isTTY ? (m: string) => process.stderr.write(`\r\x1b[K${m}`) : undefined,
   };

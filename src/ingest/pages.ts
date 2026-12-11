@@ -1,29 +1,95 @@
 /**
  * Shared plumbing for reading public YouTube pages without a key: the same pages and the
- * same requests a signed-out browser makes. Nothing here signs in, solves a challenge or
- * retries a refused request. When YouTube says no, the caller gets a Refused error and stops.
+ * same requests a signed-out browser makes. Nothing here signs in or solves a challenge.
+ * An HTTP 429 ("too many requests") is waited out a few times within a budget for the run
+ * (spec 2026-12-11-wait-on-429); every other refusal, a consent or bot-check page included,
+ * is never retried: the caller gets a Refused error and stops.
  */
 
 export interface PageResponse {
   ok: boolean;
   status: number;
   text(): Promise<string>;
+  /** Response headers, when the fetcher passes them on (only Retry-After is read). */
+  headers?: { get(name: string): string | null };
 }
 export type PageFetcher = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<PageResponse>;
 
 /** YouTube refused or changed something. Callers stop fetching that kind of data and say so in the report. */
 export class Refused extends Error {}
 
-/** One request at a time, at least gapMs apart. Never retries. */
-export function paced(fetcher: PageFetcher, gapMs = 500): PageFetcher {
+/** Waits after a 429, before trying the same request again (spec 2026-12-11-wait-on-429). */
+export const WAIT_SCHEDULE_MS = [10_000, 30_000, 90_000];
+/** A Retry-After longer than this is not honoured; the schedule is used instead. */
+export const MAX_RETRY_AFTER_MS = 120_000;
+/** The most a whole run waits on 429s. */
+export const RUN_WAIT_BUDGET_MS = 300_000;
+
+/** How much one run has waited on 429s so far. One per channel check, shared by every reader in it. */
+export interface WaitState {
+  budgetMs: number;
+  spentMs: number;
+  waits: number;
+  sleep: (ms: number) => Promise<void>;
+  random: () => number;
+  onWait?: (message: string) => void;
+}
+
+export function newWaitState(opts: Partial<Omit<WaitState, "spentMs" | "waits">> = {}): WaitState {
+  return { budgetMs: RUN_WAIT_BUDGET_MS, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), random: Math.random, ...opts, spentMs: 0, waits: 0 };
+}
+
+function retryAfterMs(res: PageResponse): number | undefined {
+  const v = res.headers?.get("retry-after")?.trim();
+  if (!v || !/^\d+$/.test(v)) return undefined;
+  // A Retry-After of 0 still waits a second, so that a retry is never sent at once.
+  const ms = Math.max(Number(v) * 1000, 1000);
+  return ms <= MAX_RETRY_AFTER_MS ? ms : undefined;
+}
+
+/** Sends a request; on HTTP 429 waits and sends it again, at most three more times and within the run's budget. Any other answer is returned as it is. */
+export async function sendWithWaits(send: () => Promise<PageResponse>, state: WaitState): Promise<PageResponse> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await send();
+    if (res.status !== 429 || attempt >= WAIT_SCHEDULE_MS.length) return res;
+    const ms = retryAfterMs(res) ?? Math.round(WAIT_SCHEDULE_MS[attempt]! * (1 + 0.2 * state.random()));
+    if (state.spentMs + ms > state.budgetMs) return res;
+    state.onWait?.(`YouTube asked to slow down; waiting ${Math.round(ms / 1000)} s (try ${attempt + 2} of ${WAIT_SCHEDULE_MS.length + 1})`);
+    state.spentMs += ms;
+    state.waits++;
+    await state.sleep(ms);
+  }
+}
+
+/** The limits line for a run that waited, or undefined when it did not. */
+export function waitNote(state: WaitState | undefined): string | undefined {
+  if (!state?.waits) return undefined;
+  const s = Math.round(state.spentMs / 1000);
+  const time = s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+  return `YouTube asked to slow down ${state.waits === 1 ? "once" : `${state.waits} times`}; the run waited ${time}.`;
+}
+
+export interface PaceOptions {
+  /** Least time between two requests. */
+  gapMs?: number;
+  /** Wait out 429s with this run's budget. Without it a 429 is returned at once, as before. */
+  wait?: WaitState;
+}
+
+/** One request at a time, at least gapMs apart. A wait on a 429 holds back the requests behind it. */
+export function paced(fetcher: PageFetcher, opts: number | PaceOptions = 500): PageFetcher {
+  const { gapMs = 500, wait } = typeof opts === "number" ? { gapMs: opts } : opts;
   let queue: Promise<unknown> = Promise.resolve();
   let last = 0;
   return (url, init) => {
     const run = queue.then(async () => {
-      const wait = last + gapMs - Date.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      last = Date.now();
-      return fetcher(url, init);
+      const send = async () => {
+        const gap = last + gapMs - Date.now();
+        if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+        last = Date.now();
+        return fetcher(url, init);
+      };
+      return wait ? sendWithWaits(send, wait) : send();
     });
     queue = run.catch(() => undefined);
     return run;

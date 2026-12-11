@@ -96,7 +96,7 @@ test("a refused search is named in the limits, competitor copying is Not checked
   const r = await draftCheck({ target: draftDir(), fetcher, images: async () => null, channel: offline, history: "off" });
   assert.equal(calls.filter((u) => u.includes("/results?")).length, 1);
   assert.equal(r.checks.find((x) => x.id === "script.competitor-copy"), undefined);
-  assert.match(r.limits.join(" "), /search for competing videos was refused \(YouTube answered HTTP 429\.\) Competitor copying was not checked, and nothing was retried\./);
+  assert.match(r.limits.join(" "), /search for competing videos was refused \(YouTube answered HTTP 429\.\) Competitor copying was not checked\./);
 });
 
 test("--no-search sends no request; a --vs link is compared without a search (#90)", async () => {

@@ -32,7 +32,9 @@ export function sourceContext(snapshot: ChannelSnapshot): SourceContext {
     if (d) ownDomains.add(d);
   }
   const boilerLines = new Set<string>();
-  const descriptions = snapshot.videos.map((v) => v.description ?? "");
+  // Only descriptions that were read: a video known only from the upload list has none, and counting it
+  // as empty would keep a line under every read video from reaching the cutoff (#56).
+  const descriptions = snapshot.videos.filter((v) => v.description !== undefined).map((v) => v.description!);
   if (descriptions.length >= 4) {
     const cutoff = Math.ceil(descriptions.length / 2);
     const lineCount = new Map<string, number>();
@@ -79,7 +81,8 @@ export function citesSources(description: string, ctx: SourceContext = { ownDoma
  * shows that as a note that never changes the result: YouTube's policies do not require sources.
  */
 export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG, genre?: GenreResult): CheckResult {
-  const videos: Video[] = snapshot.videos;
+  // Videos whose description was not read say nothing about sources either way (#56).
+  const videos: Video[] = snapshot.videos.filter((v) => v.description !== undefined);
   const ctx = sourceContext(snapshot);
   const withSources = videos.filter((v) => citesSources(v.description ?? "", ctx));
   const withCorrections = videos.filter((v) => CORRECTION.test(v.description ?? ""));
@@ -116,6 +119,6 @@ export function checkHumanSignals(snapshot: ChannelSnapshot, config: Config = DE
     evidence: factualNote
       ? without.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: t("human.noSources") }))
       : withSources.slice(0, 3).map((v) => ({ ref: v.id, label: v.title, detail: t("human.citesSources") })),
-    metrics: { sourceCitingShare: round(share), videosWithCorrections: withCorrections.length, aboutChars: about.length, ...(genre ? { genre: g! } : {}) },
+    metrics: { sourceCitingShare: round(share), videosWithCorrections: withCorrections.length, aboutChars: about.length, descriptionsRead: videos.length, ...(genre ? { genre: g! } : {}) },
   };
 }

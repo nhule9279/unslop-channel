@@ -174,7 +174,7 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       }
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
-      notes.push(`YouTube stopped answering after ${done} of ${sample.length} sampled videos (${err.message}) Nothing was retried. The checks ran on what had been read; run again later for the rest.`);
+      notes.push(`YouTube stopped answering after ${done} of ${sample.length} sampled videos (${err.message})${/HTTP 429/.test(err.message) ? "" : " Nothing was retried."} The checks ran on what had been read; run again later for the rest.`);
       incomplete.push(`sampled videos: YouTube stopped answering after ${done} of ${sample.length} (${err.message}) Dates, frames and comments of the rest were not read.`);
       break;
     }
