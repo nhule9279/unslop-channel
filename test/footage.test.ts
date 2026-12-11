@@ -3,7 +3,7 @@ import "../src/platform-node.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkFootage, reuseShares, shotsOf, stillShare, withoutEdges } from "../src/checks/footage.ts";
-import { checkComments, complaintsIn } from "../src/checks/comments.ts";
+import { aboutAi, checkComments, complaintsIn } from "../src/checks/comments.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { Video } from "../src/types.ts";
 
@@ -85,6 +85,29 @@ test("comments: complaints on most videos are a flag at most; one grumpy comment
   const one = Array.from({ length: 6 }, (_, i) => withComments(i, [...kind, "sounds like an ai voice to me"]));
   assert.equal(checkComments(one, DEFAULT_CONFIG).level, "pass");
   assert.equal(checkComments(bad.slice(0, 3), DEFAULT_CONFIG).level, "skipped");
+});
+
+test("comments: on a video about AI tools, talk about AI is not a complaint (#50)", () => {
+  // Fictional: a channel that reviews AI tools; viewers discuss the tool the video is about.
+  const topic = ["ChatGPT wrote my whole cover letter after this", "Which AI voice did you compare in the second test?", "AI generated images still get hands wrong lol", ...kind];
+  const aiVideos = Array.from({ length: 6 }, (_, i) => ({ ...withComments(i, topic), title: `I tested ${i + 3} AI tools for a week` }));
+  const r = checkComments(aiVideos, DEFAULT_CONFIG);
+  assert.equal(r.level, "pass");
+  assert.equal(r.metrics!.complaintComments, 0);
+  assert.equal(r.metrics!.videosAboutAi, 6);
+  // The description alone can say what the video is about.
+  const described = aiVideos.map((v, i) => ({ ...v, title: `Episode ${i}`, description: "Today we compare ChatGPT and two other LLM assistants." }));
+  assert.equal(checkComments(described, DEFAULT_CONFIG).level, "pass");
+  // Other complaints on the same videos still count.
+  const copied = aiVideos.map((v) => ({ ...v, comments: [...topic, "this is a reupload of someone else's video", "stolen video, credit the original"] }));
+  assert.equal(checkComments(copied, DEFAULT_CONFIG).level, "review");
+  // "ai" in other words or languages is not the topic.
+  assert.equal(aboutAi({ title: "Ai là triệu phú: câu hỏi cuối" }), false);
+  assert.equal(aboutAi({ title: "The rain in Spain, said again" }), false);
+  assert.equal(aboutAi({ title: "Is A.I. coming for your job?" }), true);
+  // A video that is not about AI still counts AI-voice complaints.
+  const story = Array.from({ length: 6 }, (_, i) => withComments(i, [...kind, "ai voice again, unwatchable", "AI generated slop, the narration is a robot voice"]));
+  assert.equal(checkComments(story, DEFAULT_CONFIG).level, "review");
 });
 
 import { readFileSync } from "node:fs";
