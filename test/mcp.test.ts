@@ -23,7 +23,7 @@ test("the MCP server exposes the engine and returns the same verdicts as the CLI
   assert.equal(gate.result, "pass");
 
   // Without a stage it is the draft check: only a path, no questions, declarations hide their notes (#84).
-  const draft = JSON.parse(text(await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human" } })));
+  const draft = JSON.parse(text(await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", noSearch: true } })));
   assert.equal(draft.type, "video-draft");
   assert.equal(draft.verdict, "No flags");
   assert.equal(draft.detected.reason, `${path("drafts/good-draft")} is a folder`);
@@ -100,10 +100,10 @@ test("check_video_draft takes the agent's answers, shows them labelled, never ch
     const tool = (await client.listTools()).tools.find((t) => t.name === "check_video_draft")!;
     assert.equal((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, "ui://unslop/report.html");
     type R = { structuredContent: { reportPath: string; html: string; card: { level: string; fixes: string[] } }; content: { text: string }[] };
-    const first = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human" } })) as R;
+    const first = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", noSearch: true } })) as R;
     const plain = JSON.parse(first.content[0]!.text);
     const answers = plain.judgments.map((j: { id: string }) => ({ id: j.id, verdict: "fail", note: "Fictional answer." }));
-    const second = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", answers } })) as R;
+    const second = (await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", answers, noSearch: true } })) as R;
     const answered = JSON.parse(second.content[0]!.text);
     assert.equal(answered.verdict, plain.verdict);
     assert.deepEqual(answered.topFixes, plain.topFixes);
@@ -136,7 +136,7 @@ test("lang on the MCP tools gives the words in that language and the same result
   const viJson = JSON.parse(text(await client.callTool({ name: "audit_channel", arguments: { snapshotPath, lang: "vi" } })));
   assert.equal(viJson.overall.level, enJson.overall.level);
   assert.notEqual(viJson.overall.summary, enJson.overall.summary);
-  const viMd = text(await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", lang: "vi", format: "md", fresh: true } }));
+  const viMd = text(await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/good-draft"), voice: "human", lang: "vi", format: "md", fresh: true, noSearch: true } }));
   assert.match(viMd, /Chưa thấy lỗi/);
   const explained = JSON.parse(text(await client.callTool({ name: "explain_signal", arguments: { id: "mass-production", lang: "vi" } })));
   assert.notEqual(explained[0].how, JSON.parse(text(await client.callTool({ name: "explain_signal", arguments: { id: "mass-production" } })))[0].how);
@@ -147,7 +147,7 @@ test("lang on the MCP tools gives the words in that language and the same result
   assert.match(view.cards.vi!.fixes[0]!, /Đăng hàng loạt/);
   assert.equal(view.words.vi!.copied, "Đã sao chép.");
   assert.match(view.html, /id="vi-copyfix"/);
-  const draftView = ((await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/slop-draft"), fresh: true } })) as View).structuredContent;
+  const draftView = ((await client.callTool({ name: "check_video_draft", arguments: { path: path("drafts/slop-draft"), fresh: true, noSearch: true } })) as View).structuredContent;
   assert.notDeepEqual(draftView.cards.vi!.fixes, draftView.cards.en!.fixes);
   const wrong = await client.callTool({ name: "audit_channel", arguments: { snapshotPath, lang: "fr" } });
   assert.equal(wrong.isError, true);
