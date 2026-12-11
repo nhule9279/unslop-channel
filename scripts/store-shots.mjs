@@ -138,7 +138,7 @@ async function compose(dir) {
         theme: "light",
         file: "panel-flagged-light.png",
         title: "Check a YouTube channel against the published monetization policies",
-        text: "Open a channel, click the toolbar button, and the side panel lists which rules look at risk, which one to fix first, and how far to trust each rule.",
+        text: "Open a channel, click the toolbar button, and the side panel says in plain words what to fix first, why, and which videos it is about.",
       }),
     },
     { name: "screenshot-2-full-report-light.png", raw: "full-report-light.png" },
@@ -148,7 +148,7 @@ async function compose(dir) {
         theme: "dark",
         file: "panel-clean-dark.png",
         title: "A clean channel says so, rule by rule",
-        text: "Each rule shows its result and whether it is backed by calibration, still an early signal, or not measured on this channel.",
+        text: "Every rule gets one plain status, such as \"No flags · Looks fine\" or \"Not checked · Try again\", with what was found.",
       }),
     },
     {
