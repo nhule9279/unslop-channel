@@ -10,9 +10,9 @@ import { checkStills } from "./checks/stills.ts";
 import { checkScripts, MIN_SCRIPT_WORDS } from "./checks/scripts.ts";
 import { checkThumbnails } from "./checks/thumbnails.ts";
 import { checkTitles } from "./checks/titles.ts";
-import { sampleVideos } from "./sample.ts";
+import { formatOf, samplePlan, splitFormats, type Sample, type VideoFormat } from "./sample.ts";
 import { countSeverity, resultOf, severityOf, verdictOf } from "./types.ts";
-import type { CalibrationLabel, ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult } from "./types.ts";
+import type { CalibrationLabel, ChannelReport, ChannelSnapshot, ChannelSummary, CheckResult, Fix, Level, SignalResult, Video } from "./types.ts";
 import { VERSION } from "./version.ts";
 import { tr, withLang } from "./i18n.ts";
 
@@ -37,16 +37,15 @@ export function capUncalibrated(s: CheckResult, t: ReturnType<typeof tr>["t"]): 
 const SEVERITY: Record<Level, number> = { fail: 0, review: 1, info: 2, pass: 3, skipped: 4 };
 
 export function rankFixes(signals: CheckResult[]): Fix[] {
-  const candidates: Omit<Fix, "rank">[] = [];
+  const candidates: { fix: Omit<Fix, "rank">; strength: number }[] = [];
   for (const s of signals) {
     if (!s.fix) continue;
-    candidates.push({ signalId: s.id, title: s.title, kind: s.kind, level: s.level, ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), fix: s.fix, evidence: s.evidence.slice(0, 3) });
+    candidates.push({ fix: { signalId: s.id, title: s.title, kind: s.kind, level: s.level, ...(severityOf(s.level) ? { severity: severityOf(s.level) } : {}), fix: s.fix, evidence: s.evidence.slice(0, 3) }, strength: s.strength ?? 50 });
   }
-  const strengthOf = (id: string) => signals.find((s) => s.id === id)?.strength ?? 50;
   return candidates
-    .sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || strengthOf(a.signalId) - strengthOf(b.signalId) || a.signalId.localeCompare(b.signalId))
+    .sort((a, b) => SEVERITY[a.fix.level] - SEVERITY[b.fix.level] || a.strength - b.strength || a.fix.signalId.localeCompare(b.fix.signalId) || a.fix.title.localeCompare(b.fix.title))
     .slice(0, 3)
-    .map((f, i) => ({ rank: i + 1, ...f }));
+    .map((c, i) => ({ rank: i + 1, ...c.fix }));
 }
 
 /** Wording that promises a revelation. Used for a hint in the title finding, never for a result. */
@@ -68,14 +67,33 @@ export function auditChannel(snapshot: ChannelSnapshot, config: Config = DEFAULT
   return withLang(auditChannelInternal(snapshot, config).report, config.lang, (lang) => auditChannel(snapshot, { ...config, lang }));
 }
 
-export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG): InternalChannelResult {
-  // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
-  const { newest, mostViewed } = sampleVideos(snapshot.videos, config);
+/** Rules about the channel as a whole, not about one format: they run on the whole-channel sample even when Shorts are checked apart (#46). */
+export const CHANNEL_WIDE = new Set(["mass-production", "human-signals"]);
+
+/** One part of a channel check: the whole channel, or one format of it. */
+interface PartResult {
+  format?: VideoFormat;
+  newest: Video[];
+  mostViewed: Video[];
+  recent: Video[];
+  docs: { ref: string; label: string; text: string }[];
+  fetched: number;
+  scripts: CheckResult;
+  notMeasured?: string;
+  thumbnails: CheckResult;
+  genre: ReturnType<typeof detectGenre>;
+  signals: CheckResult[];
+  /** Signals turned into notes: a lone weak-basis flag, or missing sources. */
+  asNote: Set<CheckResult>;
+}
+
+function checkPart(snapshot: ChannelSnapshot, videos: Video[], sample: Sample, config: Config, format?: VideoFormat): PartResult {
+  const { newest, mostViewed } = sample;
   const recent = [...newest, ...mostViewed];
   const scoped: ChannelSnapshot = { ...snapshot, videos: recent };
 
   // Scripts are compared across every video that has a transcript, not only the sample: a reused outline shows between old and new uploads too.
-  const withScript = snapshot.videos.filter((v) => v.transcript?.trim());
+  const withScript = videos.filter((v) => v.transcript?.trim());
   const docs = withScript.map((v) => ({ ref: v.id, label: v.title, text: v.transcript! }));
   const scripts = checkScripts(docs, config);
   const { t } = tr(config);
@@ -88,7 +106,7 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     scripts.strength = Math.max(scripts.strength ?? 0, 41);
     scripts.summary += " " + t("channel.captionsCap", { low: t("severity.low"), high: t("severity.high") });
   }
-  const lookedFor = snapshot.videos.filter((v) => v.transcriptStatus);
+  const lookedFor = videos.filter((v) => v.transcriptStatus);
   const notMeasured =
     scripts.level !== "skipped"
       ? undefined
@@ -118,14 +136,14 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   // It counts when the scripts corroborate it, or when a second weak-basis signal flags the same videos' packaging.
   const scriptsCorroborate = scripts.level === "review" || scripts.level === "fail";
   const weakFlags = signals.filter((s) => WEAK_BASIS.has(s.id) && s.level === "review");
-  const asNote = new Set<string>();
+  const asNote = new Set<CheckResult>();
   if (!scriptsCorroborate && weakFlags.length === 1) {
     const lone = weakFlags[0]!;
     lone.level = "info";
     lone.verdict = verdictOf("info");
     delete lone.severity;
     lone.summary += " " + t("channel.noteOnly");
-    asNote.add(lone.id);
+    asNote.add(lone);
   }
   // Missing sources on a factual channel can ask for a fix, but never set the result: YouTube's policies do not require sources.
   for (const s of signals)
@@ -134,12 +152,31 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
       s.verdict = verdictOf("info");
       delete s.severity;
       s.summary += " " + t("channel.noteOnly");
-      asNote.add(s.id);
+      asNote.add(s);
     }
+  // In a split check each finding says which format it is about.
+  if (format) for (const s of signals) Object.assign(s, { format, title: `${t(`format.${format}`)} · ${s.title}` });
+  return { ...(format ? { format } : {}), newest, mostViewed, recent, docs, fetched, scripts, ...(notMeasured ? { notMeasured } : {}), thumbnails, genre, signals, asNote };
+}
+
+export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config = DEFAULT_CONFIG): InternalChannelResult {
+  // YouTube says its reviewers may focus on a channel's newest and most viewed videos, so sample both.
+  // When the channel has enough Shorts and long videos, each format is also sampled and checked on its own (#46).
+  const plan = samplePlan(snapshot.videos, config);
+  const whole = checkPart(snapshot, snapshot.videos, plan.whole, config);
+  const split = plan.parts ? splitFormats(snapshot.videos, config.shorts) : null;
+  const parts = plan.parts && split ? [checkPart(snapshot, split.long, plan.parts.long, config, "long"), checkPart(snapshot, split.shorts, plan.parts.shorts, config, "shorts")] : [whole];
+  const signals = plan.parts ? [...whole.signals.filter((s) => CHANNEL_WIDE.has(s.id)), ...parts.flatMap((p) => p.signals.filter((s) => !CHANNEL_WIDE.has(s.id)))] : whole.signals;
+  const asNote = new Set([...whole.asNote, ...parts.flatMap((p) => [...p.asNote])]);
+  const recent = [...new Set([...whole.recent, ...(plan.parts ? parts.flatMap((p) => p.recent) : [])])];
+  const { newest, mostViewed, docs, genre } = whole;
+  const { t } = tr(config);
+  const noFlags = t("verdict.noFlags");
+
   const enough = snapshot.videos.length >= config.minVideos;
   const scored = enough ? signals.filter((s) => s.strength !== null && (s.level === "pass" || s.level === "review" || s.level === "fail")) : [];
   // Level first: an uncalibrated rule held at Low risk keeps its strength, which can be below a High risk finding's.
-  const worst = [...scored].sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || a.strength! - b.strength! || a.id.localeCompare(b.id))[0];
+  const worst = [...scored].sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || a.strength! - b.strength! || a.id.localeCompare(b.id) || (a.format ?? "").localeCompare(b.format ?? ""))[0];
   let level: Level = worst ? worst.level : "skipped";
   // When part of the reads did not complete (YouTube refused, or a local cause such as no YouTube tab), what was skipped could have been flagged: a clean result is never given on it.
   // A problem found in what was read still stands.
@@ -149,23 +186,30 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
   // Script repetition is the strongest signal. When fewer than two transcripts were read at all (not supplied, not
   // attempted, or none came back), a clean result on the other rules is not "No flags" (#123). Transcripts that were read
   // but are too short to compare (jingles, one-line shorts) keep "No flags". A problem found without transcripts still stands.
-  const noScriptsClean = enough && !partialClean && level === "pass" && docs.length < 2;
+  // In a split check this holds only when neither format had two transcripts (#46).
+  const noScriptsClean = enough && !partialClean && level === "pass" && parts.every((p) => p.docs.length < 2);
   if (noScriptsClean) level = "skipped";
   const notEnough = !enough ? "few-videos" : partialClean ? "partial" : noScriptsClean ? "no-scripts" : undefined;
 
   const limits = [t("channel.limit.alignment"), t("channel.limit.mostSerious"), t("channel.limit.calibration")];
   if (partialReasons) limits.unshift(t(partialClean ? "channel.limit.partialClean" : "channel.limit.partial", { reasons: partialReasons.join(" ") }));
   if (!enough) limits.unshift(t("channel.limit.notEnough", { n: snapshot.videos.length, min: config.minVideos }));
-  if (mostViewed.length) limits.push(t("channel.limit.sample", { newest: newest.length, viewed: mostViewed.length }));
+  if (split) limits.push(t("channel.limit.split", { shorts: split.shorts.length, long: split.long.length, max: config.shorts.maxSeconds, newest: config.shorts.recentVideos, viewed: config.shorts.mostViewedVideos }));
+  else if (mostViewed.length) limits.push(t("channel.limit.sample", { newest: newest.length, viewed: mostViewed.length }));
+  const shortsCount = snapshot.videos.filter((v) => formatOf(v, config.shorts) === "shorts").length;
+  if (!split && shortsCount * 2 >= snapshot.videos.length && snapshot.videos.length) limits.push(t("channel.limit.mostlyShorts", { max: config.shorts.maxSeconds }));
   limits.push(t("channel.limit.thresholds"));
   if (snapshot.source === "rss") limits.push(t("channel.limit.rss"));
   if (snapshot.source === "public-pages") limits.push(t("channel.limit.publicPages", { n: snapshot.videos.length }));
   for (const note of snapshot.notes ?? []) limits.push(note);
-  if (scripts.level === "skipped") limits.push(notMeasured ? `${notMeasured} ${t("channel.limit.titlesFlagOnly")}` : t("channel.limit.noTranscripts"));
-  else if (fetched) limits.push(t("channel.limit.captions", { n: docs.length, k: fetched, low: t("severity.low") }));
-  if (thumbnails.level === "skipped") limits.push(t("channel.limit.noThumbnails"));
+  for (const p of parts) {
+    const label = (text: string) => (p.format ? `${t(`format.${p.format}`)}: ${text}` : text);
+    if (p.scripts.level === "skipped") limits.push(label(p.notMeasured ? `${p.notMeasured} ${t("channel.limit.titlesFlagOnly")}` : t("channel.limit.noTranscripts")));
+    else if (p.fetched) limits.push(label(t("channel.limit.captions", { n: p.docs.length, k: p.fetched, low: t("severity.low") })));
+    if (p.thumbnails.level === "skipped") limits.push(label(t("channel.limit.noThumbnails")));
+  }
 
-  const notes = signals.filter((s) => asNote.has(s.id) && s.level === "info");
+  const notes = signals.filter((s) => asNote.has(s) && s.level === "info");
   const summary = !enough
     ? t("channel.summary.notEnough", { n: snapshot.videos.length, min: config.minVideos, noFlags })
     : partialClean
@@ -216,7 +260,8 @@ export function auditChannelInternal(snapshot: ChannelSnapshot, config: Config =
     topFixes,
     ...(partialReasons ? { partial: true, partialReasons } : {}),
     genre,
+    ...(split ? { formats: { shorts: { uploads: split.shorts.length, sampled: parts[1]!.recent.length }, long: { uploads: split.long.length, sampled: parts[0]!.recent.length } } } : {}),
     limits,
   };
-  return { report, strengths: Object.fromEntries(signals.map((s) => [s.id, s.strength])) };
+  return { report, strengths: Object.fromEntries(signals.map((s) => [s.format === "shorts" ? `${s.id}:shorts` : s.id, s.strength])) };
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_SHORTS } from "./sample.ts";
 import { parseLang, type Lang } from "./i18n.ts";
 import type { Declarations } from "./types.ts";
 
@@ -22,6 +23,8 @@ export interface Config {
   recentVideos: number;
   /** How many of the most viewed videos are added to that sample, when view counts are known. */
   mostViewedVideos: number;
+  /** Shorts and long videos are checked apart when the channel has enough of both (#46). */
+  shorts: import("./sample.ts").ShortsConfig;
   /** Below this many videos a channel gets no verdict: there is too little to judge. */
   minVideos: number;
   /** What a channel check reads from public YouTube pages beyond the feed. Each can be turned off. */
@@ -96,6 +99,7 @@ export const DEFAULT_CONFIG: Config = {
   channel: { hostIsCredentialedHuman: false },
   recentVideos: 20,
   mostViewedVideos: 10,
+  shorts: { ...DEFAULT_SHORTS },
   minVideos: 5,
   fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true, search: true, paceSeconds: 0.5 },
   thresholds: {

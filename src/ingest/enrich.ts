@@ -1,4 +1,4 @@
-import { sampleVideos } from "../sample.ts";
+import { sampledVideos, type ShortsConfig } from "../sample.ts";
 import { cacheGet, cachePut } from "../platform.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
@@ -15,6 +15,8 @@ export interface EnrichOptions {
   cache?: boolean;
   recentVideos: number;
   mostViewedVideos: number;
+  /** Shorts and long videos are sampled apart when the channel has enough of both (#46). */
+  shorts?: ShortsConfig;
   /** Called after each video, for a progress line. */
   onProgress?: (done: number, total: number) => void;
   /** The run's clock, in ms. Tests set it. */
@@ -104,8 +106,7 @@ async function readFrames(spec: string, images: ImageFetcher, maxSheets: number)
  * the first page of comments. Stops at the first refusal and says so in the snapshot notes.
  */
 export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher, images: ImageFetcher | null, opts: EnrichOptions): Promise<ChannelSnapshot> {
-  const { newest, mostViewed } = sampleVideos(snapshot.videos, opts);
-  const sample = [...newest, ...mostViewed];
+  const sample = sampledVideos(snapshot.videos, opts);
   const byId = new Map(snapshot.videos.map((v) => [v.id, { ...v }]));
   const notes = [...(snapshot.notes ?? [])];
   const incomplete = [...(snapshot.incomplete ?? [])];

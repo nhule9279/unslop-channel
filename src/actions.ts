@@ -10,7 +10,7 @@ import { loadConfig } from "./config-file.ts";
 import { runGate } from "./gate/index.ts";
 import { parseHistory, withHistory } from "./gate/history.ts";
 import { cacheGet, cachePut } from "./platform.ts";
-import { sampleVideos } from "./sample.ts";
+import { sampledVideos, sampleVideos } from "./sample.ts";
 import { checkDraft, inferTitle, loadDraftFiles, validateDeclarations, type DraftFileOptions, type DraftInput } from "./gate/draft.ts";
 import type { Competitor } from "./gate/content.ts";
 import { searchApi, searchPage, type SearchHit } from "./ingest/search.ts";
@@ -93,6 +93,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
     cache: config.fetch.cache && !input.noCache,
     recentVideos: config.recentVideos,
     mostViewedVideos: config.mostViewedVideos,
+    shorts: config.shorts,
     onProgress: input.onProgress,
     ...(input.fetcher ? { fetcher: input.fetcher } : {}),
   });
@@ -100,6 +101,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
   if (config.fetch.transcripts && !input.noTranscripts)
     snapshot = await attachFetchedTranscripts(snapshot, input.fetcher ?? defaultPages(pace), {
       sample: config.fetch.transcriptSample,
+      shorts: config.shorts,
       ...(input.deep ? { only: deepIds(snapshot, config) } : {}),
       cache: config.fetch.cache && !input.noCache,
       direct: true,
@@ -114,8 +116,7 @@ export async function readChannel(input: ChannelCheckInput, config: Config): Pro
 
 /** The videos the channel check looks at closely: --deep reads a transcript for each of them. */
 export function deepIds(snapshot: ChannelSnapshot, config: Config): string[] {
-  const { newest, mostViewed } = sampleVideos(snapshot.videos, config);
-  return [...newest, ...mostViewed].map((v) => v.id);
+  return sampledVideos(snapshot.videos, config).map((v) => v.id);
 }
 
 export async function channelCheck(input: ChannelCheckInput): Promise<ChannelReport> {

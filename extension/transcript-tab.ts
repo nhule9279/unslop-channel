@@ -1,3 +1,4 @@
+import { DEFAULT_SHORTS } from "../src/sample.ts";
 /**
  * Panel side of #127 (spec 2026-12-08-extension-transcripts): read one video's transcript by
  * opening its public page in a background tab, muted, and asking the content script there to
@@ -175,6 +176,8 @@ export function tabTranscriptOptions(reader: BrowserReader, sample: number, onPr
   const where = way === "window" ? "a small window" : "a background tab";
   return {
     sample,
+    // Same split as the command line: half the transcripts for Shorts, half for long videos, when the channel has both (#46).
+    shorts: DEFAULT_SHORTS,
     cache: true,
     // A plain caption request from the extension is refused (exp=xpe); only the page itself can read it.
     direct: false,

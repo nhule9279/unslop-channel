@@ -84,7 +84,7 @@ Script repetition is the signal with the strongest basis in policy, and until no
 - [x] The browser extension reads the same sample by opening each video page in a background tab, one at a time, muted and paused, and closes it; the panel says so before the check. Low risk at most, as in the CLI (#127, [spec](design/specs/2026-12-08-extension-transcripts.md))
 - [x] One confirmed live run on a home connection (2026-12-09: 60 matched pairs, a median of 11 transcripts per channel, read through Chrome).
 - [ ] Calibration of script repetition on fetched captions: on the 60 pairs it did not separate the groups (10 pairs to 12), so it stays Low risk at most. The other 480 channels ran through the YouTube Data API on 2026-12-10/11 with fetched transcripts (median 9 to 11 per channel): script repetition flagged 2 not-monetized and 3 monetized channels, so it stays Low risk at most.
-- [ ] Compare structure and meaning as well as wording: the calibration run found that shared wording alone does not separate the groups.
+- [x] Shorts and long videos checked apart when a channel has at least 5 of each: each format has its own sample, and a Short is compared only with Shorts (#46, [spec](design/specs/2026-12-11-shorts-separate.md))
 - [ ] Split the scoring core into its own package (`unslop-core`) so that a browser extension can reuse it.
 
 ### 4. Hosted MCP for chat apps (paid service)
@@ -109,6 +109,7 @@ Not ordered yet. Each needs written requirements first.
 - Measuring reused footage from the creator's own video file, beyond preview frames and the declared manifest
 - Thumbnails that share a style without being the same picture, if a way is found that does not flag consistent branding
 - More languages for stock phrases, sensitive-topic detection and rubrics
+- Comparing script structure and meaning, not only wording (#25): an outline measure and a topic measure were tried on the 600 calibration channels on 2026-12-11 and neither told demonetized and monetized channels apart (AUC 0.49 to 0.57)
 
 ## What will not be on this roadmap
 

@@ -5,6 +5,7 @@
  */
 import type { FetchOptions, ImageFetcher } from "../src/core.ts";
 import type { Fetcher } from "../src/ingest/youtube.ts";
+import { DEFAULT_SHORTS } from "../src/sample.ts";
 import { normalizeApiKey } from "./api-key.ts";
 import { pacedFetch } from "./paced-fetch.ts";
 
@@ -31,6 +32,7 @@ export function channelFetchOptions(apiKey: string | undefined, fetcher: Fetcher
     about: true,
     recentVideos: 20,
     mostViewedVideos: 10,
+    shorts: DEFAULT_SHORTS,
     cache: true,
     ...(key ? { apiKey: key } : {}),
   };

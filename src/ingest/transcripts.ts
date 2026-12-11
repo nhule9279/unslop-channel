@@ -1,3 +1,4 @@
+import { splitFormats, type ShortsConfig } from "../sample.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { cacheGet, cachePut } from "../platform.ts";
 import type { Cue } from "./files.ts";
@@ -213,8 +214,22 @@ export function pickSpread<T>(items: T[], n: number): T[] {
   return Array.from({ length: n }, (_, i) => items[Math.round((i * (items.length - 1)) / (n - 1))]!);
 }
 
+/**
+ * The videos to read a transcript for: spread over the channel's history, counting those that already have one.
+ * When Shorts and long videos are checked apart, each needs its own transcripts, so half the sample goes to each format (#46).
+ */
+export function pickTranscriptSample(videos: Video[], sample: number, shorts?: ShortsConfig): Video[] {
+  const has = (v: Video) => !!v.transcript?.trim();
+  const spread = (pool: Video[], n: number) => pickSpread(pool.filter((v) => !has(v)), Math.max(0, n - pool.filter(has).length));
+  const split = shorts ? splitFormats(videos, shorts) : null;
+  if (!split) return spread(videos, sample);
+  return [...spread(split.long, Math.ceil(sample / 2)), ...spread(split.shorts, Math.floor(sample / 2))];
+}
+
 export interface TranscriptOptions {
   sample: number;
+  /** When set and the channel has enough Shorts and long videos, the sample is split evenly between them (#46). */
+  shorts?: ShortsConfig;
   /** Read these videos, all of them, instead of a spread sample (--deep). */
   only?: string[];
   cache: boolean;
@@ -254,7 +269,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const have = videos.filter((v) => v.transcript?.trim());
   for (const v of have) v.transcriptSource ??= "file";
   const missing = videos.filter((v) => !v.transcript?.trim());
-  const wanted = opts.only ? missing.filter((v) => opts.only!.includes(v.id)) : pickSpread(missing, Math.max(0, opts.sample - have.length));
+  const wanted = opts.only ? missing.filter((v) => opts.only!.includes(v.id)) : pickTranscriptSample(videos, opts.sample, opts.shorts);
   const counts = { file: have.length, cache: 0, captions: 0, browser: 0, none: 0, failed: 0 };
   const reasons = new Map<string, number>();
   const fail = (v: Video, reason: string) => {
