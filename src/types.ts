@@ -68,6 +68,8 @@ export interface SignalResult {
   calibration?: CalibrationLabel;
   /** Why the rule was not measured, set by the check that skipped (#148). Absent on measured rules. */
   skipReason?: SkipReason;
+  /** Set when Shorts and long videos were checked apart: which format this finding is about (#46). */
+  format?: "shorts" | "long";
 }
 
 /** Why a rule could not be measured. The creator views pick a plain sentence from it. */
@@ -278,6 +280,8 @@ export interface ChannelReport {
   partialReasons?: string[];
   /** The channel's genre as far as sources are concerned, and why. */
   genre?: { genre: "factual" | "story" | "music" | "unknown"; by: "category" | "text" | "setting" | "none"; reason: string };
+  /** Set when Shorts and long videos were checked apart (#46): uploads of each format and how many of them were sampled. */
+  formats?: Record<"shorts" | "long", { uploads: number; sampled: number }>;
   limits: string[];
 }
 

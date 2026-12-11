@@ -78,9 +78,9 @@ Question answered: "Is this channel at risk of losing monetization?"
 
 | Mode | Data source | Coverage |
 |---|---|---|
-| No key | Public pages on `youtube.com`: the feed, the uploads playlist page, and the video page of each sampled video | Whole upload history; exact dates, preview frames and comments for the sample (20 newest plus 10 most viewed by default) |
+| No key | Public pages on `youtube.com`: the feed, the uploads playlist page, and the video page of each sampled video | Whole upload history; exact dates, preview frames and comments for the sample (20 newest plus 10 most viewed by default; with at least 5 Shorts and 5 long videos, also the 15 newest plus 5 most viewed of each format, checked apart) |
 | `--feed-only` | Public channel feed only | About the 15 newest videos |
-| `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default |
+| `YOUTUBE_API_KEY` set | Official YouTube Data API for the video list; public video pages for frames and comments | Whole channel; sample is the 20 newest plus the 10 most viewed by default, and per format as above when Shorts and long videos are checked apart |
 | `--from file.json` | Local snapshot | Offline |
 | `--transcripts dir` | The user's own transcript files | Win over fetched captions; give a firmer script repetition result (still Low risk at most until calibration backs the rule) |
 
@@ -223,7 +223,7 @@ Goal: close gap 2. Make the strongest signal run for most users instead of the f
 - **Unslop reads public captions itself, by default, and the user picks nothing.** Sources are tried in order for each video: a file the user provided; this machine's cache; the public caption track, where YouTube still serves it to a plain request; the "Show transcript" panel of the public video page, read in the Chrome installed on the user's machine.
 - **The browser route.** Chrome is started hidden with a new temporary profile that is deleted when the run ends. The user's own profile, tabs, cookies and accounts are never opened. `--show-browser` shows the window, to watch it or to answer a check from YouTube by hand. If Chrome is missing or the page refuses, the result is "could not be fetched".
 - **Not done, by decision:** generating verification tokens, proxies or residential addresses, posing as another YouTube app, downloading video or audio, bundling a video downloader.
-- **Sample.** About 12 videos spread evenly over the whole upload history, not only the newest, so that a reused outline shows between old and new uploads. The whole transcript is kept: reading only the first minutes would save no time, because the page returns the transcript in one answer.
+- **Sample.** About 12 videos spread evenly over the whole upload history, not only the newest, so that a reused outline shows between old and new uploads. When Shorts and long videos are checked apart, half of them are Shorts and half long videos, and scripts are compared only within a format. The whole transcript is kept: reading only the first minutes would save no time, because the page returns the transcript in one answer.
 - **Architecture.** One repository. The scoring core is to be split into its own package so that a browser extension and a hosted version can reuse it; both of those come later.
 
 **Requirements:**

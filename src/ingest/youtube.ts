@@ -1,7 +1,7 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
-import { sampleVideos } from "../sample.ts";
+import { sampledVideos, type ShortsConfig } from "../sample.ts";
 import { getPage, jsonAfter, newWaitState, paced, Refused, type PaceOptions, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
 import { fetchUploadsCached } from "./uploads.ts";
@@ -232,6 +232,8 @@ export interface FetchOptions {
   cache?: boolean;
   recentVideos?: number;
   mostViewedVideos?: number;
+  /** Shorts and long videos are sampled apart when the channel has enough of both (#46). */
+  shorts?: ShortsConfig;
   onProgress?: (message: string) => void;
   /** The run's clock, in ms. Tests set it. */
   now?: number;
@@ -283,12 +285,12 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       ...(opts.now !== undefined ? { now: opts.now } : {}),
       recentVideos: opts.recentVideos ?? 20,
       mostViewedVideos: opts.mostViewedVideos ?? 10,
+      ...(opts.shorts ? { shorts: opts.shorts } : {}),
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
     });
   // Only the sampled videos' thumbnails are compared (#39): reading every thumbnail of a long history cost up to 16 s.
   // One more of each kind is read as a margin, for a draft check that leaves its own video out of the sample.
-  const { newest, mostViewed } = sampleVideos(snapshot.videos, { recentVideos: (opts.recentVideos ?? 20) + 1, mostViewedVideos: (opts.mostViewedVideos ?? 10) + 1 });
-  const sampled = new Set([...newest, ...mostViewed].map((v) => v.id));
+  const sampled = new Set(sampledVideos(snapshot.videos, { recentVideos: opts.recentVideos ?? 20, mostViewedVideos: opts.mostViewedVideos ?? 10, ...(opts.shorts ? { shorts: opts.shorts } : {}) }, 1).map((v) => v.id));
   const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher, 6, sampled) : snapshot;
   return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }
