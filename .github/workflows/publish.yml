@@ -98,7 +98,11 @@ jobs:
           exit 1
       - name: Publish server.json to the MCP Registry
         if: steps.check.outputs.publish == 'true'
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.24
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          # Pinned: "latest" can point at a release whose files are not uploaded yet (v1.8.25 on 2026-12-11 had no
+          # mcp-publisher_linux_amd64.tar.gz, which failed the 0.6.4 listing). Raise the version on purpose.
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
