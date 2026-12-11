@@ -204,9 +204,12 @@ export function bannedPhrases(config: Config): string[] {
  * sensitive-persona 7 N / 4 M; title-templating 2 N / 0 M; visual-reuse 1 N / 0 M (meanReusedShare >= 0.30:
  * 15 N / 15 M); viewer-complaints none. still-frames slideshowShare is higher on N again (>= 0.3: 31 N / 17 M,
  * AUC 0.59) and stays Info. No label or threshold changed.
+ * #156 (2026-12-11): daily batches and boilerplate descriptions became notes only. mass-production then flags
+ * 5 N / 1 M on the 60 pairs (strength pairs 13 / 3, p 0.02; was 19 / 4) and 20 N / 6 M on the 480 (was 38 / 33);
+ * High risk unchanged (2 N / 0 M and 2 N / 1 M).
  */
 export const CALIBRATION: Record<string, { label: import("./types.ts").CalibrationLabel; note: string }> = {
-  "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (19 pairs to 4)." },
+  "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (13 pairs to 3), and on 480 more channels 20 demonetized to 6 monetized." },
   "thumbnail-similarity": { label: "early", note: "Points the right way, but too few channels were flagged to be sure (8 pairs to 2)." },
   "sensitive-persona": { label: "policy-rule", note: "A hard rule taken from the policy text, not a statistical signal." },
   "title-templating": { label: "not-yet", note: "Did not tell demonetized and monetized channels apart in the last calibration run." },

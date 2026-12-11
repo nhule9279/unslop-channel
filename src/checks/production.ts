@@ -16,8 +16,8 @@ export function uniqueDescriptionChars(descriptions: string[]): number[] {
 }
 
 /**
- * Signs of batch output: uploads minutes apart, many uploads in a day, and
- * descriptions that are pure boilerplate. Uniform video length is reported
+ * Signs of batch output: uploads minutes apart and many uploads in a day. Daily batches and
+ * boilerplate descriptions are reported as notes only (#156). Uniform video length is reported
  * but never scored, because a consistent format is normal for a real channel.
  */
 export function checkProduction(videos: Video[], config: Config): CheckResult {
@@ -70,22 +70,17 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
   let strength = strengthFromRatio(burstShare, cfg.reviewShare, cfg.failShare);
   const notes: string[] = [];
   if (bursts > 0) notes.push(t("production.bursts", { k: bursts, n: dated.length - 1, min: cfg.burstMinutes }));
-  if (dayBurstShare >= cfg.perDayShareReview) {
-    strength = Math.min(strength, 60);
-    notes.push(t("production.dayBursts", { k: dayBurstCount, n: dated.length, per: cfg.perDayBurst }));
-  }
   if (maxPerDay >= cfg.maxPerDayReview) {
     strength = Math.min(strength, 60);
     notes.push(t("production.maxPerDay", { n: maxPerDay }));
   }
-  if (boilerShare >= boilerCfg.reviewShare) {
-    strength = Math.min(strength, 60);
-    notes.push(t("production.boiler", { pct: Math.round(boilerShare * 100) }));
-  }
+  // Daily batches and boilerplate descriptions are shown but never flag on their own: on the 480-channel
+  // calibration run they were as common on monetized channels as on demonetized ones (#156).
+  const noteOnly: string[] = [];
+  if (dayBurstShare >= cfg.perDayShareReview) noteOnly.push(t("production.dayBursts", { k: dayBurstCount, n: dated.length, per: cfg.perDayBurst }));
+  if (boilerShare >= boilerCfg.reviewShare) noteOnly.push(t("production.boiler", { pct: Math.round(boilerShare * 100) }));
   const level = levelFromStrength(strength);
-  // Daily bursts, many uploads in a day and boilerplate descriptions each cap the strength at 60.
-  // Two or three of them together do not lower it further, so say so instead of leaving it unexplained.
-  const capped = notes.length >= 2 && strength === 60;
+  const parts = [...notes, ...noteOnly];
 
   const durations = videos.map((v) => v.durationSeconds).filter((d): d is number => typeof d === "number" && d > 0);
   const metrics: CheckResult["metrics"] = { videos: dated.length, burstShare: round(burstShare), dayBurstShare: round(dayBurstShare), maxUploadsPerDay: maxPerDay, boilerplateDescriptionShare: round(boilerShare) };
@@ -98,7 +93,7 @@ export function checkProduction(videos: Video[], config: Config): CheckResult {
     ...base,
     level,
     strength,
-    summary: notes.length ? `${notes.join("; ")}.${capped ? " " + t("production.capped") : ""}` : t("production.none"),
+    summary: parts.length ? `${parts.join("; ")}.${noteOnly.length ? " " + t("production.notesOnly") : ""}` : t("production.none"),
     fix:
       level === "pass"
         ? undefined

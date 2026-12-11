@@ -2,7 +2,7 @@
 
 Issue: #156.
 
-Status: draft, waiting for the maintainer's approval.
+Status: approved by the maintainer on 2026-12-11 in the project chat (both parts become notes).
 
 PRD: the "Mass production" row (upload bursts, several uploads a day, boilerplate or empty descriptions; Generic or Repetitive Content, Spam; measured; High risk). The row stays. What changes is how two of its parts count toward the result.
 

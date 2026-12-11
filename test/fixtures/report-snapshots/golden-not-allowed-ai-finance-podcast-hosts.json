@@ -5,7 +5,7 @@
   "verdict": "Needs fixing",
   "counts": {
     "high": 1,
-    "low": 2
+    "low": 1
   },
   "channel": {
     "id": "UCgoldenAIfinanceHosts000",
@@ -25,10 +25,10 @@
     "verdict": "Needs fixing",
     "counts": {
       "high": 1,
-      "low": 2
+      "low": 1
     },
     "rulesMeasured": 4,
-    "rulesFlagged": 3,
+    "rulesFlagged": 2,
     "flagged": [
       {
         "rule": "script-repetition",
@@ -53,14 +53,6 @@
             "detail": "42% of masked 5-word sequences are shared"
           }
         ]
-      },
-      {
-        "rule": "mass-production",
-        "title": "Mass-produced uploads",
-        "result": "Low risk",
-        "severity": "low",
-        "calibration": "backed",
-        "evidence": []
       },
       {
         "rule": "sensitive-persona",
@@ -90,7 +82,7 @@
     "fixes": [
       "Expert claims on sensitive topics: Remove the expert framing unless a real, named and credentialed person presents the video. Cite the professionals and sources instead of speaking as one.",
       "Same script, new topic: Write each script from its own research instead of filling a fixed outline. Start with the pairs listed as evidence: change the structure and the argument, not just the nouns.",
-      "Mass-produced uploads: Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from."
+      "Signs of real human work: List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review."
     ],
     "read": {
       "videosListed": 6,
@@ -215,9 +207,8 @@
       "title": "Mass-produced uploads",
       "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
       "kind": "measured",
-      "level": "review",
-      "summary": "83% of descriptions say nothing specific to their video.",
-      "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+      "level": "pass",
+      "summary": "83% of descriptions say nothing specific to their video. Daily batches and boilerplate descriptions are notes only: they do not count toward a flag.",
       "evidence": [],
       "metrics": {
         "videos": 6,
@@ -227,8 +218,7 @@
         "boilerplateDescriptionShare": 0.83,
         "durationVariation": 0.06
       },
-      "verdict": "Low risk",
-      "severity": "low",
+      "verdict": "No flags",
       "calibration": "backed"
     },
     {
@@ -363,12 +353,11 @@
     },
     {
       "rank": 3,
-      "signalId": "mass-production",
-      "title": "Mass-produced uploads",
+      "signalId": "human-signals",
+      "title": "Signs of real human work",
       "kind": "measured",
-      "level": "review",
-      "severity": "low",
-      "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
+      "level": "info",
+      "fix": "List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review.",
       "evidence": []
     }
   ],
