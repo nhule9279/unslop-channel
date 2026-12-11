@@ -29,15 +29,16 @@ export function hashJpeg(bytes: Uint8Array): string | undefined {
 }
 
 /**
- * Adds thumbnailHash to every video whose thumbnail can be read. A thumbnail that
+ * Adds thumbnailHash to every video (or every video in `only`) whose thumbnail can be read. A thumbnail that
  * fails to load is skipped: the check then runs on the ones that did.
  */
-export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: ImageFetcher = defaultImageFetcher, concurrency = 6): Promise<ChannelSnapshot> {
+export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: ImageFetcher = defaultImageFetcher, concurrency = 6, only?: ReadonlySet<string>): Promise<ChannelSnapshot> {
   const videos = snapshot.videos.map((v) => ({ ...v }));
+  const todo = only ? videos.filter((v) => only.has(v.id)) : videos;
   let next = 0;
   const worker = async () => {
-    while (next < videos.length) {
-      const v = videos[next++]!;
+    while (next < todo.length) {
+      const v = todo[next++]!;
       if (v.thumbnailHash || !v.id) continue;
       try {
         const bytes = await fetcher(thumbnailUrl(v.id));
@@ -48,6 +49,6 @@ export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: 
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, videos.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker));
   return { ...snapshot, videos };
 }

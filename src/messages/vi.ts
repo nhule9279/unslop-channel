@@ -506,7 +506,7 @@ export const vi: Catalog = {
   "vs.notYouTube": "{n} link cạnh tranh không phải link video YouTube, nên không được so với kịch bản.",
   "vs.searchOff": "Không tìm video cạnh tranh (--no-search hoặc fetch.search: false). Thêm --vs <link> để so kịch bản với những video bạn tự chọn.",
   "vs.searching": "Đang tìm video cạnh tranh trên YouTube",
-  "vs.searchRefused": "Lượt tìm video cạnh tranh bị từ chối ({why}) Chưa kiểm tra việc sao chép đối thủ, và không thử lại.",
+  "vs.searchRefused": "Lượt tìm video cạnh tranh bị từ chối ({why}) Chưa kiểm tra việc sao chép đối thủ.",
   "vs.searchFailed": "Lượt tìm video cạnh tranh bị lỗi ({why}) Chưa kiểm tra việc sao chép đối thủ, và không thử lại.",
   "vs.noneFound": "Tìm \"{title}\" trên YouTube không thấy video dài nào của kênh khác trong {years} năm gần đây, nên chưa kiểm tra việc sao chép đối thủ.",
   "vs.foundApi": "Video cạnh tranh lấy từ kết quả tìm \"{title}\" trên YouTube, tìm từ máy này qua Data API: {list}. Thêm --no-search để tắt.",

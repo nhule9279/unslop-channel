@@ -138,13 +138,22 @@ test("a channel is read without a key: history, dates, frames and comments, for 
   assert.ok(report.limits.some((l) => /25 videos were listed from the channel's public pages/.test(l)));
 });
 
-test("when YouTube refuses, reading stops there, nothing is retried and the report says so", async () => {
+test("thumbnails are read for the sampled videos only, not the whole upload history (#39)", async () => {
+  const { fetcher } = stub();
+  const thumbs: string[] = [];
+  const snap = await fetchChannel(CH, { fetcher, history: true, frames: false, comments: false, recentVideos: 6, mostViewedVideos: 2, imageFetcher: async (url) => (url.includes("/vi/") ? (thumbs.push(url), null) : null) });
+  assert.equal(snap.videos.length, 25);
+  // 6 newest and 2 most viewed, plus one of each as a margin for a draft check that leaves its own video out.
+  assert.equal(thumbs.length, 10);
+});
+
+test("when YouTube refuses, reading stops there and the report says so (a stand-in fetcher does not wait on 429)", async () => {
   let watched = 0;
   const { fetcher, calls } = stub({ "watch?v=": () => (++watched > 2 ? { status: 429, body: "" } : { status: 200, body: watch(watched) }) });
   const snap = await fetchChannel(CH, { fetcher, history: true, frames: false, comments: true, recentVideos: 6, mostViewedVideos: 0, imageFetcher: null });
   assert.equal(calls.filter((c) => c.includes("watch?v=")).length, 3);
   assert.equal(snap.videos.filter((v) => v.comments).length, 2);
-  assert.match(snap.notes!.join(" "), /YouTube stopped answering after 2 of 6 sampled videos \(YouTube answered HTTP 429\.\) Nothing was retried/);
+  assert.match(snap.notes!.join(" "), /YouTube stopped answering after 2 of 6 sampled videos \(YouTube answered HTTP 429\.\) The checks ran/);
   const blocked = await fetchChannel(CH, { fetcher: stub({ "/playlist": () => ({ status: 403, body: "" }) }).fetcher, history: true, frames: false, comments: false, imageFetcher: null });
   assert.equal(blocked.source, "rss");
   assert.equal(blocked.videos.length, 3);

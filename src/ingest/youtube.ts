@@ -1,6 +1,7 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
+import { sampleVideos } from "../sample.ts";
 import { getPage, jsonAfter, newWaitState, paced, Refused, type PaceOptions, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
 import { fetchUploadsCached } from "./uploads.ts";
@@ -284,6 +285,10 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       mostViewedVideos: opts.mostViewedVideos ?? 10,
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
     });
-  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher) : snapshot;
+  // Only the sampled videos' thumbnails are compared (#39): reading every thumbnail of a long history cost up to 16 s.
+  // One more of each kind is read as a margin, for a draft check that leaves its own video out of the sample.
+  const { newest, mostViewed } = sampleVideos(snapshot.videos, { recentVideos: (opts.recentVideos ?? 20) + 1, mostViewedVideos: (opts.mostViewedVideos ?? 10) + 1 });
+  const sampled = new Set([...newest, ...mostViewed].map((v) => v.id));
+  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher, 6, sampled) : snapshot;
   return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }

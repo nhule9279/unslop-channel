@@ -501,7 +501,7 @@ export const en = {
   "vs.notYouTube": "{n} competing link(s) are not YouTube video links, so they were not compared with the script.",
   "vs.searchOff": "Competing videos were not searched (--no-search or fetch.search: false). Pass --vs <link> to compare the script with videos you chose.",
   "vs.searching": "Searching YouTube for competing videos",
-  "vs.searchRefused": "The search for competing videos was refused ({why}) Competitor copying was not checked, and nothing was retried.",
+  "vs.searchRefused": "The search for competing videos was refused ({why}) Competitor copying was not checked.",
   "vs.searchFailed": "The search for competing videos failed ({why}) Competitor copying was not checked, and nothing was retried.",
   "vs.noneFound": "A YouTube search for \"{title}\" found no long videos from other channels in the last {years} years, so competitor copying was not checked.",
   "vs.foundApi": "Competing videos were found by searching YouTube for \"{title}\" from this machine with the Data API: {list}. --no-search turns this off.",
