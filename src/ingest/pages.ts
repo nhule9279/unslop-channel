@@ -42,7 +42,8 @@ export function newWaitState(opts: Partial<Omit<WaitState, "spentMs" | "waits">>
 function retryAfterMs(res: PageResponse): number | undefined {
   const v = res.headers?.get("retry-after")?.trim();
   if (!v || !/^\d+$/.test(v)) return undefined;
-  const ms = Number(v) * 1000;
+  // A Retry-After of 0 still waits a second, so that a retry is never sent at once.
+  const ms = Math.max(Number(v) * 1000, 1000);
   return ms <= MAX_RETRY_AFTER_MS ? ms : undefined;
 }
 

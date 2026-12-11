@@ -42,6 +42,9 @@ test("Retry-After up to 120 s is honoured; longer falls back to the schedule (#4
   const b = clock();
   await paced(sequence([res(429, { "retry-after": "600" }), 200]).fetcher, { gapMs: 0, wait: b.state })("https://www.youtube.com/");
   assert.deepEqual(b.slept, [10_000]);
+  const c = clock();
+  await paced(sequence([res(429, { "retry-after": "0" }), 200]).fetcher, { gapMs: 0, wait: c.state })("https://www.youtube.com/");
+  assert.deepEqual(c.slept, [1_000], "Retry-After: 0 still waits a second");
 });
 
 test("four 429s in a row fail as before, after three waits (#45 test 3)", async () => {
