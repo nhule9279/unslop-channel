@@ -1,6 +1,6 @@
 # Unslop channel check: The Wealth Desk Podcast (fictional)
 
-**Needs fixing · 1 high risk, 2 low risk** · 3 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
+**Needs fixing · 1 high risk, 1 low risk** · 2 of 4 measured rules flagged · 6 videos, 6 transcripts · data: file
 
 Fix first: Expert claims on sensitive topics
 
@@ -16,7 +16,7 @@ Most serious: expert claims on sensitive topics.
    - "Three Stocks We Are Buying This Week" and "Passive Income: Our Exact Portfolio" (43% of masked 5-word sequences are shared)
    - "Three Stocks We Are Buying This Week" and "Is Bitcoin Going to Double?" (43% of masked 5-word sequences are shared)
    - "Retire Ten Years Early With This Move" and "Three Stocks We Are Buying This Week" (42% of masked 5-word sequences are shared)
-3. **Mass-produced uploads** (Low risk, measured): Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.
+3. **Signs of real human work** (Info, measured): List the sources for each video in its description, and say on the About page who makes the channel and how. This is the easiest evidence to show in a monetization review.
 
 ## Every rule, with what was found
 
@@ -27,7 +27,7 @@ Most serious: expert claims on sensitive topics.
 | Same shots reused | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Mostly still images | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
 | Same script, new topic | Low risk | Not calibrated yet | 6 of 6 scripts read like another one with the subject swapped. On average a script shares 42% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
-| Mass-produced uploads | Low risk | Backed by calibration | 83% of descriptions say nothing specific to their video. |
+| Mass-produced uploads | No flags | Backed by calibration | 83% of descriptions say nothing specific to their video. Daily batches and boilerplate descriptions are notes only: they do not count toward a flag. |
 | Expert claims on sensitive topics | High risk | Policy rule | 6 video(s) pair a health, legal, financial or political topic with a claim of professional authority. |
 | Viewers complain | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: not clear (neither the YouTube categories nor the words in the videos point to one genre). 0 of 6 descriptions cite sources; the About page is empty or very short. Pass --genre factual if this channel explains real events, so that missing sources are pointed out. |

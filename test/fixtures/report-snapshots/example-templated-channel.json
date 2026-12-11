@@ -308,7 +308,7 @@
       "policyArea": "Generic or Repetitive Content; Spam policy (automated mass-production)",
       "kind": "measured",
       "level": "fail",
-      "summary": "9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video.",
+      "summary": "9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video. Daily batches and boilerplate descriptions are notes only: they do not count toward a flag.",
       "fix": "Space uploads out and publish only what has been reviewed. Write a description for each video that says what this video covers and where its facts come from.",
       "evidence": [
         {

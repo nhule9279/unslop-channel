@@ -30,7 +30,7 @@ Most serious: mass-produced uploads.
 | Same shots reused | Not measured | Not calibrated yet | Needs preview frames of at least 5 videos; read 0. |
 | Mostly still images | Not measured | Being calibrated | Needs preview frames of at least 5 videos longer than a minute; read 0. |
 | Same script, new topic | Low risk | Not calibrated yet | 12 of 12 scripts read like another one with the subject swapped. On average a script shares 100% of its phrasing with its closest sibling once names and numbers are masked. Shown as Low risk, not High risk: this rule is not backed by calibration yet. It still needs fixing. |
-| Mass-produced uploads | High risk | Backed by calibration | 9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video. |
+| Mass-produced uploads | High risk | Backed by calibration | 9 of 11 uploads came less than 10 minutes after the previous one; 12 of 12 videos went up 3 or more within 24 hours; 100% of descriptions say nothing specific to their video. Daily batches and boilerplate descriptions are notes only: they do not count toward a flag. |
 | Expert claims on sensitive topics | No flags | Policy rule | No video pairs a sensitive topic with a claim of professional authority. |
 | Viewers complain | Not measured | Not calibrated yet | Needs at least 5 videos with 5 or more public comments; read 0. |
 | Signs of real human work | Info | - | Genre: factual (words like "facts about" and "study" in 12 of 12 sampled videos). 0 of 12 descriptions cite sources; the About page is empty or very short. On its own this is a note: it does not change the result. |

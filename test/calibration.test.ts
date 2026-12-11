@@ -48,12 +48,13 @@ test("titles: exact duplicate titles are flagged even when they are few", () => 
   assert.deepEqual(duplicateTitles(["A b", "a  B", "c"]), [0, 1]);
 });
 
-test("production: three or four uploads a day, hours apart, is flagged", () => {
+test("false positive guard: three or four uploads a day, hours apart, is a note and not a flag (#156)", () => {
   const s = signal(run("several-uploads-a-day"), "mass-production");
   assert.equal(s.metrics!.burstShare, 0);
   assert.equal(s.metrics!.dayBurstShare, 1);
-  assert.equal(s.level, "review");
+  assert.equal(s.level, "pass");
   assert.match(s.summary, /15 of 15 videos went up 3 or more within 24 hours/);
+  assert.match(s.summary, /notes only/);
 });
 
 for (const name of ["sales-links", "own-books-and-watch-next", "same-link-every-video"]) {
@@ -123,10 +124,38 @@ test("a strong title promise is a hint in the title finding and never changes th
   assert.equal(STRONG_PROMISE.test("Why Is the Sea Salty?"), false);
 });
 
-test("production: two weak signs of the same thing count as one flag, and the summary says so", () => {
+test("false positive guard: the same short description on every video, at a normal pace, is a note and not a flag (#156)", () => {
+  const boiler = "Subscribe for more!\nLike and share.\n#facts";
+  const vids = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, title: `Video ${i}`, description: boiler, publishedAt: new Date(Date.UTC(2026, 8, 1 + i * 7, 15)).toISOString() }));
+  const s = checkProduction(vids, DEFAULT_CONFIG);
+  assert.equal(s.metrics!.boilerplateDescriptionShare, 1);
+  assert.equal(s.level, "pass");
+  assert.equal(s.strength, 100);
+  assert.match(s.summary, /100% of descriptions say nothing specific to their video/);
+  assert.match(s.summary, /notes only/);
+});
+
+test("false positive guard: boilerplate and daily batches together are still notes, not a flag (#156)", () => {
   const boiler = "Subscribe for more!\nLike and share.\n#facts";
   const vids = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, title: `Video ${i}`, description: boiler, publishedAt: new Date(Date.UTC(2026, 10, 1 + Math.floor(i / 3), 8 + (i % 3) * 5)).toISOString() }));
   const s = checkProduction(vids, DEFAULT_CONFIG);
-  assert.equal(s.strength, 60);
-  assert.match(s.summary, /These signs do not add up: together they still count as one flag\./);
+  assert.equal(s.level, "pass");
+  assert.match(s.summary, /went up 3 or more within 24 hours/);
+  assert.match(s.summary, /say nothing specific/);
+});
+
+test("production: real upload bursts are still flagged when the descriptions are boilerplate too (#156)", () => {
+  const boiler = "Subscribe for more!\nLike and share.\n#facts";
+  // Pairs of uploads 3 minutes apart: half the gaps are bursts.
+  const vids = Array.from({ length: 12 }, (_, i) => ({ id: `b${i}`, title: `Video ${i}`, description: boiler, publishedAt: new Date(Date.UTC(2026, 8, 1 + Math.floor(i / 2) * 4, 12, (i % 2) * 3)).toISOString() }));
+  const s = checkProduction(vids, DEFAULT_CONFIG);
+  assert.ok(s.metrics!.burstShare >= 0.3);
+  assert.equal(s.level, "fail");
+});
+
+test("production: five or more uploads in one day still flags at Low risk (#156)", () => {
+  const vids = Array.from({ length: 10 }, (_, i) => ({ id: `d${i}`, title: `Video ${i}`, description: `A description that is specific to video number ${i} and nothing else.`, publishedAt: (i < 5 ? new Date(Date.UTC(2026, 8, 1, 6 + i * 3)) : new Date(Date.UTC(2026, 8, 1 + (i - 4) * 7, 12))).toISOString() }));
+  const s = checkProduction(vids, DEFAULT_CONFIG);
+  assert.equal(s.metrics!.maxUploadsPerDay, 5);
+  assert.equal(s.level, "review");
 });

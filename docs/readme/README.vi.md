@@ -68,7 +68,7 @@ YouTube nêu rõ những lý do khiến một kênh mất kiếm tiền. Unslop 
 | [**Unsatisfying or Off-putting Content**](https://support.google.com/youtube/answer/1311392) | Dùng AI để minh họa câu chuyện do bạn tự nghĩ ra | Công thức thao túng cảm xúc, clip AI gây sốc, cảnh giả trông như thật về người thật hoặc thảm họa | Kiểm tra ý tưởng có góc nhìn thật không và video có làm đúng điều tiêu đề hứa không; có bảng tiêu chí cho người duyệt về các công thức gây sốc |
 | [**AI Personas Related to Sensitive Topics**](https://support.google.com/youtube/answer/1311392) | Avatar AI dẫn video nấu ăn hoặc lịch sử | "Bác sĩ", "luật sư" hay "cố vấn tài chính" AI đóng vai chuyên gia thật | Đánh dấu những lời tự nhận là chuyên gia về sức khỏe, pháp luật, tài chính và chính trị |
 | [**AI Disclosure**](https://support.google.com/youtube/answer/14328491) | Hoạt hình cách điệu; dùng AI hỗ trợ viết kịch bản, đặt tiêu đề và làm thumbnail | Nội dung tổng hợp trông như thật mà không khai báo; người thật bị làm cho nói điều họ không nói | Chặn bản dựng có nội dung trông như thật mà chưa khai báo, có giọng nhái hoặc avatar của người thật khi chưa được cho phép |
-| [**Spam**](https://support.google.com/youtube/answer/2801973) | Đăng đều đặn những video do chính bạn làm | Sản xuất tự động hàng loạt, nội dung cào về (scrape), lách hệ thống phát hiện, clickbait lừa dối | Đánh dấu việc đăng dồn dập và phần mô tả rập khuôn; không bao giờ gợi ý cách lách hệ thống phát hiện |
+| [**Spam**](https://support.google.com/youtube/answer/2801973) | Đăng đều đặn những video do chính bạn làm | Sản xuất tự động hàng loạt, nội dung cào về (scrape), lách hệ thống phát hiện, clickbait lừa dối | Đánh dấu việc đăng dồn dập và đăng nhiều video trong một ngày (phần mô tả rập khuôn chỉ là ghi chú); không bao giờ gợi ý cách lách hệ thống phát hiện |
 
 YouTube không công bố con số nào cho các chính sách này: không có tỷ lệ giống nhau, không có số video, không có giới hạn số lần đăng. Các ngưỡng là của riêng Unslop, được công khai, và được ghi rõ là ước tính. Bảng đối chiếu đầy đủ kèm nguồn nằm trong [docs/policy-map.md](../policy-map.md).
 
@@ -94,7 +94,7 @@ Transcript không cần cài đặt gì. File của chính bạn luôn được 
 | Thumbnail na ná nhau: một bố cục dùng lại ở nhiều video | Generic or Repetitive Content | đo bằng code |
 | Cảnh quay dùng lại: cùng những cảnh xuất hiện ở nhiều video, đo trên khung hình xem trước | Reused Content, Generic or Repetitive Content | đo bằng code |
 | Kịch bản lặp lại: đo trên transcript của bạn, hoặc trên phụ đề công khai của khoảng 12 video rải đều trong lịch sử kênh | Generic or Repetitive Content | đo bằng code |
-| Dấu hiệu sản xuất hàng loạt: đăng dồn dập, phần mô tả rập khuôn | Generic or Repetitive Content, Spam policy | đo bằng code |
+| Dấu hiệu sản xuất hàng loạt: đăng dồn dập, đăng nhiều video trong một ngày (đăng thành đợt trong ngày và mô tả rập khuôn chỉ là ghi chú) | Generic or Repetitive Content, Spam policy | đo bằng code |
 | Đóng vai chuyên gia về sức khỏe, pháp luật, tài chính hoặc chính trị | AI Personas Related to Sensitive Topics | quy tắc cứng |
 | Người xem phàn nàn trong bình luận công khai (trọng số thấp nhất) | Ý kiến người xem, không phải phép kiểm tra theo chính sách | đo bằng code |
 | Dấu hiệu có người thật làm: nguồn được dẫn, đính chính, trang Giới thiệu. Báo cáo nêu thể loại của kênh (kiến thức, kể chuyện, âm nhạc) và chỉ đòi nguồn ở kênh kiến thức | Điểm cộng; là ghi chú với kênh kiến thức không có nguồn, không bao giờ bị trừ | đo bằng code |
