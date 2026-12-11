@@ -159,3 +159,19 @@ test("production: five or more uploads in one day still flags at Low risk (#156)
   assert.equal(s.metrics!.maxUploadsPerDay, 5);
   assert.equal(s.level, "review");
 });
+
+test("sources: videos whose description was not read do not count, so a run without page reads agrees with a full run (#56)", async () => {
+  const { checkHumanSignals } = await import("../src/checks/human.ts");
+  // Fictional story channel: every description carries the same link to the creator's own story site.
+  const desc = (i: number) => `Part ${i} of the lighthouse keeper's tale.\nRead the full story: https://tales.example/lighthouse`;
+  const ids = Array.from({ length: 30 }, (_, i) => `v${String(i).padStart(10, "0")}`);
+  const full = { channel: { id: "UCx", title: "Lantern Tales (fictional)" }, source: "file" as const, videos: ids.map((id, i) => ({ id, title: `Tale ${i}`, description: desc(i) })) };
+  // Without page reads only the newest videos come with a description; the rest were never read.
+  const partial = { ...full, videos: full.videos.map((v, i) => (i < 10 ? v : { id: v.id, title: v.title })) };
+  const a = checkHumanSignals(full);
+  const b = checkHumanSignals(partial);
+  assert.equal(a.metrics!.sourceCitingShare, 0);
+  assert.equal(b.metrics!.sourceCitingShare, 0);
+  assert.match(b.summary, /0 of 10 descriptions/);
+  assert.equal(b.metrics!.descriptionsRead, 10);
+});
