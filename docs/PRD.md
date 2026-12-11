@@ -164,7 +164,7 @@ Stated plainly, because being clear about limits is part of the product.
 2. **Script repetition depends on the user bringing transcripts.** Without them, the strongest signal in the product does not run, and title patterns stay a flag. R3 changes this.
 3. **The cut gate trusts the manifest.** Reuse share, licenses and disclosure are declared by the creator, not measured from the file.
 4. **There is no ground truth.** No dataset links results to channels that actually lost monetization. Thresholds are calibrated against published examples and observed patterns, not outcomes.
-5. **Without a key, older videos have no exact date and rounded view counts** until they are sampled, and the About page is not read. The sample itself now covers the whole history.
+5. **Without a key, older videos have no exact date and rounded view counts** until they are sampled. The About text is read from the public channel page (one page; none extra when the channel is given by @handle or link). The sample itself now covers the whole history.
 6. **English first.** Narration labels are recognised in several languages, but stock-phrase lists, topic detection for sensitive personas and the rubrics are tuned for English.
 7. **Users without a terminal are not served.**
 8. **Out of scope for now:** Community Guidelines beyond spam, advertiser-friendly guidelines for single videos, external links and copyright.

@@ -87,3 +87,30 @@ test("a video link or @handle is resolved with one page read; a channel ID needs
   await fetchChannel(ID, { fetcher });
   assert.equal(seen.length, 1);
 });
+
+test("without a key the About text is read from the public channel page (#51)", async () => {
+  const { parseChannelAbout } = await import("../src/ingest/youtube.ts");
+  const about = "Tidepool Atlas explains the sea, one question at a time.\nWritten and narrated by Mara Lind (a fictional host).";
+  const page = `<link rel="canonical" href="https://www.youtube.com/channel/${ID}"><script>var ytInitialData = {"metadata":{"channelMetadataRenderer":{"title":"Tidepool Atlas","description":${JSON.stringify(about)},"externalId":"${ID}"}}};</script>`;
+  assert.equal(parseChannelAbout(page), about);
+  assert.equal(parseChannelAbout("<html>no data</html>"), undefined);
+
+  // A handle: the page is already read to find the channel ID, so the About text costs no extra request.
+  const seen: string[] = [];
+  const fetcher = async (url: string) => (seen.push(url), { ok: true, status: 200, text: async () => (url.includes("/feeds/") ? FEED : page) });
+  const a = await fetchChannel("@tidepool", { fetcher });
+  assert.equal(a.channel.about, about);
+  assert.equal(seen.length, 2);
+
+  // A channel ID: one more page, read only when asked (always, with the real fetcher).
+  seen.length = 0;
+  const b = await fetchChannel(ID, { fetcher, about: true });
+  assert.equal(b.channel.about, about);
+  assert.deepEqual(seen, [`https://www.youtube.com/feeds/videos.xml?channel_id=${ID}`, `https://www.youtube.com/channel/${ID}`]);
+
+  // A refused channel page leaves the About text unknown and the check goes on.
+  const refused = async (url: string) => (url.includes("/feeds/") ? { ok: true, status: 200, text: async () => FEED } : { ok: false, status: 429, text: async () => "" });
+  const c = await fetchChannel(ID, { fetcher: refused, about: true });
+  assert.equal(c.channel.about, undefined);
+  assert.equal(c.videos.length, 1);
+});
