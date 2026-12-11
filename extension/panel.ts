@@ -3,6 +3,7 @@
  * Browser differences go through ./browser.ts.
  */
 import { auditChannel, configurePlatform, DEFAULT_CONFIG, fetchChannel, render } from "../src/core.ts";
+import { waitNote } from "../src/ingest/pages.ts";
 import { attachFetchedTranscripts } from "../src/ingest/transcripts.ts";
 import { API_KEY_STORAGE_KEY, readApiKey } from "./api-key.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, runtimeUrl, transcriptWay } from "./browser.ts";
@@ -12,7 +13,7 @@ import { downloadText, LAST_REPORT_KEY, lastReportFromStorage, reportFile, type 
 import { cacheStorageKey, cacheWriter, clearExtensionData, fillCacheMap, memoryCache } from "./storage-cache.ts";
 import { runGuard } from "./run-guard.ts";
 import { openTabReader, tabTranscriptOptions, transcriptNote } from "./transcript-tab.ts";
-import { pacedFetch } from "./paced-fetch.ts";
+import { pacedFetch, startWaitBudget } from "./paced-fetch.ts";
 import { loadWebpWasm } from "./webp-loader.ts";
 import { parseChannelReport, progressStep, resultHtml, resultViews, type SinceLast } from "./panel-view.ts";
 import { sinceLast } from "../src/creator-view.ts";
@@ -261,6 +262,12 @@ function boot(): void {
       const stored = await extensionApi().storage.local.get(API_KEY_STORAGE_KEY);
       const apiKey = readApiKey(stored);
       setStatus(apiKey ? "Fetching channel data with the YouTube Data API..." : "Fetching channel data...", "loading");
+      // A fresh budget for waiting on 429s for this check (spec 2026-12-11-wait-on-429).
+      const waits = startWaitBudget({
+        onWait: (message) => {
+          if (current()) setStatus(message, "loading");
+        },
+      });
       const fetched = await fetchChannel(ref, panelFetchOptions(apiKey));
       // #127: the sampled videos' transcripts, read from each video page in a background tab (a small window in Firefox).
       const way = transcriptWay(extensionApi());
@@ -278,7 +285,8 @@ function boot(): void {
         ),
       );
       setStatus("Analyzing...", "loading");
-      const report = await auditChannel(snapshot);
+      const waited = waitNote(waits);
+      const report = await auditChannel(waited ? { ...snapshot, notes: [...(snapshot.notes ?? []), waited] } : snapshot);
       // #148: what changed since the last check of this channel, when the panel still holds it.
       const before = lastChecked?.checkedAt ? parseChannelReport(lastChecked.json) : undefined;
       const delta = sinceLast(before, report);

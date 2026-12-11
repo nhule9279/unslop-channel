@@ -1,7 +1,7 @@
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { CATEGORY_NAMES } from "../genre.ts";
 import { enrichSample } from "./enrich.ts";
-import { getPage, jsonAfter, paced, Refused, type PageFetcher } from "./pages.ts";
+import { getPage, jsonAfter, newWaitState, paced, Refused, type PaceOptions, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
 import { fetchUploadsCached } from "./uploads.ts";
 
@@ -218,6 +218,8 @@ export interface FetchOptions {
   imageFetcher?: ImageFetcher | null;
   /** Read the whole upload history from the public uploads playlist page (no-key mode). Default true. */
   history?: boolean;
+  /** Pace and 429 waits for the default page fetcher (ignored with a stand-in fetcher). */
+  pace?: PaceOptions;
   /** Read the channel's About text from its public channel page (no-key mode). Default true, false with a stand-in page fetcher. */
   about?: boolean;
   /** Read preview frames of the sampled videos. Default true. */
@@ -242,15 +244,15 @@ export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSn
   return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
 }
 
-/** Plain requests to public pages, spaced out, with nothing that identifies the user. */
-export function defaultPages(): Fetcher {
-  return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
+/** Plain requests to public pages, spaced out, with nothing that identifies the user. A 429 is waited out within the run's budget. */
+export function defaultPages(opts: PaceOptions = {}): Fetcher {
+  return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unslop-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }), { gapMs: opts.gapMs ?? 500, wait: opts.wait ?? newWaitState() });
 }
 
 export async function fetchChannel(input: string, opts: FetchOptions = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
   const standIn = opts.fetcher !== undefined;
-  const fetcher: Fetcher = opts.fetcher ?? defaultPages();
+  const fetcher: Fetcher = opts.fetcher ?? defaultPages(opts.pace);
   // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
   const wants = (flag: boolean | undefined) => flag ?? !standIn;
   let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher, { about: wants(opts.about) });

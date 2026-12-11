@@ -40,6 +40,8 @@ export interface Config {
     cache: boolean;
     /** May a draft check search YouTube's public search page for competing videos when none are given (--no-search turns it off). */
     search: boolean;
+    /** Least time between two requests to public YouTube pages, in seconds (--pace). From 0.5 to 10; 2 suits a batch of many channels. */
+    paceSeconds: number;
   };
   thresholds: {
     titleTemplate: { pairSimilarity: number; minSharedContentTokens: number; reviewShare: number; failShare: number };
@@ -95,7 +97,7 @@ export const DEFAULT_CONFIG: Config = {
   recentVideos: 20,
   mostViewedVideos: 10,
   minVideos: 5,
-  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true, search: true },
+  fetch: { history: true, frames: true, comments: true, maxSheetsPerVideo: 12, transcripts: true, transcriptSample: 12, browser: true, cache: true, search: true, paceSeconds: 0.5 },
   thresholds: {
     titleTemplate: { pairSimilarity: 0.6, minSharedContentTokens: 2, reviewShare: 0.4, failShare: 0.7 },
     thumbnailSimilarity: { maxDistance: 10, reviewShare: 0.4 },
@@ -169,8 +171,16 @@ function merge<T>(base: T, over: unknown, path: string): T {
   return out as T;
 }
 
+/** A pace in seconds from --pace or fetch.paceSeconds, checked to lie between 0.5 and 10 (spec 2026-12-11-wait-on-429). */
+export function parsePace(value: unknown): number {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n < 0.5 || n > 10) throw new Error(`--pace must be a number of seconds from 0.5 to 10; got "${String(value)}".`);
+  return n;
+}
+
 export function resolveConfig(overrides?: unknown): Config {
   const config = overrides === undefined || overrides === null ? DEFAULT_CONFIG : merge(DEFAULT_CONFIG, overrides, "");
+  if (config.fetch.paceSeconds !== DEFAULT_CONFIG.fetch.paceSeconds) parsePace(config.fetch.paceSeconds);
   if (config.lang !== undefined) config.lang = parseLang(config.lang);
   const genre = config.channel.genre;
   if (genre !== undefined && !["factual", "story", "music"].includes(genre)) throw new Error(`channel.genre must be factual, story or music; got "${String(genre)}".`);
