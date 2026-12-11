@@ -19,6 +19,18 @@ export const COMPLAINTS: Record<string, RegExp> = {
   "misleading title": /\b(click ?bait(ed|y)?|mislead\w+|title is a lie|nothing to do with the (title|thumbnail)|not what the (title|thumbnail) (says|said|promised))\b/i,
 };
 
+/**
+ * A video whose title or description is about AI tools draws talk about AI that is not a complaint (#50).
+ * "AI" must be in capitals so that words such as Vietnamese "ai" (who) do not count.
+ */
+const AI_TOPIC_WORDS = /\b(artificial intelligence|chat ?gpt|gpt-?\d|llms?|chatbots?|midjourney|stable diffusion|elevenlabs|machine learning)\b/iu;
+
+export function aboutAi(video: Pick<Video, "title" | "description">): boolean {
+  const text = `${video.title}\n${video.description ?? ""}`;
+  // The acronym is matched case-sensitively; the rest of the list in any case.
+  return /(?<![\p{L}\p{N}])(AI|A\.I\.)(?![\p{L}\p{N}])/u.test(text) || AI_TOPIC_WORDS.test(text);
+}
+
 export function complaintsIn(comment: string): string[] {
   return Object.entries(COMPLAINTS).filter(([, re]) => re.test(comment)).map(([name]) => name);
 }
@@ -49,12 +61,15 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
   let total = 0;
   let complaints = 0;
   let flagged = 0;
+  let videosAboutAi = 0;
   for (const v of read) {
     let here = 0;
+    const onTopic = aboutAi(v);
+    if (onTopic) videosAboutAi++;
     const quotes: Evidence[] = [];
     for (const c of v.comments!) {
       total++;
-      const kinds = complaintsIn(c);
+      const kinds = complaintsIn(c).filter((k) => !(onTopic && k === "made by AI"));
       if (!kinds.length) continue;
       here++;
       for (const k of kinds) byKind[k] = (byKind[k] ?? 0) + 1;
@@ -79,6 +94,6 @@ export function checkComments(videos: Video[], config: Config): CheckResult {
     summary: t("comments.summary", { k: flagged, n: read.length, min: cfg.minPerVideo, total }) + what + " " + t("comments.notProof"),
     fix: level === "pass" ? undefined : t("comments.fix"),
     evidence: level === "pass" ? [] : evidence,
-    metrics: { videosWithComments: read.length, commentsRead: total, complaintComments: complaints, videosWithComplaints: flagged, complaintVideoShare: round(share), ...Object.fromEntries(kinds.map(([k, n]) => [`complaints: ${k}`, n])) },
+    metrics: { videosWithComments: read.length, commentsRead: total, complaintComments: complaints, videosWithComplaints: flagged, complaintVideoShare: round(share), ...(videosAboutAi ? { videosAboutAi } : {}), ...Object.fromEntries(kinds.map(([k, n]) => [`complaints: ${k}`, n])) },
   };
 }

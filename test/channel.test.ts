@@ -121,6 +121,32 @@ test("expert persona: flagged on sensitive topics, not on quoting or neutral top
   assert.equal(real.level, "info");
 });
 
+test("expert persona: someone's job told in a story is not the narrator posing as an expert (#72)", () => {
+  // Fictional lines shaped like the false positives on monetized channels in the 0.6.1 calibration runs.
+  const story = [
+    "Her mother moved to the city to train as a nurse and left her son with his grandparents. Years later she was diagnosed with cancer.",
+    "The ship's doctor matters more now, because his role in the story as a doctor could be the cure for the captain.",
+    "The system grants him points for acting as a therapist, then he finds the treatment the elder needs.",
+    "Like almost every princess of her time she trained as a nurse; after the war she lost custody of her son.",
+    "She worked as a nurse at this hospital and had managed to book a check-up before the diagnosis.",
+    "Take your medication as your doctor directed, usually before breakfast.",
+    "The judge is not acting as an attorney here; he simply enters a plea in the court case.",
+  ];
+  for (const text of story) {
+    const r = checkPersona([{ id: "a", title: "A story", transcript: text }], DEFAULT_CONFIG);
+    assert.equal(r.level, "pass", text);
+  }
+  // The narrator claiming the role is still found, at the start of a sentence or a clause.
+  for (const text of [
+    "Most of you are wrong about knee pain. As a doctor, I need to tell you the truth about this treatment.",
+    "People accept fatigue as the price of aging. But as a doctor, I see something different in my diabetes patients.",
+    "Welcome back. As your financial advisor, here is where to put your retirement savings.",
+  ]) {
+    const r = checkPersona([{ id: "a", title: "Episode", transcript: text }], DEFAULT_CONFIG);
+    assert.notEqual(r.level, "pass", text);
+  }
+});
+
 test("reports render as markdown, json and html and never promise an outcome", () => {
   const r = auditChannel(snap("templated-channel.json"));
   const md = render(r, "md");

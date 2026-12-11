@@ -13,9 +13,14 @@ export const SENSITIVE_TOPICS: Record<string, RegExp> = {
   politics: /\b(election|vote|voting|candidate|ballot|president|parliament|congress|senator|political party)\b/i,
 };
 
-/** First-person or titled claims of professional authority. */
+/**
+ * First-person or titled claims of professional authority.
+ * "As a doctor" counts only where it opens a sentence or a clause ("As a doctor, I...", "But as a doctor, I...").
+ * Inside a sentence it usually tells someone's job in a story ("trained as a nurse", "acting as a therapist",
+ * "as your doctor directed"), which made most of this rule's flags on monetized channels in calibration (#72).
+ */
 export const EXPERT_CLAIM =
-  /\b(as (a|an|your) (doctor|physician|nurse|surgeon|therapist|psychologist|psychiatrist|dietitian|nutritionist|lawyer|attorney|financial advis[oe]r|accountant|cpa|pharmacist)|i(?:'| a)m (a|an) (doctor|physician|nurse|surgeon|therapist|psychologist|psychiatrist|dietitian|nutritionist|lawyer|attorney|financial advis[oe]r|accountant|cpa|pharmacist)|in my (practice|clinic|law firm)|my (patients|clients)|(?:^|\s)dr\.? [A-Z][a-z]+ (explains|reveals|answers|reacts))\b/im;
+  /(?:(?<=^|[.!?;:,"“(—–-]\s*|\b(?:but|and|so|now|well|look|honestly|frankly|because)\s)\bas (a|an|your) (doctor|physician|nurse|surgeon|therapist|psychologist|psychiatrist|dietitian|nutritionist|lawyer|attorney|financial advis[oe]r|accountant|cpa|pharmacist)\b|\bi(?:'| a)m (a|an) (doctor|physician|nurse|surgeon|therapist|psychologist|psychiatrist|dietitian|nutritionist|lawyer|attorney|financial advis[oe]r|accountant|cpa|pharmacist)|\bin my (practice|clinic|law firm)|\bmy (patients|clients)|\b(?:^|\s)dr\.? [A-Z][a-z]+ (explains|reveals|answers|reacts))\b/im;
 
 export function sensitiveTopicsIn(text: string): string[] {
   return Object.entries(SENSITIVE_TOPICS)
