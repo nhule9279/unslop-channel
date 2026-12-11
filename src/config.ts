@@ -194,6 +194,16 @@ export function bannedPhrases(config: Config): string[] {
  * fetched captions 10 / 12, viewer-complaints 7 / 7: still no separation. still-frames slideshowShare N higher in
  * 22 pairs, lower in 9 (p 0.03), but scored at reviewShare 0.3 it would flag 11 N and 3 M, mostly alone (a note),
  * and move no N result while adding one M flag, so it stays Info. No label or threshold changed.
+ * Run of 2026-12-10 (0.6.1, the other 480 channels, 240 N and 240 M unpaired, read through the YouTube Data API:
+ * every video's exact time and full description, thumbnails, transcripts from NexLev and Exa (median 11 N, 9 M),
+ * preview frames read on a home connection for 478 channels).
+ * mass-production flags 38 N and 33 M: bursts within 10 minutes 9 N / 3 M and 5+ uploads in a day 14 N / 5 M
+ * still point the right way, but boilerplate descriptions (>= 0.8) are 16 N / 19 M and alone make 17 of the
+ * 33 M flags; daily bursts 16 N / 14 M. script-repetition on fetched captions flags 2 N / 3 M (meanNearest
+ * >= 0.02: 16 N / 8 M); thumbnail-similarity 1 N / 0 M (largestGroupShare >= 0.10: 25 N / 26 M);
+ * sensitive-persona 7 N / 4 M; title-templating 2 N / 0 M; visual-reuse 1 N / 0 M (meanReusedShare >= 0.30:
+ * 15 N / 15 M); viewer-complaints none. still-frames slideshowShare is higher on N again (>= 0.3: 31 N / 17 M,
+ * AUC 0.59) and stays Info. No label or threshold changed.
  */
 export const CALIBRATION: Record<string, { label: import("./types.ts").CalibrationLabel; note: string }> = {
   "mass-production": { label: "backed", note: "Flagged demonetized channels clearly more often than matched monetized ones (19 pairs to 4)." },
